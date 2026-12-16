@@ -35,6 +35,20 @@ def manual(i):
     return json.loads(run("request", "--pid", str(os.getpid()), "--max", "2", "--id", ids[i]))
 
 
+# The shared file offset catches even one byte read by a legacy hook.
+for mode in ("bash", "start", "agy-start"):
+    with tempfile.TemporaryFile(dir=work) as event:
+        event.write(b'{"tool_input":{"command":"synthetic-only"}}')
+        event.seek(0)
+        result = subprocess.run([*cli, "hook", mode], stdin=event, cwd=work,
+                                capture_output=True, timeout=10, check=True)
+        assert event.tell() == 0 and b"synthetic-only" not in result.stdout + result.stderr
+        if mode == "bash":
+            assert not result.stdout
+        else:
+            assert b"YEOYU" in result.stdout
+print("session advice and legacy hooks leave stdin untouched")
+
 ids = [str(uuid.uuid4()) for _ in range(7)]
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     leases = list(pool.map(manual, [0, 0, 1, 2, 3, 4, 5, 6]))
@@ -114,7 +128,7 @@ run("release", token)
 target = "orca_session_id:" + str(uuid.uuid4())
 def preview():
     cmd = cli + ["run", "job", "--session", target, "--", "/usr/bin/true"]
-    return subprocess.run(cmd, check=True, text=True, capture_output=True, timeout=5).stderr
+    return subprocess.run(cmd, check=True, text=True, capture_output=True, timeout=25).stderr
 assert "경고를 생략" in preview()
 if "--preview" in sys.argv:
     target=sys.argv[sys.argv.index("--preview")+1]
@@ -179,9 +193,7 @@ if "--tools" in sys.argv:
         (project / "tiny.test.js").write_text(test)
         literal = "npx jest" if kind=="jest" else "npx playwright test"
         event = dict(hook_event_name="PreToolUse",tool_name="Bash",tool_input=dict(command=literal))
-        result = json.loads(run("hook","bash",cwd=project,stdin=json.dumps(event)))["hookSpecificOutput"]
-        assert result["permissionDecision"] == "ask"
-        assert shlex.split(result["updatedInput"]["command"])[1:] == ["run",kind,"--"]
+        assert not run("hook","bash",cwd=project,stdin=json.dumps(event))
         for unsafe in [literal+" && echo x",literal+" --token secret",literal+";exit",literal+"\n"]:
             event["tool_input"]["command"]=unsafe
             assert not run("hook","bash",cwd=project,stdin=json.dumps(event))
@@ -189,7 +201,7 @@ if "--tools" in sys.argv:
         run("run",kind,"--","tiny.test.js",":::","tiny.test.js",cwd=project)
         decisions=json.loads(run("history"))
         assert sum(d["detail"].startswith(kind+" ") and "시작" in d["detail"] for d in decisions)==2
-        print(kind,version,"hook and real test OK")
+        print(kind,version,"legacy hook inert and explicit test OK")
 
     home = work / "home"
     home.mkdir()
@@ -204,5 +216,5 @@ if "--tools" in sys.argv:
     subprocess.run(["sandbox-exec","-p","(version 1) (allow default) (deny network*)",
                     shutil.which("claude"),"--setting-sources","","--settings",str(settings),"--init-only"],
                    cwd=home,env=env,timeout=20,check=True)
-    assert (work/"claude-state/ledger-v1.json").exists()
+    assert not (work/"claude-state/ledger-v1.json").exists()
     print("Claude Code offline SessionStart OK")

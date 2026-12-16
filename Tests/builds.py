@@ -40,6 +40,12 @@ if [ "$1" = check ]; then exit 31; fi
 if [ "$1" = run ]; then swift build --nested; fi
 """)
     stub("codex", """
+test -z "${YEOYU_BUILD_SCOPE-}"
+swift test
+""")
+    assert run("agent","codex","--auto-builds") == "test"
+    assert json.loads(run("doctor"))["learnedProfiles"] == 0
+    stub("shell-fixture", """
 test -d "$YEOYU_BUILD_SCOPE"
 printf '%s' "$YEOYU_BUILD_SCOPE" > scope
 swift build
@@ -48,7 +54,7 @@ cargo --version
 npm run build
 pnpm test
 """)
-    raw = run("agent", "codex", "--auto-builds")
+    raw = run("guard", "--", "shell-fixture")
     assert raw.splitlines()[:2] == ["build", "-j"] and int(raw.splitlines()[2]) >= 1, raw
     assert raw.splitlines()[3:] == ["test","-j","7","$(touch unexpected)",":::","literal-marker",
                                    "--version","run","build","build","--nested","test"], raw
@@ -81,7 +87,7 @@ pnpm test
     data = (state/"ledger-v1.json").read_text()
     for marker in (str(home),project.name,"literal-marker","never-collect-this","unexpected","--nested"):
         assert marker not in data, marker
-    print("Agent build routing, nested bypass, argv, exit status, project history, cleanup and privacy OK")
+    print("Agent commands remain direct, explicit shell scheduling, nested bypass, argv, exit status, project history, cleanup and privacy OK")
 
     stub("swift", """
 if ! mkdir guard; then exit 42; fi

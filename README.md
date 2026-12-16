@@ -37,19 +37,11 @@ open dist/Yeoyu/Yeoyu.app
 
 [공식 배포본](https://github.com/seongbeom/yeoyu/releases/latest)에서 일반 ZIP과 SHA-256을 받으세요. 메뉴의 **업데이트 확인** 또는 **자동 다운로드 및 설치**를 사용합니다. 자동 설치는 기본 꺼짐입니다. 켜면 Sparkle이 GitHub Pages에서 서명된 버전을 확인하고 새 앱을 내려받아 작업이 끝난 뒤 다시 엽니다. 2.5 이하에서 처음 전환할 때는 수동 설치가 필요합니다. Apple 공증은 없습니다. 기여 전에는 `./verify.sh`, 배포 전에는 `./verify.sh --release`를 실행합니다.
 
-## 세션 빌드 조절
+## 에이전트에게 작업량 조절 요청
 
-**도구 실행 → 세션 빌드 조절**을 켠 뒤 새로 실행하세요. **추가 도구**에서 OpenCode, GitHub Copilot, Aider, Cursor Agent(`cursor-agent`)도 열 수 있습니다. [연결 진단](docs/diagnostics.png)의 모의 검사는 경로와 배정 로직을 점검합니다. 실제 연결 여부는 해당 세션의 빌드 요청 수로 확인하세요.
+대시보드에서 **Orca 채팅에 작업량 조절 요청**을 누르고 로컬 채팅을 선택하세요. 한 번에 하나씩 실행하거나 새 테스트를 잠시 보류하거나 단계적으로 재개하도록 요청할 수 있습니다. **에이전트가 기존 도구로 직접 실행하며 명령과 답변을 YEOYU로 보내지 않습니다.**
 
-Swift·Cargo의 `build`와 `test`, `cargo check`, npm·pnpm의 `run build`와 `run test`를 지원합니다. 추가 인자가 없는 Swift·Cargo에만 `-j`를 붙입니다. 같은 프로젝트의 동일 도구 계열은 순서대로 실행합니다. `chain`은 앞 단계가 성공해야 다음 단계를 요청합니다.
-
-```sh
-./dist/Yeoyu/yeoyu doctor --probe
-./dist/Yeoyu/yeoyu plan build -- swift build
-./dist/Yeoyu/yeoyu agent codex --auto-builds
-```
-
-선택한 세션의 PATH에만 임시 실행 파일을 추가합니다. 절대 경로, PATH를 초기화하는 셸, 지원하지 않는 형식은 빠질 수 있습니다. 세션을 끝내면 연결이 해제됩니다. 앱과 CLI 경로가 담긴 임시 파일은 비정상 종료 시 남을 수 있습니다. 빌드 예측에는 폴더의 파일시스템 식별값을 해시해 사용합니다. AI 질문은 이 Mac에만 복사하며 외부로 전송하지 않습니다.
+**부하에 따라 자동 안내**를 켜면 1시간 동안 이 Mac의 부하를 확인합니다. 부하가 두 번 연속 높으면 한 번 보류를 요청하고, 그 뒤 5분 안에 안정되면 한 번 재개를 요청합니다. 실제 전송은 명시적으로 켠 경우에만 가능하고 모델 호출이 발생할 수 있습니다. ‘접수’는 Orca가 안내를 받았다는 뜻입니다. 실제 실행 방식은 에이전트가 결정합니다. [동작과 해제 방법](docs/usage.md#기존-orca-채팅에-안내하기)
 
 ## 어떤 작업을 조절하나요?
 
@@ -59,9 +51,9 @@ Swift·Cargo의 `build`와 `test`, `cargo check`, npm·pnpm의 `run build`와 `r
 | 앱에서 Codex, Claude Code, Antigravity(`agy`), Gemini CLI 열기 | 여유가 생기면 새 Terminal 세션을 열고 약 10초 뒤 예약을 반환합니다. 이후에도 사용량을 관찰합니다. |
 | `run --` | 명령의 시작 시점만 조절합니다. 내부 스레드 수는 명령에서 지정합니다. |
 | `batch`, `run jest`, `run playwright` | 다음 묶음을 실행할 때마다 동시 실행 수를 다시 계산합니다. |
-| [Orca](docs/orca.png) | 지시문을 복사해 채팅에 붙여넣습니다. 에이전트가 YEOYU를 통해 명령을 실행할 때 배정이 적용됩니다. |
+| [Orca](docs/orca.png) | 에이전트에게 작업량 조절 요청 |
 
-YEOYU는 실행 중인 프로세스를 강제 종료하지 않습니다. 에이전트 대화 안에서 실행하는 모든 명령을 자동으로 가로채지도 않습니다.
+YEOYU는 실행 중인 프로세스를 강제 종료하지 않습니다. 에이전트의 명령을 가로채거나 변경하지 않습니다.
 
 ## CLI 사용해 보기
 
@@ -97,17 +89,17 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>에이전트 연결과 해제</summary>
 
-- **Claude Code** · `"$yeoyu" agent claude --claude-hooks`를 쓰면 이번 세션에만 훅을 적용합니다. 일부 Jest·Playwright 명령에 대해 변경 승인을 요청할 수 있습니다. 다음에는 옵션을 빼고 실행하세요.
+- **Claude Code** · `"$yeoyu" agent claude --claude-hooks` · 이번 세션에 시작 안내만 보냅니다. 명령 실행 전 훅은 사용하지 않습니다.
 - **Codex와 Antigravity** · Git 루트에서 `"$yeoyu" codex-hooks` 또는 `"$yeoyu" agy-hooks`로 설정을 미리 확인하세요. 프로젝트 시작 안내는 `codex-enable` 또는 `agy-enable`로 켜고 `codex-disable` 또는 `agy-disable`로 해제합니다. 기존 파일은 유지합니다. 훅을 신뢰하기 전에 로컬 경로를 검토하고 설정과 백업은 저장소에 올리지 마세요.
 - **Gemini CLI** · `"$yeoyu" agent gemini`로 시작 시점을 조절하고 이후 사용량을 관찰합니다.
-- **Orca** · **도구 실행 → Orca → 지시문 복사**를 누르거나 `"$yeoyu" instructions`를 실행하세요. 설치 경로를 공유할 때만 `--local`을 붙이세요. 선택 기능인 세션 대조는 조회 전용입니다. YEOYU가 채팅에 메시지를 보내지는 않습니다.
+- **Orca** · 선택한 채팅만 1시간 동안 감시합니다. 부하가 두 번 연속 높으면 한 번 보류를 요청하고, 그 뒤 5분 안에 안정되면 한 번 재개를 요청합니다. 실제 전송은 명시적으로 켠 경우에만 가능하고 모델 호출이 발생할 수 있습니다. 접수는 이행을 보장하지 않습니다. [동작과 해제 방법](docs/usage.md#기존-orca-채팅에-안내하기)
 
 </details>
 
 <details>
 <summary>로컬 ZIP 설치, 업데이트, 제거</summary>
 
-빌드한 ZIP과 체크섬 파일을 전달받았다면 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.6.0.zip.sha256`을 실행하세요. 확인 후 압축을 풀고 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 엽니다. 같은 폴더에 CLI 링크 `yeoyu`와 `orm`이 있습니다.
+빌드한 ZIP과 체크섬 파일을 전달받았다면 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.7.0.zip.sha256`을 실행하세요. 확인 후 압축을 풀고 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 엽니다. 같은 폴더에 CLI 링크 `yeoyu`와 `orm`이 있습니다.
 
 로컬 빌드는 ad hoc 서명입니다. Developer ID 서명과 Apple 공증은 없어 다른 Mac에서 실행이 제한될 수 있습니다. 차단되면 보안 설정을 그대로 두고 승인된 배포본을 요청하세요.
 

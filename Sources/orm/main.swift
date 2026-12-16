@@ -6,9 +6,9 @@ let helpText = """
   yeoyu dashboard [--orca] | status | check | history | projects | sessions [--orca] | on | off
   yeoyu plan job|io|jest|playwright|batch [옵션] [-- 명령 인자…]  (실행 없이 예상 배정)
   yeoyu disk [--worktrees] [폴더]       (현재 폴더 또는 지정한 폴더의 익명 용량 요약)
-  yeoyu instructions [--local]         (에이전트 지시문, --local은 앱 경로 포함)
+  yeoyu instructions [--local]         (작업량 안내문, --local도 경로 미포함)
   yeoyu report                         (식별자 없는 자원 요약)
-  yeoyu agent codex|claude|agy|gemini|opencode|copilot|aider|cursor-agent [--auto-builds] [--claude-hooks]
+  yeoyu agent codex|claude|agy|gemini|opencode|copilot|aider|cursor-agent [--claude-hooks]
   yeoyu guard -- 실행파일 [인자…]       (현재 명령의 하위 빌드 조절)
   yeoyu chain -- swift build ::: swift test (성공한 단계 다음에만 재배정)
   yeoyu build [옵션] -- swift build       (Swift·Cargo·npm·pnpm 빌드와 테스트)
@@ -64,7 +64,7 @@ func main() throws -> Int32 {
     try json(report.summary)
   case "instructions":
     guard args.isEmpty || args == ["--local"] else { throw Problem(helpText) }
-    print(AgentInstructions.make(path: args.isEmpty ? nil : binaryPath))
+    print(AgentAdvice.reduce.message)
   case "report":
     guard args.isEmpty else { throw Problem(helpText) }
     try json(ResourceReport(broker.turn()))

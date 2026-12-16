@@ -35,19 +35,11 @@ The [menu](docs/menu.png) shows active jobs and why others wait. Click column he
 
 Get the standard ZIP and checksum from [Releases](https://github.com/seongbeom/yeoyu/releases/latest). Choose **업데이트 확인** or opt into **자동 다운로드 및 설치**. Sparkle checks the signed GitHub Pages feed daily, downloads the update and reopens YEOYU when idle. Automatic installation is off by default. Upgrade manually once from 2.5 or earlier. This is an ad hoc build without Apple notarization. Run `./verify.sh` before contributing and `./verify.sh --release` before packaging.
 
-## Schedule builds inside an agent session
+## Ask agents to reduce parallel work
 
-Enable **세션 빌드 조절** (Schedule session builds) before launching a new agent. **추가 도구** (More tools) also lists OpenCode, GitHub Copilot, Aider and Cursor Agent (`cursor-agent`). The [diagnostics view](docs/diagnostics.png) tests command lookup and a simulated allocation. Check the session's request count to verify actual traffic.
+Choose **Orca 채팅에 작업량 조절 요청** in the dashboard and select a local chat. Ask it to run tests one at a time, hold new tests or resume gradually. Agents run their own commands. YEOYU receives neither their commands nor their replies.
 
-Supported commands include Swift and Cargo `build` and `test`, `cargo check`, and npm or pnpm `run build` and `run test`. YEOYU adds `-j` only to bare Swift and Cargo commands. Builds in the same tool family and project run one at a time. Each `chain` step requires the previous step to succeed.
-
-```sh
-./dist/Yeoyu/yeoyu doctor --probe
-./dist/Yeoyu/yeoyu plan build -- swift build
-./dist/Yeoyu/yeoyu agent codex --auto-builds
-```
-
-Temporary launchers affect only the selected session's PATH. Absolute paths, shells that reset PATH and unsupported forms can bypass scheduling. End the session to disconnect. Temporary files with local paths may remain after a crash. Predictions use hashed directory identities. The AI prompt is copied locally and never sent by YEOYU.
+For a selected chat, opt in for one hour. After two high-load samples YEOYU requests a pause once. If pressure clears within five minutes it requests a gradual restart once. Sending may trigger a model call. Acceptance does not confirm compliance. Turn off the chat switch to disconnect.
 
 ## What gets scheduled?
 
@@ -57,7 +49,7 @@ Temporary launchers affect only the selected session's PATH. Absolute paths, she
 | Open Codex, Claude Code, Antigravity (`agy`) or Gemini CLI from YEOYU | Waits for capacity, launches a new Terminal session, then releases the reservation after about 10 seconds and keeps monitoring. |
 | `run --` | Schedules the start of a command. The command controls its own threads. |
 | `batch`, `run jest`, `run playwright` | Recalculates concurrency before each new group. |
-| [Orca](docs/orca.png) | Copies instructions for you to paste into a chat. Scheduling applies when the agent runs commands through YEOYU. |
+| [Orca](docs/orca.png) | Ask agents to reduce parallel work |
 
 YEOYU leaves running tasks alone. It never kills processes or automatically intercepts every command inside an agent session.
 
@@ -95,17 +87,17 @@ Pass the executable and its arguments separately. Use `:::` to separate independ
 <details>
 <summary>Connect or disconnect an agent</summary>
 
-- **Claude Code** · Use `"$yeoyu" agent claude --claude-hooks` for one session. Selected Jest and Playwright commands can prompt for approval. Omit the flag next time to disconnect.
+- **Claude Code** · `"$yeoyu" agent claude --claude-hooks` · Only the session-start hint is sent. No tool-call hooks.
 - **Codex and Antigravity** · From the Git root, preview `"$yeoyu" codex-hooks` or `"$yeoyu" agy-hooks`. Use `codex-enable` or `agy-enable` for project guidance and `codex-disable` or `agy-disable` to remove it. Existing files are preserved. Review local paths before trusting a hook and keep the files and backups out of version control.
 - **Gemini CLI** · Launch with `"$yeoyu" agent gemini` for startup scheduling and monitoring.
-- **Orca** · Choose **도구 실행 → Orca → 지시문 복사** or run `"$yeoyu" instructions`. Include the installation path with `--local` only if you want to share it. The optional session lookup is read-only. YEOYU sends no chat messages.
+- **Orca** · For a selected chat, opt in for one hour. After two high-load samples YEOYU requests a pause once. If pressure clears within five minutes it requests a gradual restart once. Sending may trigger a model call. Acceptance does not confirm compliance. Turn off the chat switch to disconnect.
 
 </details>
 
 <details>
 <summary>Install a local ZIP, update or uninstall</summary>
 
-If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.6.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
+If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.7.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
 
 Local builds are ad hoc signed. They have no Developer ID signature or Apple notarization. Another Mac may block execution. Keep security settings intact and request an approved build if blocked.
 

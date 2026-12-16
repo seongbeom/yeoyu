@@ -1,4 +1,4 @@
-"""Exercise a real Claude Code PreToolUse hook, with no remote model or tools."""
+"""Exercise a real Claude Code SessionStart hook, with no remote model or tools."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import json
@@ -19,7 +19,8 @@ settings = home / "test.json"
 binary = str(root / "dist/Yeoyu/orm")
 hooks = json.loads(subprocess.check_output([binary, "claude-settings"]))
 state = home / "hook-state"
-for event in ["SessionStart", "PreToolUse"]:
+assert set(hooks["hooks"]) == {"SessionStart"}
+for event in ["SessionStart"]:
     for handler in hooks["hooks"][event][0]["hooks"]:
         handler["command"] = handler["command"].replace(" hook ", " --state-dir " + shlex.quote(str(state)) + " hook ")
 settings.write_text(json.dumps(hooks))
@@ -79,5 +80,6 @@ with HTTPServer(("127.0.0.1",0),Synthetic) as server:
             results.append((event.get("hook_event"),event.get("exit_code"),
                            '"ask"' in str(event.get("stdout")), "run jest --" in str(event.get("stdout"))))
     print("fixture calls",Synthetic.calls,"exit",process.returncode,"hook events",results)
-    assert ("PreToolUse",0,True,True) in results
-    assert not json.loads((state/"ledger-v1.json").read_text())["state"]["jobs"]
+    assert ("SessionStart",0,False,False) in results
+    assert not any(row[0] == "PreToolUse" for row in results)
+    assert not (state/"ledger-v1.json").exists()

@@ -64,7 +64,8 @@ final class AgentTests: XCTestCase {
     XCTAssertEqual(standard.commands, [["claude"]])
     let optIn = try AgentTool.claude.options(executable: "claude", claudeHooks: true)
     XCTAssertEqual(optIn.commands[0][1], "--settings")
-    XCTAssertTrue(optIn.commands[0][2].contains("PreToolUse"))
+    XCTAssertFalse(optIn.commands[0][2].contains("PreToolUse"))
+    XCTAssertTrue(optIn.commands[0][2].contains("SessionStart"))
   }
 
   func testAgentStartupWaitsAndReturnsSlotWithoutEndingSession() throws {

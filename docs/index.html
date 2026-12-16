@@ -49,7 +49,7 @@
         <div class="pitch">
           <div class="eyebrow"><i></i> macOS 메뉴 막대 앱</div>
           <h1>여러 작업에도,<br>Mac은 <em>여유롭게.</em></h1>
-          <p>빌드와 테스트, 코딩 에이전트를 함께 쓸 때<br class="wide"> YEOYU가 Mac의 여유 메모리와 CPU 부하를 보고 다음 작업을 언제 시작할지 정합니다.</p>
+          <p>빌드와 테스트, 코딩 에이전트를 함께 쓸 때<br class="wide"> Mac의 CPU와 메모리 여유를 확인하고, 선택한 채팅에 테스트를 줄이거나 재개해 달라고 요청하세요.</p>
           <div class="actions">
             <a class="primary" href="#start">시작하기 <span aria-hidden="true">↓</span></a>
             <a href="#tour">앱 둘러보기 <span aria-hidden="true">→</span></a>
@@ -92,7 +92,7 @@
           <button aria-pressed="true" data-image="sessions"><span>실시간 작업</span>압력 변화와 작업이 기다리는 이유를 봅니다.</button>
           <button aria-pressed="false" data-image="analysis"><span>배정 분석</span>예상 동시 실행 수와 대기 이유를 봅니다.</button>
           <button aria-pressed="false" data-image="tools"><span>도구 실행</span>Codex, Claude Code, agy 등 8개 CLI를 엽니다.</button>
-          <button aria-pressed="false" data-image="orca"><span>Orca 연결</span>지시문을 복사해 원하는 채팅에 붙여넣습니다.</button>
+          <button aria-pressed="false" data-image="orca"><span>Orca 연결</span>선택한 채팅에 보류와 재개를 요청합니다.</button>
           <button aria-pressed="false" data-image="disk"><span>디스크</span>워크트리별 용량과 이전 대비 변화를 봅니다.</button>
         </div>
       </div>
@@ -103,11 +103,11 @@
     </section>
     <section class="wrap limits">
       <div><h3>이미 실행 중이라면</h3><p>사용량을 관찰합니다. 프로세스를 강제로 종료하거나 실행 중인 워커 수를 바꾸지 않습니다.</p></div>
-      <div><h3>빌드도 조절하려면</h3><p>도구 실행에서 세션 빌드 조절을 켜고 새 세션을 여세요. Swift·Cargo·npm·pnpm 명령도 대기열에 들어옵니다. 연결 진단에서 실제 요청 수를 확인하세요.</p></div>
+      <div><h3>에이전트가 테스트할 때</h3><p>원하는 Orca 채팅에 새 테스트 보류와 재개를 요청하세요. 에이전트는 원래 도구로 직접 실행합니다. YEOYU는 명령이나 답변을 받지 않습니다.</p></div>
       <div><h3>테스트를 나눠 실행하면</h3><p>YEOYU CLI로 연결한 배치와 Jest·Playwright는 묶음마다 여유를 다시 확인합니다. 압력이 풀리면 병렬도를 천천히 높입니다.</p></div>
     </section>
     <section id="start"><div class="wrap install">
-      <div><div class="eyebrow">YEOYU 2.6.0 · 오픈소스</div>
+      <div><div class="eyebrow">YEOYU 2.7.0 · 오픈소스</div>
         <h2>내 Mac에서 시작하기</h2>
         <p><a href="https://github.com/seongbeom/yeoyu/releases/latest">설치용 ZIP 받기 ↗</a> 또는 Xcode로 직접 빌드하세요. 기존 앱은 먼저 종료하세요. 앱에서 폴더와 도구를 선택하세요. 에이전트는 별도 설치와 로그인이 필요합니다.</p>
         <a href="manual.html">설명서와 아키텍처 보기 →</a><br><a href="https://github.com/seongbeom/yeoyu/blob/main/docs/comparison.md">오픈소스 기능 비교 ↗</a>

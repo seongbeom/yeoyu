@@ -6,7 +6,7 @@ mkdir -p output/pdf .integration
 profile=$(mktemp -d "$PWD/.integration/print.XXXXXXXX")
 trap 'rm -rf "$profile"' EXIT
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --headless --user-data-dir="$profile" --no-first-run --no-default-browser-check \
+  --headless --disable-gpu --user-data-dir="$profile" --no-first-run --no-default-browser-check \
   --disable-background-networking --disable-sync --disable-extensions \
   --host-resolver-rules='MAP * ~NOTFOUND' --no-pdf-header-footer \
   --print-to-pdf="$profile/manual.pdf" "file://$PWD/docs/manual.html"

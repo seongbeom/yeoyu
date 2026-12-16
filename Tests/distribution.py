@@ -103,9 +103,9 @@ assert len(report("disk")["folders"]) == 1 and not ledger.exists()
 invoke("disk", "/", want=75)
 print("Worktrees · anonymous disk report · no Git, state or network OK", flush=True)
 plain = invoke("instructions")
-assert "yeoyu run --" in plain and str(home) not in plain and str(folder) not in plain
+assert "yeoyu" not in plain and "직접 실행" in plain and str(home) not in plain and str(folder) not in plain
 local = invoke("instructions", "--local")
-assert '"$HOME"/' in local and str(home) not in local
+assert local == plain and str(home) not in local
 preview = json.loads(invoke("plan", "job", "--", "/bin/echo", "preview-marker"))
 assert preview["limit"] == 1 and "preview-marker" not in str(preview)
 assert not ledger.exists()
@@ -156,6 +156,10 @@ assert not (project / ".codex").exists()
 hook = json.loads(invoke("claude-settings"))["hooks"]["SessionStart"][0]["hooks"][0]["command"]
 program, *options = shlex.split(hook)
 assert Path(program).resolve() == exe.resolve() and options == ["hook", "start"]
+assert set(json.loads(invoke("claude-settings"))["hooks"]) == {"SessionStart"}
+assert set(json.loads(invoke("codex-hooks"))["hooks"]) == {"SessionStart"}
+assert not invoke("hook","bash")
+assert str(folder) not in invoke("hook","start")
 assert not (project / ".agents").exists()
 assert "injectSteps" in json.loads(invoke("hook", "agy-start"))
 assert not (home / ".gemini").exists()

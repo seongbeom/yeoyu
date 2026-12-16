@@ -113,6 +113,9 @@ final class DisplayTests: XCTestCase {
       window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
       window.contentView = host
       host.layoutSubtreeIfNeeded()
+      // Let SwiftUI finish laying out the tables and button labels offscreen.
+      RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+      host.layoutSubtreeIfNeeded()
       let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
       host.cacheDisplay(in: host.bounds, to: rep)
       let data = try XCTUnwrap(rep.representation(using: .png, properties: [:]))

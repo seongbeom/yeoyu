@@ -16,6 +16,8 @@ final class Monitor: ObservableObject {
   @Published var page = DashboardPage.live
   @MainActor let storage = DiskModel()
   @Published var guide = false
+  @Published var guidance = Guidance()
+  var openAdvice = false
   let selection = LaunchSelection()
   var cpuByProcess = [Identity: Double]()
   @Published var failure: String?
@@ -33,6 +35,10 @@ final class Monitor: ObservableObject {
     self.orca = OrcaLink(enabled: useOrca)
   }
   func setOrca(_ enabled: Bool) {
+    if !enabled {
+      guidance.stop()
+      guidance.status = ""
+    }
     orca = OrcaLink(enabled: enabled)
     groups = []
     refresh()
@@ -114,6 +120,7 @@ final class Monitor: ObservableObject {
             trend = Array(trend.suffix(60))
           }
           updated = Date()
+          assess(state, now: clock)
           onUpdate?(state)
         }
       } catch { DispatchQueue.main.async { self.failure = "상태를 읽지 못했습니다. 상태 폴더 권한과 디스크를 확인하세요." } }
@@ -208,10 +215,7 @@ struct Guide: View {
             )
             row(2, "시작 조절 · 예시의 /bin/sleep 5를 원하는 명령으로 교체", cli + " run -- /bin/sleep 5")
             row(3, "디스크 작업 · 혼잡할 때 시작 유예", cli + " run io -- /usr/bin/du -sh .")
-            row(
-              4, "다른 도구와 에이전트에 전달할 지시문",
-              "먼저 " + cli + " check 로 확인하세요. 일반 명령은 " + cli + " run -- 뒤에 붙이고, 독립 작업은 " + cli
-                + " batch -- 명령1 ::: 명령2 로 나누세요.")
+            row(4, "에이전트에게 전달할 안내문", AgentAdvice.reduce.message)
             Text("래퍼 없이 시작한 작업은 관찰만 합니다. 일반 명령의 내부 스레드는 변경하지 않습니다. 연결을 끝내려면 원래 명령을 직접 실행하세요.")
           } else if page == 1 {
             Text("다음 배정 · 한 묶음이 끝나면 예약을 반환하고 Mac의 여유에 따라 다음 묶음의 동시 실행 수를 다시 정합니다.")
@@ -228,7 +232,7 @@ struct Guide: View {
             )
           } else {
             Text(
-              "Claude Code는 시작 안내와 일부 Jest·Playwright 명령 변경을 제안합니다. 승인 여부는 직접 결정하세요. 옵션 없이 새 세션을 열면 해제됩니다."
+              "Claude Code에는 시작할 때만 안내를 전달합니다. 명령을 읽거나 변경하지 않습니다. 옵션 없이 새 세션을 열면 해제됩니다."
             )
             row(8, "Claude Code · 이번 세션만", "claude --settings \"$(" + cli + " claude-settings)\"")
             Text(
@@ -245,7 +249,7 @@ struct Guide: View {
         }.frame(maxWidth: .infinity, alignment: .leading)
       }.frame(height: 404)
       HStack {
-        Text("자동 조절을 끄면 새 요청은 1개씩 통과하고 훅 안내는 중단됩니다.").foregroundStyle(muted)
+        Text("자동 조절을 끄면 예약한 자동 안내가 해제됩니다.").foregroundStyle(muted)
         Spacer()
         Button("닫기") { dismiss() }.keyboardShortcut(.defaultAction)
       }
@@ -325,7 +329,11 @@ struct Dashboard: View {
         resources
       }
     }.monospacedDigit().foregroundStyle(ink).background(surface)
-      .sheet(isPresented: $m.guide) { Guide(m: m) }
+      .sheet(
+        isPresented: $m.guide, onDismiss: { m.openAdvice = false },
+        content: {
+          Guide(m: m, page: m.openAdvice ? 3 : -1)
+        })
   }
 
   @ViewBuilder var resources: some View {
@@ -478,13 +486,15 @@ struct Dashboard: View {
         ).foregroundStyle(muted)
       }
       Divider()
+      Button("Orca 채팅에 작업량 조절 요청…") {
+        m.openAdvice = true
+        m.guide = true
+      }.buttonStyle(.borderedProminent)
+      Text("자동 안내 \(m.guidance.cycles.count)곳 · Orca 접수 \(m.guidance.accepted)건")
+        .font(.caption).foregroundStyle(muted)
       if state.jobs.isEmpty {
-        Text("기존 터미널 작업은 사용량만 표시합니다. 아래에서 폴더와 도구를 선택하면 새 세션의 빌드를 조절할 수 있습니다.")
+        Text("에이전트가 직접 실행합니다. 아래 그래프와 기록은 Mac의 부하와 예상 배정 변화를 보여 줍니다.")
           .font(.callout).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
-        Button("빌드 조절을 켜고 도구 선택…") {
-          m.selection.autoBuilds = true
-          m.guide = true
-        }.buttonStyle(.borderedProminent).disabled(!state.enabled)
       } else {
         ScrollView {
           let order = state.queue(now: clock).map { state.jobs[$0].id }
@@ -516,7 +526,7 @@ struct Dashboard: View {
         }.frame(maxHeight: 205)
       }
       HStack {
-        Text("자동 조절 기록").font(.headline)
+        Text("목표 변화와 작업 기록").font(.headline)
         Spacer()
         Button(newest ? "최신순 ↓" : "오래된순 ↑") { newest.toggle() }.buttonStyle(.link)
       }.padding(.top, 5)

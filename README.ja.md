@@ -35,19 +35,11 @@ open dist/Yeoyu/Yeoyu.app
 
 [公式リリース](https://github.com/seongbeom/yeoyu/releases/latest)から通常版 ZIP とチェックサムを取得します。**업데이트 확인** または **자동 다운로드 및 설치** を選択します。自動インストールは初期状態でオフです。Sparkle が GitHub Pages の署名済みフィードを毎日確認し、ダウンロード後に処理が終わると再起動します。2.5 以前からは最初の 1 回だけ手動で更新してください。Apple の公証はありません。変更時は `./verify.sh`、配布前は `./verify.sh --release` を実行してください。
 
-## セッション内のビルドを調整する
+## エージェントへの負荷調整の依頼
 
-新しいセッションを開く前に **세션 빌드 조절**（セッションのビルド調整）を有効にします。**추가 도구**（追加ツール）では OpenCode、GitHub Copilot、Aider、Cursor Agent（`cursor-agent`）も起動できます。[接続診断](docs/diagnostics.png)はパスと模擬の割り当てを確認します。実際の連携はセッションのリクエスト件数で確認してください。
+ダッシュボードの **Orca 채팅에 작업량 조절 요청** でローカルチャットを選び、順次実行、一時保留、段階的再開を依頼します。コマンドはエージェントが直接実行します。YEOYU はコマンドや返答を受け取りません。
 
-Swift と Cargo の `build` と `test`、`cargo check`、npm と pnpm の `run build` と `run test` に対応します。追加引数のない Swift と Cargo にだけ `-j` を付けます。同じプロジェクトで同じ系列のツールを使うビルドは順番に実行します。`chain` は前の処理が成功したときだけ次に進みます。
-
-```sh
-./dist/Yeoyu/yeoyu doctor --probe
-./dist/Yeoyu/yeoyu plan build -- swift build
-./dist/Yeoyu/yeoyu agent codex --auto-builds
-```
-
-一時ファイルを選択したセッションの PATH に追加します。絶対パスや PATH の初期化、未対応の書式では調整されない場合があります。セッションを終了すると解除されます。異常終了時はローカルパスを含む一時ファイルが残る場合があります。予測にはフォルダの識別情報のハッシュを使います。AI への質問はこの Mac にコピーするだけで、外部へ送信しません。
+選択したチャットごとに 1 時間だけ有効にできます。負荷が 2 回続いたときに保留を 1 回、その後 5 分以内に安定すれば再開を 1 回依頼します。モデル呼び出しが発生する場合があります。受付は実行を保証しません。チャットのスイッチで解除できます。
 
 ## どこまで調整できるか
 
@@ -57,7 +49,7 @@ Swift と Cargo の `build` と `test`、`cargo check`、npm と pnpm の `run b
 | YEOYU から Codex、Claude Code、Antigravity（`agy`）、Gemini CLI を起動 | 空きができるとターミナルで新しいセッションを開きます。約 10 秒後に予約を解放し、その後も計測を続けます。 |
 | `run --` | コマンドの開始時刻を調整します。スレッド数はコマンド側で指定します。 |
 | `batch`、`run jest`、`run playwright` | 次のグループを実行する前に並列数を再計算します。 |
-| [Orca](docs/orca.png) | 指示文をコピーしてチャットに貼り付けます。エージェントが YEOYU 経由で実行したコマンドに調整が適用されます。 |
+| [Orca](docs/orca.png) | エージェントへの負荷調整の依頼 |
 
 実行中のプロセスを強制終了することはありません。エージェントとの対話中に実行されるすべてのコマンドが自動的に調整されるわけではありません。
 
@@ -95,17 +87,17 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>エージェントの連携と解除</summary>
 
-- **Claude Code** · `"$yeoyu" agent claude --claude-hooks` で今回のセッションにだけフックを適用します。一部の Jest と Playwright コマンドでは変更の承認を求められます。次回はフラグを外せば解除できます。
+- **Claude Code** · `"$yeoyu" agent claude --claude-hooks` · 開始時の案内だけを送ります。ツール実行前のフックは使用しません。
 - **Codex と Antigravity** · Git ルートで `"$yeoyu" codex-hooks` または `"$yeoyu" agy-hooks` を実行して内容を確認します。プロジェクトの開始時に案内を表示するには `codex-enable` または `agy-enable`、解除するには `codex-disable` または `agy-disable` を使います。既存ファイルは保持されます。フックを信頼する前にローカルパスを確認し、設定とバックアップはバージョン管理から除外してください。
 - **Gemini CLI** · `"$yeoyu" agent gemini` で起動のタイミングを調整し、その後の使用量を計測します。
-- **Orca** · **도구 실행 → Orca → 지시문 복사**（指示文をコピー）を選ぶか、`"$yeoyu" instructions` を実行します。インストール先を共有する場合だけ `--local` を付けます。任意のセッション照合は読み取り専用で、YEOYU からチャットにメッセージを送ることはありません。
+- **Orca** · 選択したチャットごとに 1 時間だけ有効にできます。負荷が 2 回続いたときに保留を 1 回、その後 5 分以内に安定すれば再開を 1 回依頼します。モデル呼び出しが発生する場合があります。受付は実行を保証しません。チャットのスイッチで解除できます。
 
 </details>
 
 <details>
 <summary>ローカル ZIP のインストール、更新、アンインストール</summary>
 
-ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.6.0.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
+ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.7.0.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
 
 ローカルビルドはアドホック署名のみで、Developer ID 署名と Apple の公証はありません。別の Mac で実行がブロックされた場合は、セキュリティ設定を変更せず、承認済みのビルドを依頼してください。
 

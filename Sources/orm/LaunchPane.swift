@@ -6,7 +6,6 @@ final class LaunchSelection: ObservableObject {
   @Published var project: URL?
   @Published var paths = [AgentTool: URL]()
   @Published var claudeHooks = false
-  @Published var autoBuilds = false
   @Published var more = false
   @Published var message = ""
   @Published var opening = false
@@ -45,19 +44,14 @@ struct LaunchPane: View {
           Text("추가 도구").tag(true)
         }.labelsHidden().pickerStyle(.segmented).frame(width: 200)
         Spacer()
-        Toggle("세션 빌드 조절", isOn: $selection.autoBuilds)
       }
       let tools = selection.more ? AgentTool.allCases.suffix(4) : AgentTool.allCases.prefix(4)
       ForEach(Array(tools), id: \.self) { tool in
         row(tool)
         Divider()
       }
-      Text(
-        selection.autoBuilds
-          ? "이 세션의 PATH에 임시 도구를 추가합니다. Swift·Cargo·npm·pnpm의 지원 명령만 조절하고 세션 종료 시 제거합니다. 연결 진단에서 실제 요청을 확인하세요."
-          : "새 Terminal에서 시작한 뒤 약 10초 후 예약을 반환합니다. 이후 빌드도 조절하려면 ‘세션 빌드 조절’을 켜세요."
-      )
-      .font(.callout).fixedSize(horizontal: false, vertical: true)
+      Text("새 Terminal에서 시작할 때만 여유를 확인합니다. 에이전트가 직접 실행하는 명령은 받지 않습니다. 기존 Orca 채팅은 ‘Orca’에서 선택하세요.")
+        .font(.callout).fixedSize(horizontal: false, vertical: true)
       if !selection.message.isEmpty {
         Text(selection.message).font(.callout).textSelection(.enabled)
           .fixedSize(horizontal: false, vertical: true)
@@ -68,7 +62,7 @@ struct LaunchPane: View {
         let target = change.project.appendingPathComponent(change.folder + "/hooks.json").path
         let detail =
           change.enable
-          ? "Git 루트에 새 파일을 만듭니다. 시작 시 자원 상태를 에이전트에 전달합니다. Codex 안내에는 실행 경로도 포함됩니다. 파일에는 이 앱의 로컬 경로가 포함됩니다. 저장소에 올리지 마세요. 도구에서 내용을 검토하고 필요한 신뢰 설정을 확인하세요."
+          ? "Git 루트에 새 파일을 만듭니다. 시작 시 자원 상태를 에이전트에 전달합니다. 파일에는 이 앱의 로컬 경로가 포함됩니다. 저장소에 올리지 마세요. 도구에서 내용을 검토하고 필요한 신뢰 설정을 확인하세요."
           : "이 앱이 만든 내용과 같을 때만 파일을 같은 폴더에 백업하고 연결을 해제합니다."
         return Alert(
           title: Text(change.tool.title + (change.enable ? " 시작 안내 추가" : " 시작 안내 해제")),
@@ -97,8 +91,8 @@ struct LaunchPane: View {
           Button("시작 안내 해제…") { request(tool, folder, enable: false) }
         }.frame(width: 117).disabled(selection.project == nil)
       } else if tool == .claude {
-        Toggle("이번 세션 안내·제안", isOn: $selection.claudeHooks)
-          .help("세션 시작 안내와 일부 테스트 명령의 변경을 제안합니다. 기존 설정 파일은 바꾸지 않습니다.")
+        Toggle("이번 세션 시작 안내", isOn: $selection.claudeHooks)
+          .help("세션을 열 때 한 번만 자원 관리 안내를 전달합니다. 기존 설정 파일은 바꾸지 않습니다.")
       }
       Button(path == nil ? "CLI 선택…" : "경로 변경…") { locate(tool) }
         .help(path?.path ?? "설치된 " + tool.rawValue + " 실행 파일을 선택하세요.")
@@ -147,7 +141,7 @@ struct LaunchPane: View {
     guard let project = selection.project, let path = selection.paths[tool] else { return }
     let launch = TerminalLaunch(
       project: project, tool: tool, executable: path,
-      claudeHooks: tool == .claude && selection.claudeHooks, autoBuilds: selection.autoBuilds)
+      claudeHooks: tool == .claude && selection.claudeHooks)
     selection.opening = true
     do {
       try launch.openTerminal { error in

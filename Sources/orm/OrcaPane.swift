@@ -32,74 +32,108 @@ struct OrcaLink {
   }
 }
 
-enum AgentInstructions {
-  // Keep the account name out of shell examples. A local path is only
-  // included with the user's explicit opt-in.
-  static func make(path: String? = nil, home: URL = Broker.home) -> String {
-    let command: String
-    if let path, path.hasPrefix(home.path + "/") {
-      command = "\"$HOME\"/" + quote(String(path.dropFirst(home.path.count + 1)))
-    } else {
-      command = path.map(quote) ?? "yeoyu"
-    }
-    return """
-      이 작업과 하위 작업에 YEOYU를 사용해 주세요.\(path == nil ? "" : "\n아래 yeoyu 대신 \(command) 을 실행하세요.")
-      빌드와 테스트 전에 yeoyu check 로 상태를 확인하세요.
-      Swift와 Cargo는 yeoyu build -- 뒤에 빌드 명령을 붙이세요. 그 밖의 명령은 yeoyu run -- 뒤에 실행 파일과 인자를 나눠 붙이세요.
-      독립 작업은 yeoyu batch -- 명령1 ::: 명령2 로 나눠 실행하세요.
-      Jest와 Playwright는 각각 yeoyu run jest -- 와 yeoyu run playwright -- 뒤에 테스트 인자를 붙이세요.
-      중첩 예약은 피하세요. 대기 중에는 같은 명령을 다시 시작하지 말고, 실행 파일이 없거나 대기 시간이 초과되면 이유를 알려 주세요.
-      """
-  }
-}
-
 struct OrcaPane: View {
   @ObservedObject var monitor: Monitor
-  @State private var includePath = false
+  @State private var selected: UUID?
+  @State private var choice = AgentAdvice.reduce
   @State private var copied = false
-  private var instructions: String {
-    AgentInstructions.make(path: includePath ? binaryPath : nil)
+  @State private var draft: Proposal?
+  struct Proposal: Identifiable {
+    let id = UUID()
+    let target: ChatTarget
+    let advice: AgentAdvice?
+  }
+  private var chats: [AgentPlace] {
+    guard monitor.orca.enabled, !monitor.capture else { return [] }
+    return (monitor.orca.catalog?.agents ?? []).filter { ChatTarget($0) != nil }
+  }
+  private var target: ChatTarget? {
+    chats.first { $0.uuid == selected }.flatMap(ChatTarget.init)
+  }
+  private var busy: Bool { monitor.guidance.busy != nil }
+  private var armed: Bool { selected.flatMap { monitor.guidance.cycles[$0] } != nil }
+
+  private func confirmation(_ request: Proposal) -> Alert {
+    let recipient = request.target
+    let text =
+      request.advice?.message
+      ?? ("1시간 동안 부하가 두 번 연속 높으면 보류 한 번, 이후 5분 안에 안정되면 재개 한 번을 보냅니다.\n\n"
+        + AgentAdvice.pause.message + "\n\n" + AgentAdvice.recover.message)
+    return Alert(
+      title: Text(recipient.provider + " · " + recipient.id.uuidString),
+      message: Text(text + "\n\n현재 작업에 전달되며 모델 호출이 발생할 수 있습니다. 실행 여부는 에이전트가 결정합니다."),
+      primaryButton: .default(Text(request.advice == nil ? "이 채팅만 자동 안내" : "이 채팅에 한 번 보내기")) {
+        guard monitor.orca.enabled, !monitor.capture, !busy, target == recipient else { return }
+        if let advice = request.advice {
+          monitor.send(recipient, advice: advice, automatic: false)
+        } else if monitor.scheduler.enabled {
+          monitor.guidance.cycles[recipient.id] = GuidanceCycle(target: recipient, armed: clock)
+          monitor.guidance.status = recipient.label + " · 부하 감시 시작"
+        }
+      }, secondaryButton: .cancel(Text("취소")))
+  }
+
+  private func label(_ place: AgentPlace) -> String {
+    "\(place.agent) · \(ProjectMap.label(place.path)) · \(place.short ?? "")"
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: 11) {
       HStack {
-        Text("Orca 세션 대조").font(.headline)
+        Text("Orca 채팅에 작업량 조절 요청").font(.headline)
         Spacer()
         Text(monitor.orca.status).foregroundStyle(.secondary)
         Toggle("세션 대조", isOn: Binding(get: { monitor.orca.enabled }, set: { monitor.setOrca($0) }))
           .labelsHidden().toggleStyle(.switch).disabled(monitor.capture)
       }
-      Text("이 앱을 열어 둔 동안에만 로컬 패널과 프로세스를 대조합니다. 대화 내용은 읽지 않으며 메시지를 보내지 않습니다.")
+      Text("에이전트가 원래 도구에서 직접 실행합니다. YEOYU는 명령이나 답변을 받지 않습니다.")
         .fixedSize(horizontal: false, vertical: true)
       if monitor.orca.enabled {
         HStack {
+          Picker("로컬 채팅", selection: $selected) {
+            Text("대상 선택").tag(nil as UUID?)
+            ForEach(chats, id: \.paneKey) { place in Text(label(place)).tag(place.uuid) }
+          }
           Button("다시 조회") { monitor.lookupOrca() }.disabled(monitor.orca.pending != nil)
-          Text("Orca 실행과 시스템 jq가 필요합니다.").foregroundStyle(.secondary)
         }
+      } else {
+        Text("위 스위치를 켜고 받을 채팅을 선택하세요. 조회만으로는 보내지 않습니다.").foregroundStyle(.secondary)
       }
       Divider()
       HStack {
-        Text("Orca에 작업 맡기기").font(.headline)
+        Text("현재 권장 · " + AgentAdvice.recommended(monitor.scheduler).rawValue).fontWeight(.medium)
         Spacer()
-        Button(copied ? "복사됨" : "지시문 복사") {
+        Button(copied ? "복사됨" : "문구 복사") {
           NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
-          copied = NSPasteboard.general.setString(instructions, forType: .string)
+          copied = NSPasteboard.general.setString(choice.message, forType: .string)
         }
       }
-      Text("아래 지시문을 복사해 원하는 채팅에 붙여넣으세요. 세션 대조를 켜지 않아도 됩니다.")
-      Toggle("이 Mac의 앱 경로 포함", isOn: $includePath)
-        .onChange(of: includePath) { _ in copied = false }
-      Text(
-        includePath
-          ? "채팅을 보내기 전에 설치 경로가 공유돼도 괜찮은지 확인하세요."
-          : "Orca 셸에서 yeoyu 명령을 찾지 못하면 경로를 포함하세요."
-      ).foregroundStyle(.secondary)
-      Text(instructions).font(.callout).textSelection(.enabled).fixedSize(
-        horizontal: false, vertical: true
-      )
-      .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-      .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-    }
+      Picker("안내", selection: $choice) {
+        ForEach(AgentAdvice.allCases, id: \.self) { option in Text(option.rawValue).tag(option) }
+      }.pickerStyle(.segmented).labelsHidden().onChange(of: choice) { _ in copied = false }
+      Text(choice.message).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+      HStack {
+        Button("한 번 보내기…") {
+          if let target { draft = Proposal(target: target, advice: choice) }
+        }.disabled(busy || target == nil || armed)
+        if armed {
+          Button("이 채팅 안내 해제") {
+            if let selected { monitor.guidance.cycles.removeValue(forKey: selected) }
+          }
+        } else {
+          Button("부하에 따라 자동 안내…") {
+            if let target { draft = Proposal(target: target, advice: nil) }
+          }.disabled(busy || target == nil || !monitor.scheduler.enabled)
+        }
+        Spacer()
+        Text("자동 안내 \(monitor.guidance.cycles.count)곳 · 접수 \(monitor.guidance.accepted)건")
+        if !monitor.guidance.cycles.isEmpty { Button("모두 해제") { monitor.guidance.stop() } }
+      }.alert(item: $draft) { confirmation($0) }
+      Text("자동 안내는 선택한 채팅에만 보류와 재개를 각 한 번까지 보냅니다. 앱을 끄면 해제됩니다.")
+        .font(.callout).foregroundStyle(.secondary)
+      if !monitor.guidance.status.isEmpty { Text(monitor.guidance.status).font(.callout) }
+    }.onAppear { if monitor.scheduler.streak >= 2 { choice = .pause } }
   }
 }

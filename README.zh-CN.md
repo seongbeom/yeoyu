@@ -35,19 +35,11 @@ open dist/Yeoyu/Yeoyu.app
 
 从[官方发布页](https://github.com/seongbeom/yeoyu/releases/latest)获取普通 ZIP 和校验文件。选择 **업데이트 확인** 或启用 **자동 다운로드 및 설치**。自动安装默认关闭。启用后 Sparkle 每天检查 GitHub Pages 上的签名更新源，下载新版并在空闲时重新启动。2.5 及更早版本首次升级需手动安装。此版本未经 Apple 公证。贡献代码前请运行 `./verify.sh`，分发前请运行 `./verify.sh --release`。
 
-## 调度会话内的构建
+## 请求智能体降低负载
 
-启动新会话之前，先开启 **세션 빌드 조절**（会话构建调度）。**추가 도구**（更多工具）还支持启动 OpenCode、GitHub Copilot、Aider 和 Cursor Agent（`cursor-agent`）。[连接诊断](docs/diagnostics.png)可检查路径和模拟分配。请查看会话中的构建请求数，确认实际连接情况。
+在面板中选择 **Orca 채팅에 작업량 조절 요청** 和一个本地聊天。可以要求逐个执行、暂缓新测试或逐步恢复。智能体自行执行命令。YEOYU 不接收智能体的命令或回复。
 
-支持 Swift 和 Cargo 的 `build`、`test`，以及 `cargo check`、npm 和 pnpm 的 `run build`、`run test`。仅对没有额外参数的 Swift 和 Cargo 命令添加 `-j`。同一项目中同类工具的构建依次运行。`chain` 只在前一步成功后才会继续。
-
-```sh
-./dist/Yeoyu/yeoyu doctor --probe
-./dist/Yeoyu/yeoyu plan build -- swift build
-./dist/Yeoyu/yeoyu agent codex --auto-builds
-```
-
-临时启动文件只会加入所选会话的 PATH。使用绝对路径、重置 PATH 的 shell 或不支持的命令格式可能会绕过调度。结束会话即可断开。异常退出后可能留下包含本地路径的临时文件。预测使用目录标识符的哈希值。AI 提问文本仅复制到本机，YEOYU 不会对外发送。
+每个选定的聊天可单独启用一小时。连续两次高负载后请求暂停一次，随后五分钟内恢复稳定则请求逐步恢复一次。发送可能会触发模型调用。接收不保证执行。关闭聊天开关即可停用。
 
 ## 哪些任务可以调度？
 
@@ -57,7 +49,7 @@ open dist/Yeoyu/Yeoyu.app
 | 从 YEOYU 启动 Codex、Claude Code、Antigravity（`agy`）或 Gemini CLI | 等待资源充足后，在“终端”中新开会话。约 10 秒后释放预留资源，随后继续监测。 |
 | `run --` | 调整命令的启动时机，线程数由命令本身决定。 |
 | `batch`、`run jest`、`run playwright` | 每批任务开始前重新计算并发数。 |
-| [Orca](docs/orca.png) | 复制指令并粘贴到聊天中。只有智能体通过 YEOYU 执行的命令才会参与调度。 |
+| [Orca](docs/orca.png) | 请求智能体降低负载 |
 
 YEOYU 不会强制结束正在运行的进程，也不会自动拦截智能体会话中的所有命令。
 
@@ -95,17 +87,17 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>连接或断开智能体</summary>
 
-- **Claude Code** · 使用 `"$yeoyu" agent claude --claude-hooks` 仅为当前会话启用钩子。对于部分 Jest 和 Playwright 命令，系统会询问是否批准修改。下次启动时省略该选项即可。
+- **Claude Code** · `"$yeoyu" agent claude --claude-hooks` · 仅提供会话启动提示，不使用工具调用前的钩子。
 - **Codex 和 Antigravity** · 在 Git 根目录运行 `"$yeoyu" codex-hooks` 或 `"$yeoyu" agy-hooks` 预览配置。用 `codex-enable` 或 `agy-enable` 启用项目启动提示，用 `codex-disable` 或 `agy-disable` 解除。已有文件会保留。信任钩子前请核对本地路径，配置及备份文件不要提交到版本库。
 - **Gemini CLI** · 使用 `"$yeoyu" agent gemini` 调整启动时机并监测后续资源用量。
-- **Orca** · 选择 **도구 실행 → Orca → 지시문 복사**（复制指令），或运行 `"$yeoyu" instructions`。仅在愿意分享安装路径时添加 `--local`。可选的会话匹配功能只读取信息，YEOYU 不会向聊天发送消息。
+- **Orca** · 每个选定的聊天可单独启用一小时。连续两次高负载后请求暂停一次，随后五分钟内恢复稳定则请求逐步恢复一次。发送可能会触发模型调用。接收不保证执行。关闭聊天开关即可停用。
 
 </details>
 
 <details>
 <summary>从本地 ZIP 安装、更新或卸载</summary>
 
-如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.6.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
+如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.7.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
 
 本地构建仅使用 ad hoc 签名，没有 Developer ID 签名，也未经 Apple 公证。其他 Mac 可能会阻止运行。遇到这种情况，请保留现有安全设置并申请获批的版本。
 

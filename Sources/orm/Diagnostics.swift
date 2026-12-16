@@ -83,7 +83,7 @@ struct DiagnosticsPane: View {
     let info = BuildDiagnostics(state)
     VStack(alignment: .leading, spacing: 11) {
       HStack {
-        Text("세션 빌드 조절").font(.headline)
+        Text("직접 연결한 CLI 작업").font(.headline)
         Spacer()
         Text("실행 \(info.running) · 대기 \(info.waiting) · 학습 이력 \(info.learnedProfiles)개")
           .foregroundStyle(.secondary)
@@ -101,7 +101,7 @@ struct DiagnosticsPane: View {
           .font(.caption).foregroundStyle(.secondary)
       }
       if info.sessions.isEmpty {
-        Text("연결한 세션이 없습니다. 에이전트에서 ‘세션 빌드 조절’을 켜고 새로 실행하세요.")
+        Text("직접 연결한 셸이 없습니다. 에이전트의 명령은 수집하지 않습니다.")
       }
       if !info.sessions.isEmpty {
         HStack {

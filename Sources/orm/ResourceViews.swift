@@ -52,6 +52,7 @@ struct ControlStatus {
   var detail: String {
     if !state.enabled { return "새 요청을 기다리지 않고 한 개씩 시작합니다." }
     if state.samples.isEmpty { return "CPU와 메모리 상태를 확인하고 있습니다." }
+    if state.jobs.isEmpty { return "현재 조절 중인 작업이 없습니다. 동시 실행 목표는 예상치입니다." }
     if state.capacity == 0 {
       return state.calm > 0
         ? "안정 상태 \(min(3, state.calm))/3회 확인 · 3회 연속 안정되면 하나씩 늘립니다."

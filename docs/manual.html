@@ -69,13 +69,13 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 </style>
 <body>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.7.0</span></header>
 <div class="eyebrow">01　시작하기</div>
 <h1>메뉴 막대에서 Mac의 여유 확인하기</h1>
 <p class="lead">앱을 열면 바로 관찰이 시작됩니다. 에이전트는 <strong>도구 실행</strong>에서 선택하세요. 이미 실행 중인 작업은 그대로 둡니다.</p>
 <h2>설치하고 열기</h2>
 <p>macOS 13 이상에서 Apple Silicon과 Intel을 지원합니다. ZIP과 체크섬을 같은 폴더에 두고 터미널에서 그 폴더로 이동해 아래 명령을 실행하세요.</p>
-<pre>shasum -a 256 -c YEOYU-2.6.0.zip.sha256</pre>
+<pre>shasum -a 256 -c YEOYU-2.7.0.zip.sha256</pre>
 <p><strong>OK</strong>를 확인한 뒤 압축을 풀고 <strong>Yeoyu 폴더 전체</strong>를 옮기세요. 이전 Orca Resources가 실행 중이면 메뉴에서 종료합니다. <strong>Yeoyu.app</strong>을 열면 대시보드와 상단 메뉴 막대 아이콘이 나타납니다.</p>
 <div class="menu"><div>
 <img src="menu.png" alt="자동 조절 메뉴 예시" style="display:block;width:100%;border-radius:10px">
@@ -84,7 +84,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <p>창을 닫아도 아이콘은 남습니다. 아이콘을 누르면 CPU와 메모리 압력, 대기 건수가 보입니다. <strong>YEOYU 종료</strong>를 누르면 아이콘도 사라집니다.</p></div></div>
 <h2>명령을 입력하지 않고 시작하기</h2>
 <p><strong>도구 실행 → 폴더 선택 → 실행</strong>으로 새 Terminal을 엽니다. 기본 도구는 Codex, Claude Code, agy, Gemini입니다. <strong>추가 도구</strong>에서 OpenCode, Copilot, Aider, Cursor Agent를 선택합니다. 각 CLI 설치와 로그인은 별도입니다.</p>
-<p><strong>세션 빌드 조절</strong>을 켜면 이번 세션의 PATH에 임시 도구를 추가합니다. <strong>연결 진단</strong>에서 실제 요청 수를 확인하세요. 절대 경로와 PATH 변경은 빠질 수 있습니다. 끄려면 세션을 끝내고 다음에는 체크를 해제하세요.</p>
+<p><strong>Orca 채팅에 작업량 조절 요청</strong>에서 받을 채팅을 고르세요. YEOYU가 안내를 보내면 에이전트가 직접 실행합니다. 선택한 채팅 외에는 보내지 않습니다.</p>
 <h3>일반 명령도 연결하려면</h3>
 <p>Yeoyu 폴더에서 연 터미널에서 다음 두 줄을 실행하세요. 2쪽부터는 같은 셸을 사용합니다.</p>
 <pre>yeoyu="$PWD/yeoyu"
@@ -93,7 +93,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　시작하기<b>01　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.7.0</span></header>
 <div class="eyebrow">02　작업 관리</div>
 <h1>관찰할 작업과 조절할 작업 구분하기</h1>
 <p class="lead">터미널, iTerm, IDE 셸에서 같은 CLI를 사용할 수 있습니다. 새 셸에서는 1쪽의 경로 지정부터 다시 실행하세요. 기존 명령 이름 <code>orm</code>도 사용할 수 있습니다.</p>
@@ -120,10 +120,10 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　작업 관리<b>02　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.7.0</span></header>
 <div class="eyebrow">03　시스템 아키텍처</div>
 <h1>측정에서 배정과 반환까지</h1>
-<p class="lead">앱과 CLI는 같은 실행 파일과 장부를 사용합니다. 도구 실행 시 선택한 경로로 임시 실행 파일을 만들고 Terminal에서 실행 직후 지웁니다. 대화 내용과 경로는 장부에 저장하지 않습니다.</p>
+<p class="lead">앱과 CLI는 같은 실행 파일과 장부를 사용합니다. 에이전트에는 작업량 안내만 보냅니다. 명령과 대화는 받지 않습니다. 아래 배정 절차는 직접 요청한 CLI 작업에 적용됩니다.</p>
 <svg class="flow" viewBox="0 0 680 354" role="img" aria-label="앱과 CLI의 요청을 중재기가 받아 macOS 측정값과 공유 장부에 따라 배정하고 CLI가 자식 작업 실행 후 반환하는 구조">
 <defs><marker id="end" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#375d81"/></marker></defs>
 <g stroke="#d7dce2" fill="white">
@@ -134,9 +134,9 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <rect x="250" y="144" width="180" height="82" fill="#22252b" rx="10"/>
 <text x="109" y="49">메뉴 막대 앱</text><text class="sub" x="109" y="72">대시보드 · 도구 실행</text>
 <text x="340" y="49">CLI · 실행기</text><text class="sub" x="340" y="72">Terminal / IDE · Runner</text>
-<text x="571" y="49">선택 훅</text><text class="sub" x="571" y="72">Claude · Codex · agy</text>
+<text x="571" y="49">에이전트 안내</text><text class="sub" x="571" y="72">Orca · 시작 안내</text>
 <path class="edge" d="M198 56H248"/>
-<path class="edge" stroke-dasharray="4 3" d="M482 56H432"/>
+<path class="edge" stroke-dasharray="4 3" d="M432 56H480"/>
 <path class="edge" marker-start="url(#end)" d="M109 92V116H269V142"/>
 <path class="edge" marker-start="url(#end)" d="M340 92V142"/>
 <text class="tag" x="164" y="109">조회 · 설정</text><text class="tag" x="382" y="122">요청 · 배정</text>
@@ -151,7 +151,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <path class="edge" d="M286 277V228"/>
 <text class="tag" x="183" y="256">CLI가 종료 확인 후 반환</text>
 </svg>
-<figcaption>실선은 로컬 처리 흐름입니다. 점선은 선택한 도구의 훅 호출입니다. 별도 서버나 네트워크 포트는 필요 없습니다.</figcaption>
+<figcaption>실선은 로컬 처리 흐름입니다. 점선은 선택한 에이전트에만 전달하는 안내입니다. 별도 서버나 네트워크 포트는 필요 없습니다.</figcaption>
 <h2>한 번의 배정은 어떻게 결정되나요?</h2>
 <h3>1　최근 측정값과 예약 확인</h3>
 <p>앱은 약 3초마다 측정합니다. CLI도 최근 2.8초 이내 표본을 재사용합니다. 한 번에 한 클라이언트가 잠금을 잡아 만료된 예약을 회수하고 남은 용량을 계산합니다.</p>
@@ -163,19 +163,19 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　아키텍처<b>03　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.7.0</span></header>
 <div class="eyebrow">04　운영 안내</div>
 <h1>연동하고, 문제를 확인하고, 해제하기</h1>
 <p class="lead">YEOYU는 셸 초기화 파일이나 전역 훅을 자동으로 변경하지 않습니다.</p>
 <h2>도구 실행에서 선택하는 연동</h2>
-<p>세션 빌드 조절은 Swift·Cargo의 build/test, cargo check, npm·pnpm의 run build/test를 지원합니다. 인자가 더 없는 Swift·Cargo에만 -j를 지정합니다. 모의 검사는 실제 세션 연결과 별개입니다.</p>
-<h3>Claude Code　·　이번 세션 안내·제안</h3>
-<p>체크 후 실행하면 이번 세션에만 시작 안내와 일부 Jest·Playwright 명령 변경 제안을 적용합니다. 변경은 사용자가 승인합니다. 다음에는 체크하지 않고 여세요.</p>
+<p>자동 안내와 직접 실행하는 CLI는 별개입니다. 에이전트가 실행한 명령은 YEOYU로 보내지 않습니다.</p>
+<h3>Claude Code　·　이번 세션 시작 안내</h3>
+<p>선택하면 시작할 때 한 번 안내합니다. 끄려면 다음 세션에서 선택하지 마세요.</p>
 <h3>Codex와 Antigravity　·　프로젝트 안내</h3>
 <p>Git 루트를 고르고 <strong>프로젝트 안내 → 시작 안내 추가</strong>를 선택해 경로를 확인하세요. Codex는 <code>.codex/hooks.json</code>, agy는 <code>.agents/hooks.json</code>에 새 파일을 만듭니다. 기존 파일은 건드리지 않습니다. 내용 검토 후 도구에서 필요한 신뢰 절차를 거쳐 새 세션을 여세요.</p>
 <p>두 도구는 시작 시 자원 상태를 전달합니다. Codex는 재개도 지원합니다. 같은 메뉴에서 <strong>시작 안내 해제</strong>를 누르면 원본만 보관하고 해제합니다. 앱 경로가 들어간 파일과 백업은 저장소에 올리지 마세요.</p>
-<h3>Orca　·　지시문 복사</h3>
-<p>도구 실행 → Orca에서 지시문을 복사해 채팅에 붙여넣으세요. 경로를 포함하면 전송 전에 확인하세요. 세션 대조는 조회 전용입니다. 연결 진단의 AI 질문은 이 Mac에만 복사합니다.</p>
+<h3>Orca　·　선택한 로컬 채팅에만 안내</h3>
+<p>스위치를 켜고 채팅과 문구를 확인하세요. 자동 안내는 1시간 동안 한 차례만 동작합니다. 부하가 지속되면 보류하고, 5분 안에 안정되면 재개를 요청합니다. 모델 호출이 발생할 수 있습니다. 스위치를 끄거나 앱을 종료하면 해제됩니다. 접수만 확인하며 실행 여부는 알 수 없습니다.</p>
 <h2>자주 묻는 질문</h2>
 <table>
 <tr><th>아이콘이 안 보여요</th><td>CLI만 실행하면 메뉴가 생기지 않습니다. 이전 앱을 종료하고 Yeoyu.app을 여세요. 로그인 시 자동 실행은 등록하지 않습니다.</td></tr>
@@ -188,7 +188,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　운영 안내<b>04　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.7.0</span></header>
 <div class="eyebrow">05　배정 분석</div>
 <h1>실행 전에 병렬도와 대기 이유 확인하기</h1>
 <p class="lead">메뉴 막대에서 <strong>배정 분석 열기</strong>를 선택하세요. 최대 개수를 바꾸면 지금 각 종류를 따로 요청했을 때의 배정을 비교할 수 있습니다. 여러 행의 배정 수를 더하면 안 됩니다.</p>
@@ -213,7 +213,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　배정 분석<b>05　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.7.0</span></header>
 <div class="eyebrow">06　디스크와 업데이트</div>
 <h1>워크트리별 저장 공간 확인하기</h1>
 <p class="lead">메뉴 막대 → 디스크 사용량 열기 → <strong>작업 분석</strong>을 누르세요. 실행 중인 작업에서 찾은 프로젝트와 Git에 등록된 워크트리를 용량순으로 보여 줍니다.</p>

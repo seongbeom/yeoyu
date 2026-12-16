@@ -1,4 +1,4 @@
-# YEOYU 2.6.0 검증
+# YEOYU 2.7.0 검증
 
 macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습니다. 저장소 루트에서 실행하세요.
 
@@ -15,7 +15,7 @@ macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습�
 ```sh
 swift test -j 2
 ./build.sh
-(cd dist && shasum -a 256 -c YEOYU-2.6.0.zip.sha256)
+(cd dist && shasum -a 256 -c YEOYU-2.7.0.zip.sha256)
 python3 Tests/distribution.py
 python3 Tests/agents.py
 python3 Tests/builds.py
@@ -24,18 +24,22 @@ python3 Tests/integration.py
 
 | 검사 | 확인한 내용 |
 | --- | --- |
-| Swift 단위 테스트 50개 | 가상 압력 변화, 배정·회수·회복, 예측, 프로젝트 매핑, 늦게 도착한 Orca 응답 무시 |
+| Swift 단위 테스트 52개 | 가상 압력 변화, 배정·회수·회복, 예측, 프로젝트 매핑, 늦게 도착한 Orca 응답 무시 |
 | 배포 ZIP | 상대 링크, 고지·설명서, 양쪽 아키텍처 서명, 이동 후 실행, 경로·로그 제외 |
 | 격리 실행 | 임시 HOME, 시스템 PATH, 네트워크와 외부 도구 차단, 앱 뷰 렌더링, 명령 인자 보존, 동시 명령과 후속 묶음, 기존 장부 호환 |
 | 에이전트 | 가짜 실행 파일로 Codex·Claude·agy·Gemini·OpenCode·Copilot·Aider·Cursor Agent 터미널 입출력과 종료, 프로젝트 훅 보호 확인 |
-| 세션 빌드 | 모의 경로 검사와 실제 경로 우선순위, 조기 예약 반환, 같은 프로젝트 동시 실행 방지, 후속 단계 실패 처리, 인자와 종료 코드 보존, 파일 정리 |
+| 직접 연결한 셸 | 모의 경로 검사와 실제 경로 우선순위, 조기 예약 반환, 같은 프로젝트 동시 실행 방지, 후속 단계 실패 처리, 인자와 종료 코드 보존, 파일 정리 |
 | 동시 요청 | 임시 장부의 두 세션에서 배정 수가 (2,0) → (0,0) → (0,1) → (2,1)로 변하는지 확인 |
 
-선택 검사인 `python3 Tests/integration.py --tools`와 `python3 Tests/claude_offline.py`에는 로컬 패키지 캐시와 별도 도구가 필요합니다. Jest 29.7.0과 Playwright 1.63.0 테스트, 로컬 모의 응답을 사용한 Claude Code 훅을 확인했습니다. 실제 모델 호출이나 메시지 발송은 검사 범위에 없습니다.
+선택 검사인 `python3 Tests/integration.py --tools`와 `python3 Tests/claude_offline.py`에는 로컬 패키지 캐시와 별도 도구가 필요합니다. 이번에는 Yarn 캐시에 Jest가 없어 기존 격리 테스트의 `node_modules`를 복사하고 버전을 대조한 다음 Jest 29.7.0과 Playwright 1.63.0 테스트, 로컬 모의 응답을 사용한 Claude Code 훅을 확인했습니다. 실제 모델 호출이나 메시지 발송은 검사 범위에 없습니다.
 
 Intel은 바이너리와 서명만 확인했습니다. 별도 Intel 기기 실행이나 공증 검증은 포함하지 않습니다. 배포 검사는 GUI 세션에서 앱 뷰를 별도로 렌더링합니다. 테스트 중 실행 중인 개발 앱을 종료하거나 두 번째 메뉴 막대 앱을 시작하지 않습니다.
 
 빌드는 저장소에 포함된 PDF를 사용합니다. 같은 도구 버전에서 다른 경로에 소스를 복사하고 두 번 빌드한 뒤 ZIP의 SHA-256을 비교할 수 있습니다. PDF를 다시 인쇄하면 파일 메타데이터가 달라질 수 있습니다.
+
+## 에이전트 안내의 검증 범위
+
+임시 도구로 에이전트를 실행해도 명령의 실행 경로나 병렬도 인자가 변경되지 않고 빌드 요청이 기록되지 않는지 확인합니다. 모의 명령을 표준 입력에 연결하고 세션 시작 안내와 이전 실행 전 훅이 끝난 뒤 파일 위치가 0바이트인지 검사합니다. 모의 채팅 데이터로 변경·중복·누락·터미널 대상을 거절하고 부하 지속, 안정 확인, 만료와 해제를 검사합니다. 실제 채팅의 응답이나 성능 개선은 측정하지 않습니다.
 
 ## 가벼운 동시 실행 비교
 
@@ -55,5 +59,5 @@ Intel은 바이너리와 서명만 확인했습니다. 별도 Intel 기기 실�
 
 1. Info.plist의 버전과 빌드 번호를 올리고 docs/update.json의 버전과 변경 내용을 갱신합니다. 공개 키는 기존 설치본과 일치해야 합니다.
 2. `./verify.sh --release`가 성공한 Mac에서 `python3 Packaging/sign_release.py`를 실행합니다. 이 단계는 Sparkle의 서명 도구를 통해 macOS 키체인의 YEOYU 전용 키를 사용합니다. 개인 키를 내보내거나 CI에 등록하지 않습니다. 키가 없거나 번들에 내장된 공개 키와 다르면 게시하지 않습니다.
-3. 일반 ZIP은 앱과 CLI, 설명서, 고지문을 포함합니다. 자동 업데이트용 `-update.zip`은 같은 앱 번들만 포함합니다. 두 파일의 SHA-256과 앱 코드 서명을 확인합니다. `python3 Tests/verify_feed.py --archive dist/YEOYU-2.6.0-update.zip`으로 피드와 앱의 버전, 다운로드 주소, ZIP과 피드의 Ed25519 서명을 내장 공개 키만으로 검증합니다. 버전은 배포할 값으로 바꾸세요. 서명 후 docs/appcast.xml을 직접 편집하지 마세요.
+3. 일반 ZIP은 앱과 CLI, 설명서, 고지문을 포함합니다. 자동 업데이트용 `-update.zip`은 같은 앱 번들만 포함합니다. 두 파일의 SHA-256과 앱 코드 서명을 확인합니다. `python3 Tests/verify_feed.py --archive dist/YEOYU-2.7.0-update.zip`으로 피드와 앱의 버전, 다운로드 주소, ZIP과 피드의 Ed25519 서명을 내장 공개 키만으로 검증합니다. 버전은 배포할 값으로 바꾸세요. 서명 후 docs/appcast.xml을 직접 편집하지 마세요.
 4. GitHub Releases의 버전 태그에 두 ZIP과 각각의 SHA-256 파일을 게시합니다. GitHub Pages의 appcast.xml과 공개 ZIP이 로컬 파일과 일치하는지 확인합니다. Sparkle 업데이트 서명과 Apple Developer ID 서명·공증은 별도입니다.
