@@ -1,6 +1,6 @@
 # YEOYU · 여유
 
-[English](README.md) · **日本語** · [简体中文](README.zh-CN.md) · [한국어](README.ko.md)
+[한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md)
 
 **Mac の CPU とメモリの空き状況に合わせて、ビルド、テスト、コーディングエージェントの起動を調整するメニューバーアプリと CLI です。**
 

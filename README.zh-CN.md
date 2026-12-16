@@ -1,6 +1,6 @@
 # YEOYU · 여유
 
-[English](README.md) · [日本語](README.ja.md) · **简体中文** · [한국어](README.ko.md)
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · **简体中文**
 
 **YEOYU 是一款 macOS 菜单栏应用，也提供命令行工具。它会根据可用的 CPU 和内存资源，安排构建、测试和编程智能体的启动时机。**
 

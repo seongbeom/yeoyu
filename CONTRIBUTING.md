@@ -1,17 +1,28 @@
-# Contributing to YEOYU
+# YEOYU에 기여하기
 
-[English](#english) · [日本語](#日本語) · [简体中文](#简体中文) · [한국어](#한국어)
+[한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文)
+
+## 한국어
+
+재현 가능한 작은 변경을 권장합니다. 문제가 생긴 macOS와 Swift 버전, 기대한 결과, 관찰한 결과를 적어 주세요. 공개 예시는 가상의 작업과 임시 폴더로 재현하세요. 한국어와 영어 모두 가능합니다.
+
+1. [로컬 검증](docs/verification.md)에 따라 앱을 빌드하고 관련 테스트를 실행합니다.
+2. 스케줄러 변경은 실제 부하를 만들지 않고 합성 표본으로 확인합니다. 훅은 임시 프로젝트에서만 시험합니다.
+3. 네 언어의 README를 함께 갱신합니다. 실행 방법을 바꾸면 [사용 안내](docs/usage.md)와 [설명서 원본](docs/manual.html)도 갱신합니다. PDF를 갱신할 때는 Chrome이 설치된 Mac에서 `./Packaging/manual.sh`를 실행하고 다섯 쪽을 확인한 후 다시 빌드합니다.
+4. 커밋 전에 `git diff --cached --check`와 파일 목록을 확인합니다. 장부, 세션 로그, 실제 경로를 담은 설정, 개인 스크린샷은 제외하세요.
+
+기여는 [MIT](LICENSE) 조건으로 제공할 수 있는 코드와 자료만 받습니다. 외부 자료는 출처와 라이선스를 알려 주세요. 보안 문제에는 [보안 안내](SECURITY.md#한국어)를 따르세요.
 
 ## English
 
 Small, reproducible changes are welcome. Include your macOS and Swift versions, what you expected and what happened. Use synthetic jobs and temporary directories in public examples. English and Korean are welcome.
 
-1. Build with `./build.sh` and run `swift test -j 2` and the relevant [integration checks](README.md).
+1. Build with `./build.sh` and run `swift test -j 2` and the relevant [integration checks](README.en.md).
 2. Test scheduling with synthetic samples and hooks in temporary projects.
 3. Keep the four README files in sync. For changes to how the app runs, update the [detailed guide](docs/usage.md) and [manual source](docs/manual.html) in Korean. To refresh the PDF, run `./Packaging/manual.sh` on a Mac with Chrome, check all five pages and rebuild.
 4. Run `git diff --cached --check` and review the file list. Exclude state files, session logs, configuration with local paths and private screenshots.
 
-Only contribute material you can license under [MIT](LICENSE). Identify sources and licenses for third-party material. See [Security](SECURITY.md) for vulnerability reports.
+Only contribute material you can license under [MIT](LICENSE). Identify sources and licenses for third-party material. See [Security](SECURITY.md#english) for vulnerability reports.
 
 ## 日本語
 
@@ -34,14 +45,3 @@ Only contribute material you can license under [MIT](LICENSE). Identify sources 
 4. 运行 `git diff --cached --check` 并检查文件列表。排除状态文件、会话日志、含有本地路径的配置和私人截图。
 
 请仅提交可按 [MIT](LICENSE) 许可发布的内容，并注明外部材料的来源和许可证。报告漏洞请参阅[安全说明](SECURITY.md#简体中文)。
-
-## 한국어
-
-재현 가능한 작은 변경을 권장합니다. 문제가 생긴 macOS와 Swift 버전, 기대한 결과, 관찰한 결과를 적어 주세요. 공개 예시는 가상의 작업과 임시 폴더로 재현하세요. 한국어와 영어 모두 가능합니다.
-
-1. [로컬 검증](docs/verification.md)에 따라 앱을 빌드하고 관련 테스트를 실행합니다.
-2. 스케줄러 변경은 실제 부하를 만들지 않고 합성 표본으로 확인합니다. 훅은 임시 프로젝트에서만 시험합니다.
-3. 네 언어의 README를 함께 갱신합니다. 실행 방법을 바꾸면 [사용 안내](docs/usage.md)와 [설명서 원본](docs/manual.html)도 갱신합니다. PDF를 갱신할 때는 Chrome이 설치된 Mac에서 `./Packaging/manual.sh`를 실행하고 다섯 쪽을 확인한 후 다시 빌드합니다.
-4. 커밋 전에 `git diff --cached --check`와 파일 목록을 확인합니다. 장부, 세션 로그, 실제 경로를 담은 설정, 개인 스크린샷은 제외하세요.
-
-기여는 [MIT](LICENSE) 조건으로 제공할 수 있는 코드와 자료만 받습니다. 외부 자료는 출처와 라이선스를 알려 주세요. 보안 문제에는 [보안 안내](SECURITY.md#한국어)를 따르세요.
