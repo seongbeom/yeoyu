@@ -1,11 +1,21 @@
-# YEOYU 2.4.0 검증
+# YEOYU 2.5.0 검증
 
 macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습니다. 저장소 루트에서 실행하세요.
+
+### 공통 품질 검사
+
+`./verify.sh`는 Git 변경 공백, swift-format, 경고를 오류로 처리한 Swift 테스트, 네 언어 README와 로컬 링크, 앱·업데이트 버전, PDF 페이지와 원본 해시를 검사합니다. GitHub Actions에서도 같은 검사를 실행합니다. Xcode 16.4에 포함된 도구를 기준으로 합니다.
+
+`./verify.sh --release`는 위 검사 후 별도 임시 트리에서 Universal ZIP을 두 번 빌드해 바이트를 대조합니다. 테스트용 HOME에서 빌드·에이전트·동시 요청·앱 렌더링·서명·워크트리 검사를 실행한 후 ZIP과 SHA256만 dist에 복사합니다. 실행 중인 앱은 교체하지 않습니다. 게시하거나 실제 도구의 계정으로 접속하지 않습니다.
+
+디스크 검사는 공유 경로, 중첩 폴더, 하드 링크, 심볼릭 링크, 연결 기록 불일치, 재측정, 취소, 검사 한도, 5 GiB 경계와 회복을 다룹니다. 업데이트는 로컬 피드 파싱, 버전 순서, 잘못된 입력, 자동 확인 동의와 재시작 후 24시간 제한을 확인합니다. 실제 네트워크와 설치는 단위 테스트에서 제외합니다.
+
+### 개별 실행
 
 ```sh
 swift test -j 2
 ./build.sh
-(cd dist && shasum -a 256 -c YEOYU-2.4.0.zip.sha256)
+(cd dist && shasum -a 256 -c YEOYU-2.5.0.zip.sha256)
 python3 Tests/distribution.py
 python3 Tests/agents.py
 python3 Tests/builds.py
@@ -14,7 +24,7 @@ python3 Tests/integration.py
 
 | 검사 | 확인한 내용 |
 | --- | --- |
-| Swift 단위 테스트 36개 | 가상 압력 변화, 배정·회수·회복, 예측, 프로젝트 매핑, 늦게 도착한 Orca 응답 무시 |
+| Swift 단위 테스트 45개 | 가상 압력 변화, 배정·회수·회복, 예측, 프로젝트 매핑, 늦게 도착한 Orca 응답 무시 |
 | 배포 ZIP | 상대 링크, 고지·설명서, 양쪽 아키텍처 서명, 이동 후 실행, 경로·로그 제외 |
 | 격리 실행 | 임시 HOME, 시스템 PATH, 네트워크와 외부 도구 차단, 앱 뷰 렌더링, 명령 인자 보존, 동시 명령과 후속 묶음, 기존 장부 호환 |
 | 에이전트 | 가짜 실행 파일로 Codex·Claude·agy·Gemini·OpenCode·Copilot·Aider·Cursor Agent 터미널 입출력과 종료, 프로젝트 훅 보호 확인 |

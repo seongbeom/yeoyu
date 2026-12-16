@@ -58,7 +58,9 @@ extension Scheduler {
     let observations = history[result.historyKey]
     let position = copy.queue(now: now).firstIndex(of: index).map { $0 + 1 }
     var reason = result.reason
-    if enabled && result.granted > 0 && result.granted < result.limit {
+    if enabled && result.granted > 0 && result.granted < result.limit
+      && !(diskLow && result.build != nil)
+    {
       let freeSlots = capacity - reserved
       let memorySlots = Int(remainingMiB / cost(of: result))
       if result.granted < min(freeSlots, memorySlots) {

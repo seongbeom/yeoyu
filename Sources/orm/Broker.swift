@@ -158,7 +158,9 @@ struct Broker {
     guard let job = state.jobs.first(where: { $0.id == id }) else { throw Problem("갱신 실패") }
     return job
   }
-  func release(_ id: UUID, exitPeak: Double = 0, batchPeakSum: Double = 0, success: Bool = false) throws {
+  func release(_ id: UUID, exitPeak: Double = 0, batchPeakSum: Double = 0, success: Bool = false)
+    throws
+  {
     try turn { s, now in
       guard let i = s.jobs.firstIndex(where: { $0.id == id }) else { return }
       s.jobs[i].peak = max(s.jobs[i].peak, exitPeak)

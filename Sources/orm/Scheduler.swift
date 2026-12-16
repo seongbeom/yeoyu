@@ -103,6 +103,7 @@ struct Scheduler: Codable {
   var reserved: Int { jobs.reduce(0) { $0 + $1.granted } }
   var waiting: Int { jobs.filter { $0.started == nil }.count }
   var latest: Sample { samples.last ?? Sample() }
+  var diskLow: Bool { latest.disk >= 0 && latest.disk < 5 }
   var roots: [Identity: String] {
     var result = [Identity: String]()
     for j in jobs {
@@ -137,6 +138,7 @@ struct Scheduler: Codable {
     if s.heat >= 2 { causes.append("발열 " + s.thermalName) }
     if s.cpu > 89 { causes.append("CPU \(Int(s.cpu))%") }
     if trend { causes.append("스왑 증가") }
+    if diskLow { causes.append("디스크 여유 5 GiB 미만") }
     if s.io > 450 { causes.append("디스크 I/O") }
     let headroom = min(4, max(1, memoryGiB * 0.05))
     let stableWarning =
@@ -245,9 +247,17 @@ struct Scheduler: Codable {
         contenders -= 1
         continue
       }
+      let limitBuild = enabled && diskLow && j.build != nil
+      if limitBuild
+        && jobs.contains(where: { $0.started != nil && $0.build != nil && !$0.detached })
+      {
+        jobs[i].reason = "디스크 여유 5 GiB 미만 · 다른 빌드 반환 대기"
+        contenders -= 1
+        continue
+      }
       let age = now - j.queued
       let cost = self.cost(of: j)
-      let diskBusy = j.kind == .io && (latest.io > 300 || (latest.disk >= 0 && latest.disk < 5))
+      let diskBusy = j.kind == .io && (latest.io > 300 || diskLow)
       var n = min(j.limit, max(1, available / max(1, contenders)), available, Int(memory / cost))
       // Aged large jobs can make one-worker progress on an otherwise
       // empty machine. Never bypass a sustained critical condition.
@@ -280,12 +290,13 @@ struct Scheduler: Codable {
         }
         continue
       }
-      if j.kind == .io && diskBusy { n = 1 }
+      if diskBusy || limitBuild { n = 1 }
       if j.build != nil { jobs[i].controlled = enabled }
       jobs[i].granted = n
       jobs[i].charge = cost * Double(n)
       jobs[i].started = now
       jobs[i].reason = enabled ? "\(n)개 배정 · 예상 \(Int(ceil(cost))) MiB/개" : "조절 끔 · 1개로 통과"
+      if limitBuild { jobs[i].reason = "디스크 여유 5 GiB 미만 · 빌드 1개 배정" }
       record("\(j.label) \(n)개 시작 · " + (enabled ? reason : "자동 조절 꺼짐"))
       available -= n
       memory -= jobs[i].charge

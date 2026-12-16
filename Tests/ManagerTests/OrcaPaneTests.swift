@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import orm
 
 final class OrcaPaneTests: XCTestCase {
@@ -30,7 +31,8 @@ final class OrcaPaneTests: XCTestCase {
     let local = AgentInstructions.make(path: home.path + "/App's Folder/orm", home: home)
     XCTAssertFalse(local.contains(home.path))
     XCTAssertTrue(local.contains("\"$HOME\"/'App'\\''s Folder/orm'"))
-    XCTAssertTrue(AgentInstructions.make(path: "/fixture/private2/app", home: home)
-      .contains("'/fixture/private2/app'"))
+    XCTAssertTrue(
+      AgentInstructions.make(path: "/fixture/private2/app", home: home)
+        .contains("'/fixture/private2/app'"))
   }
 }

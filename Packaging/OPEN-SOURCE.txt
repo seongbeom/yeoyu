@@ -1,4 +1,4 @@
-YEOYU 2.4.0 · 오픈소스 참고 고지
+YEOYU 2.5.0 · 오픈소스 참고 고지
 
 YEOYU는 MIT 라이선스로 배포합니다. 전체 조건은 동봉한 LICENSE를 참조하세요.
 
@@ -6,7 +6,7 @@ YEOYU는 MIT 라이선스로 배포합니다. 전체 조건은 동봉한 LICENSE
 
 • Guardian (MIT) · 메뉴 막대에서 시스템 상태와 압박 원인을 함께 확인하는 방식
   https://github.com/jdetle/guardian
-• Agent Meter (MIT) · 프로세스 트리별 CPU와 메모리 사용량을 요약하고 펼쳐 보는 방식
+• Agent Meter (MIT) · 프로세스 트리별 CPU와 메모리, 세션별 디스크 사용량을 요약하고 펼쳐 보는 방식
   https://github.com/deadblue22/agent-meter
 • Swarm Brake (MIT) · 여유가 부족할 때 새 작업을 기다리게 하고 압력 변화를 사후 검토하는 방식
   https://github.com/antivirusakash/swarm-brake
@@ -16,4 +16,9 @@ YEOYU는 MIT 라이선스로 배포합니다. 전체 조건은 동봉한 LICENSE
 • VibeBar (MIT) · 도구별 세션 상태를 메뉴 막대와 앱에서 구분해 보여 주는 설계만 참고
   https://github.com/yelog/vibebar
 
-다섯 프로젝트의 라이선스 표시와 공개 README를 2026-12-16에 확인했습니다. 별도 서드파티 패키지를 번들하지 않습니다.
+• StorageBar (MIT) · 워크트리별 용량 및 연결 상태 표시
+  https://github.com/abdulfatiraziz/storagebar
+• DevDisk (MIT) · 개발 산출물 분류
+  https://github.com/luff-llc/devdisk
+
+일곱 프로젝트의 라이선스 표시와 공개 README를 2026-12-16에 확인했습니다. 별도 서드파티 패키지를 번들하지 않습니다.

@@ -76,6 +76,28 @@ def invoke(*args, want=0, cwd=project, extra=None):
 def report(action):
     return json.loads(invoke(action))
 
+# No Git, network or access to the optional adapter. Exercise a linked
+# worktree, including a path with spaces, without writing scheduler state.
+main_tree = home / "disk fixture"
+peer = home / "linked fixture"
+peer.mkdir()
+record = main_tree / ".git/worktrees/topic"
+record.mkdir(parents=True)
+(record / "gitdir").write_text(str(peer / ".git") + "\n")
+(peer / ".git").write_text("gitdir: " + str(record) + "\n")
+cache = peer / "node_modules"
+cache.mkdir()
+blob = cache / "private-name"
+blob.write_bytes(b"x" * 32768)
+disk = invoke("disk", "--worktrees", cwd=main_tree)
+assert all(value not in disk for value in (main_tree.name, str(home), peer.name, blob.name))
+disk = json.loads(disk)
+assert len(disk["folders"]) == 2 and disk["skipped"] == 0
+assert all(not row["partial"] for row in disk["folders"])
+assert sum(row["categories"].get("dependencies", 0) for row in disk["folders"]) == blob.stat().st_blocks * 512
+assert len(report("disk")["folders"]) == 1 and not ledger.exists()
+invoke("disk", "/", want=75)
+print("Worktrees · anonymous disk report · no Git, state or network OK", flush=True)
 plain = invoke("instructions")
 assert "yeoyu run --" in plain and str(home) not in plain and str(folder) not in plain
 local = invoke("instructions", "--local")
@@ -124,7 +146,8 @@ assert not (home / ".agents").exists()
 invoke("codex-enable", extra={"CODEX_HOME": str(project / ".codex")}, want=75)
 assert not (project / ".codex").exists()
 hook = json.loads(invoke("claude-settings"))["hooks"]["SessionStart"][0]["hooks"][0]["command"]
-assert shlex.split(hook) == [str(exe), "hook", "start"]
+program, *options = shlex.split(hook)
+assert Path(program).resolve() == exe.resolve() and options == ["hook", "start"]
 assert not (project / ".agents").exists()
 assert "injectSteps" in json.loads(invoke("hook", "agy-start"))
 assert not (home / ".gemini").exists()
@@ -184,7 +207,7 @@ invoke("dashboard", "--capture", str(welcome), extra={"HOME": str(fresh)})
 shutil.copyfile(welcome, base / "welcome.png")
 print("legacy state and disabled setting retained · shared image .integration/shared.png")
 
-for pane in ("orca", "tools", "diagnostics"):
+for pane in ("orca", "tools", "diagnostics", "disk"):
     snapshot = home / (pane + ".png")
     invoke("dashboard", "--capture-" + pane, str(snapshot), extra={"HOME": str(fresh)})
     assert snapshot.read_bytes().startswith(b"\x89PNG")

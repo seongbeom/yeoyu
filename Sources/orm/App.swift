@@ -5,6 +5,7 @@ final class AppController: NSObject, NSApplicationDelegate {
   static let menuIcon = NSImage(
     systemSymbolName: "chart.bar.fill", accessibilityDescription: "YEOYU")?
     .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .medium))
+  @MainActor private let updates = UpdatePanel()
   var monitor: Monitor
   var item: NSStatusItem?
   var window: NSWindow!
@@ -33,12 +34,17 @@ final class AppController: NSObject, NSApplicationDelegate {
       for (title, action, key) in [
         ("도구 실행…", #selector(tools), "n"),
         ("실시간 작업 열기", #selector(show), ""), ("배정 분석 열기", #selector(analyze), ""),
+        ("디스크 사용량 열기", #selector(storage), ""),
         ("자동 조절 전환", #selector(toggle), ""),
         ("사용 설명서", #selector(openManual), "?"),
+        ("업데이트 확인…", #selector(checkUpdates), ""),
+        ("하루 한 번 업데이트 확인", #selector(toggleUpdates(_:)), ""),
         ("YEOYU 종료", #selector(quit), "q"),
       ] {
         let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         entry.target = self
+        if action == #selector(checkUpdates) { updates.attach(entry) }
+        if action == #selector(toggleUpdates(_:)) { entry.state = updates.enabled ? .on : .off }
       }
       item?.menu = menu
     }
@@ -100,11 +106,15 @@ final class AppController: NSObject, NSApplicationDelegate {
     monitor.guide = true
   }
   @objc func show() {
-    monitor.analysis = false
+    monitor.page = .live
     present()
   }
   @objc func analyze() {
-    monitor.analysis = true
+    monitor.page = .analysis
+    present()
+  }
+  @objc func storage() {
+    monitor.page = .disk
     present()
   }
   private func present() {
@@ -112,13 +122,22 @@ final class AppController: NSObject, NSApplicationDelegate {
     window.makeKeyAndOrderFront(nil)
     monitor.refresh()
   }
+  @objc @MainActor func checkUpdates() {
+    NSApp.activate(ignoringOtherApps: true)
+    updates.check()
+  }
+  @objc @MainActor func toggleUpdates(_ sender: NSMenuItem) {
+    NSApp.activate(ignoringOtherApps: true)
+    updates.toggle()
+    sender.state = updates.enabled ? .on : .off
+  }
   @objc func openManual() { Manual.open() }
   @objc func toggle() { monitor.refresh(enabled: !monitor.scheduler.enabled) }
   @objc func quit() { NSApp.terminate(nil) }
 }
 func launch(
   _ broker: Broker, capture: String?, useOrca: Bool, analysis: Bool = false, tools: Bool = false,
-  orcaPane: Bool = false, diagnostics: Bool = false
+  orcaPane: Bool = false, diagnostics: Bool = false, disk: Bool = false
 ) throws {
   let app = NSApplication.shared
   var lock: Int32 = -1
@@ -145,7 +164,10 @@ func launch(
     }
   }
   let controller = AppController(broker, capture: capture, useOrca: useOrca)
-  controller.monitor.analysis = analysis
+  controller.monitor.page = disk ? .disk : analysis ? .analysis : .live
+  if disk && capture != nil {
+    MainActor.assumeIsolated { controller.monitor.storage.loadExample() }
+  }
   controller.captureTools = tools || orcaPane || diagnostics
   controller.captureDiagnostics = diagnostics
   controller.captureOrca = orcaPane

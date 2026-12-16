@@ -8,11 +8,14 @@ private let amber = Color(nsColor: .systemOrange)
 private let mist = Color(nsColor: .windowBackgroundColor)
 private let surface = Color(nsColor: .textBackgroundColor)
 
+enum DashboardPage { case live, analysis, disk }
+
 final class Monitor: ObservableObject {
   @Published var scheduler = Scheduler()
   @Published var trend = [Sample]()
   @Published var groups = [Group]()
-  @Published var analysis = false
+  @Published var page = DashboardPage.live
+  @MainActor let storage = DiskModel()
   @Published var guide = false
   let selection = LaunchSelection()
   var cpuByProcess = [Identity: Double]()
@@ -303,10 +306,11 @@ struct Dashboard: View {
         Text("\(cores)코어 · \(Int(Double(ProcessInfo.processInfo.physicalMemory)/bytesPerGiB)) GiB")
           .foregroundStyle(muted).font(.callout)
         Spacer()
-        Picker("화면", selection: $m.analysis) {
-          Text("실시간 작업").tag(false)
-          Text("배정 분석").tag(true)
-        }.labelsHidden().pickerStyle(.segmented).frame(width: 190)
+        Picker("화면", selection: $m.page) {
+          Text("실시간 작업").tag(DashboardPage.live)
+          Text("배정 분석").tag(DashboardPage.analysis)
+          Text("디스크").tag(DashboardPage.disk)
+        }.labelsHidden().pickerStyle(.segmented).frame(width: 254)
         Button("도구 실행") { m.guide = true }
         Toggle(
           "연결 작업 자동 조절", isOn: Binding(get: { state.enabled }, set: { m.refresh(enabled: $0) })
@@ -316,54 +320,67 @@ struct Dashboard: View {
       }.padding(.horizontal, 22).padding(.vertical, 16).background(mist)
       Divider()
       if let error = m.failure { Text(error).foregroundStyle(.red) }
-      HStack(spacing: 22) {
-        Metric(
-          name: "CPU 사용률", value: s.cpu < 0 ? "측정 중" : decimal(s.cpu),
-          unit: s.cpu < 0 ? "" : "%", detail: "열 상태  " + s.thermalName, tint: accent,
-          data: m.trend.map(\.cpu).filter { $0 >= 0 }, base: 100)
-        Divider()
-        Metric(
-          name: "메모리 압력", value: s.memoryName, unit: "",
-          detail: s.compressed < 0
-            ? "압축량 미확인" : "압축 \(decimal(s.compressed)) GiB · 여유 \(decimal(s.spare)) GiB",
-          tint: s.pressure == 1 ? accent : amber, data: m.trend.map(\.compressed).filter { $0 >= 0 }
-        ).help("그래프는 압축 메모리 변화를 표시합니다.")
-        Divider()
-        Metric(
-          name: "스왑 변화",
-          value: s.delta.map { String(format: "%+.1f", $0) } ?? "—", unit: "MiB/s",
-          detail: s.swap < 0 ? "사용량 미확인" : "현재 \(decimal(s.swap)) GiB 사용", tint: accent,
-          data: m.trend.compactMap(\.delta))
-        Divider()
-        Metric(
-          name: "디스크 I/O", value: s.read == nil ? "—" : decimal(s.io),
-          unit: "MiB/s", detail: s.disk < 0 ? "여유 미확인" : "여유 \(decimal(s.disk)) GiB",
-          tint: accent, data: m.trend.compactMap { $0.read == nil ? nil : $0.io }
-        )
-        .help("읽기 \(decimal(s.read ?? 0)) · 쓰기 \(decimal(s.write ?? 0)) MiB/s")
-      }.fixedSize(horizontal: false, vertical: true).padding(.horizontal, 22).padding(.vertical, 18)
-      Divider()
-      capacity
-      Divider()
-      if m.analysis {
-        AnalysisPanel(state: state)
+      if m.page == .disk {
+        DiskPane(
+          model: m.storage,
+          links: m.capture
+            ? DiskModel.exampleLinks
+            : DiskLink.connections(groups: m.groups, catalog: m.orca.catalog),
+          free: m.capture ? 83.6 : (m.trend.last?.disk ?? -1), preview: m.capture)
       } else {
-        HStack(spacing: 0) {
-          consumers.frame(maxWidth: .infinity).padding(20)
-          Divider()
-          requests.frame(width: 335).padding(20)
-        }
+        resources
       }
-      Divider()
-      HStack {
-        Text(m.updated, style: .time)
-        Text("갱신 · \(m.trend.count)회 측정")
-        Spacer()
-        Text("이 Mac에만 저장")
-      }.foregroundStyle(muted).font(.caption).padding(.horizontal, 20).padding(.vertical, 9)
-        .background(mist)
     }.monospacedDigit().foregroundStyle(ink).background(surface)
       .sheet(isPresented: $m.guide) { Guide(m: m) }
+  }
+
+  @ViewBuilder var resources: some View {
+    HStack(spacing: 22) {
+      Metric(
+        name: "CPU 사용률", value: s.cpu < 0 ? "측정 중" : decimal(s.cpu),
+        unit: s.cpu < 0 ? "" : "%", detail: "열 상태  " + s.thermalName, tint: accent,
+        data: m.trend.map(\.cpu).filter { $0 >= 0 }, base: 100)
+      Divider()
+      Metric(
+        name: "메모리 압력", value: s.memoryName, unit: "",
+        detail: s.compressed < 0
+          ? "압축량 미확인" : "압축 \(decimal(s.compressed)) GiB · 여유 \(decimal(s.spare)) GiB",
+        tint: s.pressure == 1 ? accent : amber, data: m.trend.map(\.compressed).filter { $0 >= 0 }
+      ).help("그래프는 압축 메모리 변화를 표시합니다.")
+      Divider()
+      Metric(
+        name: "스왑 변화",
+        value: s.delta.map { String(format: "%+.1f", $0) } ?? "—", unit: "MiB/s",
+        detail: s.swap < 0 ? "사용량 미확인" : "현재 \(decimal(s.swap)) GiB 사용", tint: accent,
+        data: m.trend.compactMap(\.delta))
+      Divider()
+      Metric(
+        name: "디스크 I/O", value: s.read == nil ? "—" : decimal(s.io),
+        unit: "MiB/s", detail: s.disk < 0 ? "여유 미확인" : "여유 \(decimal(s.disk)) GiB",
+        tint: accent, data: m.trend.compactMap { $0.read == nil ? nil : $0.io }
+      )
+      .help("읽기 \(decimal(s.read ?? 0)) · 쓰기 \(decimal(s.write ?? 0)) MiB/s")
+    }.fixedSize(horizontal: false, vertical: true).padding(.horizontal, 22).padding(.vertical, 18)
+    Divider()
+    capacity
+    Divider()
+    if m.page == .analysis {
+      AnalysisPanel(state: state)
+    } else {
+      HStack(spacing: 0) {
+        consumers.frame(maxWidth: .infinity).padding(20)
+        Divider()
+        requests.frame(width: 335).padding(20)
+      }
+    }
+    Divider()
+    HStack {
+      Text(m.updated, style: .time)
+      Text("갱신 · \(m.trend.count)회 측정")
+      Spacer()
+      Text("이 Mac에만 저장")
+    }.foregroundStyle(muted).font(.caption).padding(.horizontal, 20).padding(.vertical, 9)
+      .background(mist)
   }
   var capacity: some View {
     HStack(spacing: 14) {

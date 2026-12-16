@@ -52,7 +52,8 @@ for name in ["codex","agy"]:
     assert json.loads(config.read_text()) == spec
     if name == "agy":
         command = spec["yeoyu"]["SessionStart"][0]["command"]
-        assert shlex.split(command) == [str(exe.resolve()), "hook", "agy-start"]
+        program, *options = shlex.split(command)
+        assert Path(program).resolve() == exe.resolve() and options == ["hook", "agy-start"]
         msg = json.loads(run("hook","agy-start"))["injectSteps"][0]["systemMessage"]["systemMessage"]
         assert "YEOYU" in msg and str(home) not in msg
     run(name + "-disable")

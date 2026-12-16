@@ -195,7 +195,8 @@ struct Runner {
     var success = false
     defer {
       if let lease {
-        try? broker.release(lease.id, exitPeak: exitPeak, batchPeakSum: batchPeakSum, success: success)
+        try? broker.release(
+          lease.id, exitPeak: exitPeak, batchPeakSum: batchPeakSum, success: success)
       }
     }
     let scope: BuildScope?

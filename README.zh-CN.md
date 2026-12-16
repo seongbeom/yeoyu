@@ -27,6 +27,12 @@ open dist/Yeoyu/Yeoyu.app
 
 目前应用界面和随附的 PDF 使用韩语。要启动已安装的智能体，请依次选择 **도구 실행**（启动工具）→ **폴더 선택**（选择文件夹）→ **실행**（运行）。如果找不到工具，请通过 **CLI 선택**（选择 CLI）指定可执行文件。各个工具需要单独安装和登录。
 
+## 磁盘使用与更新
+
+在[磁盘界面](docs/disk.png)点击 **작업 분석**，按占用空间查看项目和已注册的 Git 工作树。也可以选择文件夹，或运行 `yeoyu disk --worktrees .` 获取不含路径的 JSON。再次测量相同范围即可查看变化。共享文件夹只统计一次，未匹配的文件夹可能仍在使用。当可用空间不足 5 GiB 时，自动调度每次只启动一个新的受管构建。
+
+在菜单栏选择 **업데이트 확인** 可查看 GitHub Pages 上的公开版本。每日自动检查默认关闭，启用后会在菜单中显示新版本，安装需手动完成。贡献代码前请运行 `./verify.sh`，分发前请运行 `./verify.sh --release`。
+
 ## 调度会话内的构建
 
 启动新会话之前，先开启 **세션 빌드 조절**（会话构建调度）。**추가 도구**（更多工具）还支持启动 OpenCode、GitHub Copilot、Aider 和 Cursor Agent（`cursor-agent`）。[连接诊断](docs/diagnostics.png)可检查路径和模拟分配。请查看会话中的构建请求数，确认实际连接情况。
@@ -95,7 +101,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>从本地 ZIP 安装、更新或卸载</summary>
 
-如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.4.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
+如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.5.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
 
 本地构建仅使用 ad hoc 签名，没有 Developer ID 签名，也未经 Apple 公证。其他 Mac 可能会阻止运行。遇到这种情况，请保留现有安全设置并申请获批的版本。
 

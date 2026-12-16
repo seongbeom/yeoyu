@@ -5,6 +5,7 @@ let helpText = """
   YEOYU(여유) · 로컬 개발 자원 관리 · 기존 orm 명령과 호환
   yeoyu dashboard [--orca] | status | check | history | projects | sessions [--orca] | on | off
   yeoyu plan job|io|jest|playwright|batch [옵션] [-- 명령 인자…]  (실행 없이 예상 배정)
+  yeoyu disk [--worktrees] [폴더]       (현재 폴더 또는 지정한 폴더의 익명 용량 요약)
   yeoyu instructions [--local]         (에이전트 지시문, --local은 앱 경로 포함)
   yeoyu report                         (식별자 없는 자원 요약)
   yeoyu agent codex|claude|agy|gemini|opencode|copilot|aider|cursor-agent [--auto-builds] [--claude-hooks]
@@ -41,7 +42,7 @@ func main() throws -> Int32 {
     let capture =
       [
         "--capture", "--capture-analysis", "--capture-tools", "--capture-orca",
-        "--capture-diagnostics",
+        "--capture-diagnostics", "--capture-disk",
       ].contains(
         args.first ?? "")
       ? args.dropFirst().first : nil
@@ -51,7 +52,16 @@ func main() throws -> Int32 {
     try launch(
       broker, capture: capture, useOrca: args == ["--orca"],
       analysis: args.first == "--capture-analysis", tools: args.first == "--capture-tools",
-      orcaPane: args.first == "--capture-orca", diagnostics: args.first == "--capture-diagnostics")
+      orcaPane: args.first == "--capture-orca", diagnostics: args.first == "--capture-diagnostics",
+      disk: args.first == "--capture-disk")
+  case "disk":
+    let peers = args.first == "--worktrees"
+    if peers { args.removeFirst() }
+    guard args.count <= 1, args.first?.hasPrefix("-") != true else { throw Problem(helpText) }
+    let path = args.first ?? FileManager.default.currentDirectoryPath
+    let report = DiskScanner().scan([path], includePeers: peers)
+    guard !report.folders.isEmpty else { throw Problem("측정 가능한 로컬 폴더를 지정하세요.") }
+    try json(report.summary)
   case "instructions":
     guard args.isEmpty || args == ["--local"] else { throw Problem(helpText) }
     print(AgentInstructions.make(path: args.isEmpty ? nil : binaryPath))
