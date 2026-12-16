@@ -1,0 +1,15 @@
+.build/
+.swiftpm/
+dist/
+.DS_Store
+.integration/
+*.log
+*.xcuserstate
+xcuserdata/
+.env*
+__pycache__/
+.codex/
+.claude/
+.agents/
+.vscode/
+.idea/

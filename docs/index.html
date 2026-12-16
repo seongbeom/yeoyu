@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="YEOYU(여유)는 Mac의 메모리와 CPU 상태를 보고 빌드, 테스트, 코딩 에이전트의 시작 시점을 조절하는 오픈소스 메뉴 막대 앱입니다.">
+  <meta name="theme-color" content="#f8fbff">
+  <title>YEOYU · 여유 — Mac을 위한 개발 작업 관리</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 13V8M8 13V3M14 13V6' stroke='%23155bea' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header><nav class="wrap" aria-label="주 메뉴">
+    <a class="word" href="./">YEOYU</a>
+    <a class="wide" href="#tour">앱 둘러보기</a>
+    <a href="manual.html">사용 설명서</a>
+    <a class="repo" href="https://github.com/seongbeom/yeoyu">GitHub <span aria-hidden="true">↗</span></a>
+  </nav></header>
+  <main>
+    <section class="hero">
+      <svg id="ridges" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="mist" x2="0.3" y2="1">
+            <stop stop-color="#93bdff"/><stop offset="1" stop-color="#eef8ff"/>
+          </linearGradient>
+          <linearGradient id="blue" x2=".96" y2=".2">
+            <stop stop-color="#8aafff"/><stop offset=".48" stop-color="#bdeaff"/><stop offset="1" stop-color="#3272f5"/>
+          </linearGradient>
+          <linearGradient id="wash" x2="0" y2="1">
+            <stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#mist)" d="M0 205C360 446 600 399 860 241S1240 196 1440 28V500H0Z"/>
+        <path fill="url(#blue)" d="M0 343C454 44 734 660 1440 130V500H0Z"/>
+        <g fill="none" stroke="white" stroke-width="1" opacity=".69" id="contours"></g>
+        <path fill="url(#wash)" d="M0 218V500H1440V218Z"/>
+      </svg>
+      <div class="wrap split">
+        <div class="pitch">
+          <div class="eyebrow"><i></i> macOS 메뉴 막대 앱</div>
+          <h1>여러 작업에도,<br>Mac은 <em>여유롭게.</em></h1>
+          <p>빌드와 테스트, 코딩 에이전트를 함께 쓸 때<br class="wide"> YEOYU가 Mac의 여유 메모리와 CPU 부하를 보고 다음 작업을 언제 시작할지 정합니다.</p>
+          <div class="actions">
+            <a class="primary" href="#start">시작하기 <span aria-hidden="true">↓</span></a>
+            <a href="#tour">앱 둘러보기 <span aria-hidden="true">→</span></a>
+          </div>
+          <small>macOS 13 이상 · Apple Silicon 및 Intel · MIT</small>
+        </div>
+        <div class="demo" data-state="0">
+          <div class="topbar">
+            <span class="lights" aria-hidden="true"></span>
+            <b>작업 배정 예시</b>
+            <span class="meter" aria-label="배정 수와 목표 수"><i></i><strong id="capacity">2/3</strong></span>
+          </div>
+          <div class="demo-body">
+            <div class="switch" role="group" aria-label="메모리 상황 선택">
+              <button aria-pressed="true">여유</button><button aria-pressed="false">압력 상승</button><button aria-pressed="false">회복</button>
+            </div>
+            <div class="chart-title">여유 메모리 <strong id="memory">6.4 GB</strong></div>
+            <svg id="chart" viewBox="0 0 420 84" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".21"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+              <path d="M4 12H416M4 42H416M4 72H416" stroke="#d1dcec" stroke-dasharray="3 5" fill="none"/>
+              <path id="area" fill="url(#fade)"/><path id="curve" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+              <circle id="tip" cx="415" r="4.5" fill="currentColor"/>
+            </svg>
+            <div id="jobs" aria-live="polite">
+              <div><code>01</code>Swift 빌드<span>실행 중</span></div>
+              <div><code>02</code>Jest 테스트<span>실행 중</span></div>
+              <div><code>03</code>Playwright 테스트<span>다음 묶음</span></div>
+              <p id="note">다음 묶음이 준비되면 바로 시작할 수 있어요.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="wrap tour" id="tour">
+      <div class="intro">
+        <div class="eyebrow">YEOYU · 앱 둘러보기</div>
+        <h2>메뉴 막대에서<br>바로 시작하세요.</h2>
+        <p>앱을 열면 관찰이 시작됩니다. 화면 상단의 막대그래프 옆 숫자는 배정 수와 목표 수예요.</p>
+        <div class="selector" role="group" aria-label="실제 앱 화면 선택">
+          <button aria-pressed="true" data-image="sessions"><span>실시간 작업</span>프로젝트별 CPU와 메모리를 확인합니다.</button>
+          <button aria-pressed="false" data-image="analysis"><span>배정 분석</span>예상 동시 실행 수와 대기 이유를 봅니다.</button>
+          <button aria-pressed="false" data-image="tools"><span>도구 실행</span>Codex, Claude Code, agy, Gemini를 엽니다.</button>
+          <button aria-pressed="false" data-image="orca"><span>Orca 연결</span>지시문을 복사해 원하는 채팅에 붙여넣습니다.</button>
+        </div>
+      </div>
+      <figure>
+        <a id="full" href="sessions.png" target="_blank" rel="noopener"><img id="screen" src="sessions.png" alt="YEOYU 실시간 작업 화면"></a>
+        <figcaption>익명 처리한 앱 화면 · 클릭하면 새 탭에서 크게 볼 수 있습니다.</figcaption>
+      </figure>
+    </section>
+    <section class="wrap limits">
+      <div><h3>이미 실행 중이라면</h3><p>사용량을 관찰합니다. 프로세스를 강제로 종료하거나 실행 중인 워커 수를 바꾸지 않습니다.</p></div>
+      <div><h3>앱에서 에이전트를 열면</h3><p>여유가 생길 때 시작하고 약 10초 뒤 예약을 돌려줍니다. 대화 중의 개별 명령은 자동 조절 대상에서 빠집니다.</p></div>
+      <div><h3>테스트를 나눠 실행하면</h3><p>YEOYU CLI로 연결한 배치와 Jest·Playwright는 묶음마다 여유를 다시 확인합니다. 압력이 풀리면 병렬도를 천천히 높입니다.</p></div>
+    </section>
+    <section id="start"><div class="wrap install">
+      <div><div class="eyebrow">YEOYU 2.3.0 · 오픈소스</div>
+        <h2>내 Mac에서 시작하기</h2>
+        <p>Mac에 Xcode가 있으면 소스에서 직접 빌드할 수 있습니다. 기존 앱은 먼저 종료하세요. 빌드 후 앱에서 폴더와 도구를 선택하세요. 에이전트는 별도 설치와 로그인이 필요합니다.</p>
+        <a href="manual.html">설명서와 아키텍처 보기 →</a>
+      </div>
+      <div>
+        <div class="terminal">
+          <div>Terminal<button id="copy">명령 복사</button></div>
+          <pre id="commands">git clone https://github.com/seongbeom/yeoyu.git &amp;&amp;
+cd yeoyu &amp;&amp;
+./build.sh &amp;&amp;
+open dist/Yeoyu/Yeoyu.app</pre>
+        </div>
+        <p class="fine">로컬 빌드는 ad hoc 서명입니다. Developer ID 서명과 Apple 공증은 없으며 다른 Mac에서 실행이 제한될 수 있습니다. 차단되면 보안 설정을 그대로 유지하세요.</p>
+      </div>
+    </div></section>
+  </main>
+  <footer class="wrap"><span class="word">YEOYU</span><span>여유</span><a href="https://github.com/seongbeom/yeoyu">GitHub ↗</a><a href="https://github.com/seongbeom/yeoyu/blob/main/LICENSE">MIT License</a></footer>
+</body>
+</html>

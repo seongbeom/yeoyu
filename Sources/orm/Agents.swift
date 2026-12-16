@@ -1,0 +1,127 @@
+import AppKit
+
+enum AgentTool: String, Codable, CaseIterable {
+  case codex, claude, agy, gemini
+  var title: String {
+    switch self {
+    case .codex: return "Codex"
+    case .claude: return "Claude Code"
+    case .agy: return "Antigravity (agy)"
+    case .gemini: return "Gemini CLI"
+    }
+  }
+  var hookFolder: String? {
+    switch self {
+    case .codex: return ".codex"
+    case .agy: return ".agents"
+    default: return nil
+    }
+  }
+
+  // Finder doesn't inherit an interactive shell's search path. Never source a
+  // startup file, probe a project bin or run a candidate just to discover it.
+  static func directories(home: URL = Broker.home) -> [URL] {
+    let local = [
+      ".local/bin", ".asdf/shims", ".volta/bin", ".npm-global/bin",
+      ".bun/bin", ".local/share/mise/shims", ".nvm/current/bin",
+    ]
+    return local.map { home.appendingPathComponent($0) }
+      + ["/opt/homebrew/bin", "/usr/local/bin"].map { URL(fileURLWithPath: $0) }
+  }
+  func accepts(_ url: URL) -> Bool {
+    var info = stat()
+    return url.lastPathComponent == rawValue && stat(url.path, &info) == 0
+      && info.st_mode & S_IFMT == S_IFREG && access(url.path, X_OK) == 0
+  }
+  func find(in directories: [URL] = Self.directories()) -> URL? {
+    directories.lazy.map { $0.appendingPathComponent(self.rawValue) }.first(where: accepts)
+  }
+
+  func options(executable: String, claudeHooks: Bool) throws -> Options {
+    guard !claudeHooks || self == .claude else { throw Problem("세션 훅은 Claude Code에서만 사용할 수 있습니다.") }
+    var args = ["--", executable]
+    if claudeHooks {
+      let data = try JSONSerialization.data(
+        withJSONObject: settings(), options: [.sortedKeys, .withoutEscapingSlashes])
+      args += ["--settings", String(decoding: data, as: UTF8.self)]
+    }
+    var options = try Options(args, split: false)
+    options.agent = self
+    return options
+  }
+
+  static func run(_ args: [String], broker: Broker) throws -> Int32 {
+    guard let name = args.first, let tool = Self(rawValue: name) else { throw Problem(helpText) }
+    var rest = Array(args.dropFirst())
+    let hooks = rest.first == "--claude-hooks"
+    if hooks { rest.removeFirst() }
+    var executable = tool.rawValue
+    if !rest.isEmpty {
+      guard rest.count == 2, rest[0] == "--executable", rest[1].hasPrefix("/"),
+        tool.accepts(URL(fileURLWithPath: rest[1]))
+      else { throw Problem("선택한 CLI 실행 파일을 확인하세요.") }
+      executable = rest[1]
+    }
+    return try Runner(
+      broker: broker, kind: .job,
+      options: tool.options(executable: executable, claudeHooks: hooks)
+    ).execute()
+  }
+}
+
+// The interaction stays in a real TTY. No AppleScript, injected keystrokes,
+// saved shell profile, command input or transcript is needed.
+struct TerminalLaunch {
+  let project: URL
+  let tool: AgentTool
+  let executable: URL
+  let claudeHooks: Bool
+
+  func prepare(binary: String = binaryPath, temporary: URL = FileManager.default.temporaryDirectory)
+    throws -> URL
+  {
+    guard tool.accepts(executable), !claudeHooks || tool == .claude,
+      (try? project.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+    else { throw Problem("프로젝트 폴더와 CLI를 다시 선택하세요.") }
+    let url = temporary.appendingPathComponent("YEOYU-" + UUID().uuidString + ".command")
+    let arguments =
+      [binary, "agent", tool.rawValue] + (claudeHooks ? ["--claude-hooks"] : [])
+      + ["--executable", executable.path]
+    // Only fixed argument shapes. Shell punctuation in all paths is literal.
+    let source = """
+      #!/bin/sh
+      set -e
+      /bin/rm \(quote(url.path))
+      cd \(quote(project.path))
+      exec \(arguments.map(quote).joined(separator: " "))
+      """
+    let fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o700)
+    guard fd >= 0 else { throw Problem("임시 실행 파일을 만들 수 없습니다.") }
+    let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    do {
+      try handle.write(contentsOf: Data((source + "\n").utf8))
+      try handle.close()
+    } catch {
+      try? FileManager.default.removeItem(at: url)
+      throw Problem("임시 실행 파일 기록 실패")
+    }
+    return url
+  }
+
+  @MainActor func openTerminal(completion: @escaping (String?) -> Void) throws {
+    let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+    let file = try prepare()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
+      try? FileManager.default.removeItem(at: file)
+    }
+    let config = NSWorkspace.OpenConfiguration()
+    config.addsToRecentItems = false
+    NSWorkspace.shared.open([file], withApplicationAt: terminal, configuration: config) {
+      _, error in
+      DispatchQueue.main.async {
+        if error != nil { try? FileManager.default.removeItem(at: file) }
+        completion(error == nil ? nil : "Terminal을 열 수 없습니다. 터미널 탭의 직접 실행 방법을 확인하세요.")
+      }
+    }
+  }
+}
