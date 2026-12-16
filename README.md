@@ -1,16 +1,18 @@
 # YEOYU · 여유
 
-A local macOS menu bar app and CLI for scheduling builds, tests and coding agents around available CPU and memory. No account, daemon or cloud service required.
+**English** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [한국어](README.ko.md)
 
-여러 프로젝트를 한꺼번에 열었을 때 어떤 작업이 Mac을 바쁘게 하는지 확인하세요. YEOYU는 연결한 작업의 메모리 사용량을 학습하고, 부하가 높아지면 다음 작업을 기다리게 합니다. 여유가 돌아오면 하나씩 다시 시작합니다.
+**A macOS menu bar app and CLI that schedules builds, tests and coding agents around available CPU and memory.**
 
-[사용 설명서와 아키텍처 PDF](output/pdf/Yeoyu-Manual.pdf) · [명령과 선택 연동](docs/usage.md) · [검증 방법](docs/verification.md) · [MIT](LICENSE)
+See which projects are keeping your Mac busy. YEOYU learns how much memory each kind of job uses, delays new work under pressure and gradually restores concurrency as your Mac recovers. It runs locally without an account, a background service or Orca.
 
-![프로젝트별 사용량과 다음 배치 대기를 보여 주는 YEOYU 화면](docs/sessions.png)
+![YEOYU showing CPU and memory by project and a batch waiting to start](docs/sessions.png)
 
-## 시작하기
+## Quick start
 
-**macOS 13 이상 · Apple Silicon 및 Intel**. 소스에서 빌드하려면 Xcode와 기본 명령행 도구가 필요합니다. 기존 YEOYU 또는 Orca Resources가 실행 중이면 메뉴 막대에서 먼저 종료하세요.
+**macOS 13+ · Apple Silicon and Intel · MIT**
+
+Build from source with Xcode and its command line tools. If YEOYU or Orca Resources is already running, quit it from the menu bar first.
 
 ```sh
 git clone https://github.com/seongbeom/yeoyu.git &&
@@ -19,34 +21,94 @@ cd yeoyu &&
 open dist/Yeoyu/Yeoyu.app
 ```
 
-앱을 열면 즉시 관찰을 시작합니다. 창을 닫아도 메뉴 막대에 **배정 수 / 목표 수**가 남습니다. **도구 실행 → 폴더 선택 → 실행**에서 설치된 에이전트를 열 수 있습니다. 각 도구의 로그인과 권한은 별도입니다.
+Monitoring starts as soon as you open the app. Close the window and the menu bar still shows **allocated slots / target slots**. You can use the CLI with the app closed.
 
-ZIP을 전달받았다면 [설치·업데이트·제거 안내](Packaging/START-KO.txt)를 따르세요. 로컬 빌드는 ad hoc 서명입니다. Developer ID 서명과 Apple 공증은 없으며 다른 Mac의 보안 정책에 따라 실행이 제한될 수 있습니다. 보안 설정은 그대로 유지하세요.
+The app and bundled PDF are currently in Korean. To launch an installed agent, choose **도구 실행** (Launch tools) → **폴더 선택** (Choose folder) → **실행** (Run). If the tool is missing, use **CLI 선택** (Choose CLI) to locate its executable. Each agent handles its own installation and sign-in.
 
-## 어떤 작업을 조절하나요?
+## What gets scheduled?
 
-| 실행 방식 | 지원 범위 |
+| How you start work | What YEOYU does |
 | --- | --- |
-| 기존 프로세스 | 프로젝트·프로세스 트리별 관찰 |
-| 앱에서 Codex, Claude Code, Antigravity(agy), Gemini CLI 열기 | 시작 시점 조절 후 약 10초 뒤 예약 반환, 이후 관찰 |
-| `run --` | 일반 명령의 시작 시점 조절 |
-| `batch`, Jest, Playwright | 묶음마다 배정 수 재계산 |
-| Orca | [지시문 복사와 선택적 세션 대조](docs/orca.png). 채팅에 직접 붙여넣고 에이전트가 CLI로 실행할 때 적용 |
+| Launch a process as usual | Shows CPU and memory by project and process tree. |
+| Open Codex, Claude Code, Antigravity (`agy`) or Gemini CLI from YEOYU | Waits for capacity, launches a new Terminal session, then releases the reservation after about 10 seconds and keeps monitoring. |
+| `run --` | Schedules the start of a command. The command controls its own threads. |
+| `batch`, `run jest`, `run playwright` | Recalculates concurrency before each new group. |
+| [Orca](docs/orca.png) | Copies instructions for you to paste into a chat. Scheduling applies when the agent runs commands through YEOYU. |
 
-YEOYU는 실행 중인 사용자 작업을 강제 종료하지 않습니다. 훅은 선택 사항입니다. 기본 설정으로 에이전트 대화 안의 명령을 가로채지 않습니다.
+YEOYU leaves running tasks alone. It never kills processes or automatically intercepts every command inside an agent session.
+
+## Try the CLI
+
+From the repository root after building, preview a batch and run three small commands with at most two running at once.
 
 ```sh
-./dist/Yeoyu/yeoyu check
-./dist/Yeoyu/yeoyu plan batch --max 2
-./dist/Yeoyu/yeoyu batch --max 2 -- /bin/echo A ::: /bin/echo B
+yeoyu="$PWD/dist/Yeoyu/yeoyu"
+"$yeoyu" check
+"$yeoyu" plan batch --max 2
+"$yeoyu" batch --max 2 -- /bin/echo A ::: /bin/echo B ::: /bin/echo C
+"$yeoyu" history
 ```
 
-## 구조와 개발
+`plan` estimates capacity without starting work. If `wouldGrant` is zero, check `reason` and `queuePosition`. The default wait limit is 120 seconds per group.
 
-SwiftUI 앱과 CLI가 동일한 사용자별 장부를 잠깐씩 잠그고 측정과 배정을 처리합니다. 자식 프로세스가 실행되는 동안에는 잠금을 풀어 다른 터미널의 요청도 받습니다. 명령 원문, 환경, 프로젝트 경로는 장부에 기록하지 않습니다.
+<details>
+<summary>Run builds and tests in your own project</summary>
 
-- [시스템 측정](Sources/Telemetry) → [중재와 저장](Sources/orm/Broker.swift) → [스케줄러](Sources/orm/Scheduler.swift)
-- [실행 전 예상치와 배정 이력](docs/analysis.png) · [에이전트 실행 화면](docs/tools.png)
-- [기여 안내](CONTRIBUTING.md) · [보안](SECURITY.md) · [참고한 오픈소스](Packaging/OPEN-SOURCE.txt)
+Keep the same shell open and change to your project directory. Use the example that matches your tool and replace the sample paths.
 
-제품 소개 페이지는 저장소 루트에서 `python3 -m http.server 4173 --bind 127.0.0.1 --directory docs`를 실행하고 [로컬 주소](http://127.0.0.1:4173/)를 여세요. 정적 페이지이며 표시되는 예시 수치는 시뮬레이션입니다.
+```sh
+"$yeoyu" run -- swift build -j 2
+"$yeoyu" run jest -- src/a.test.js ::: src/b.test.js
+"$yeoyu" run playwright -- tests/a.spec.ts ::: tests/b.spec.ts
+```
+
+Pass the executable and its arguments separately. Use `:::` to separate independent groups. Jest and Playwright use the binaries in the project's `node_modules/.bin`. YEOYU sets the worker count for each group. Avoid nested reservations and conflicting worker flags.
+
+</details>
+
+<details>
+<summary>Connect or disconnect an agent</summary>
+
+- **Claude Code** · Use `"$yeoyu" agent claude --claude-hooks` for one session. Selected Jest and Playwright commands can prompt for approval. Omit the flag next time to disconnect.
+- **Codex and Antigravity** · From the Git root, preview `"$yeoyu" codex-hooks` or `"$yeoyu" agy-hooks`. Use `codex-enable` or `agy-enable` for project guidance and `codex-disable` or `agy-disable` to remove it. Existing files are preserved. Review local paths before trusting a hook and keep the files and backups out of version control.
+- **Gemini CLI** · Launch with `"$yeoyu" agent gemini` for startup scheduling and monitoring.
+- **Orca** · Choose **도구 실행 → Orca → 지시문 복사** or run `"$yeoyu" instructions`. Include the installation path with `--local` only if you want to share it. The optional session lookup is read-only. YEOYU sends no chat messages.
+
+</details>
+
+<details>
+<summary>Install a local ZIP, update or uninstall</summary>
+
+If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.3.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
+
+Local builds are ad hoc signed. They have no Developer ID signature or Apple notarization. Another Mac may block execution. Keep security settings intact and request an approved build if blocked.
+
+To update or remove the app, let jobs finish, disable optional hooks at the original path and quit from the menu bar. Replace the entire folder to update, or move it to the Trash to uninstall. Keep any shared legacy `OrcaResources` state.
+
+</details>
+
+## Architecture and privacy
+
+The SwiftUI app and CLI share a per-user ledger. They lock it briefly to sample the system and allocate slots, then release the lock while jobs run. The ledger excludes raw commands, arguments, environment variables and project paths. Review timestamps and metrics in `report` before sharing. `status` and `sessions` include identifiers.
+
+[System metrics](Sources/Telemetry) → [Broker and storage](Sources/orm/Broker.swift) → [Scheduler](Sources/orm/Scheduler.swift)
+
+<details>
+<summary>Test the build and preview the product page</summary>
+
+Run these checks from the repository root after building.
+
+```sh
+swift test -j 2
+python3 Tests/distribution.py
+python3 Tests/agents.py
+python3 Tests/integration.py
+```
+
+Run `python3 -m http.server 4173 --bind 127.0.0.1 --directory docs` and open the [local preview](http://127.0.0.1:4173/). The interactive examples use simulated values.
+
+</details>
+
+[Allocation estimates](docs/analysis.png) · [Agent launcher](docs/tools.png) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+
+Additional resources in Korean · [Detailed CLI guide](docs/usage.md) · [Manual and architecture PDF](output/pdf/Yeoyu-Manual.pdf) · [Verification](docs/verification.md) · [ZIP instructions](Packaging/START-KO.txt) · [Open source references](Packaging/OPEN-SOURCE.txt)
