@@ -5,19 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>YEOYU</title>
     <sparkle:bundleIdentifier>local.yeoyu.monitor</sparkle:bundleIdentifier>
     <item>
-      <title>YEOYU 2.6.0</title>
-      <sparkle:version>10</sparkle:version>
-      <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
+      <title>YEOYU 2.7.0</title>
+      <sparkle:version>11</sparkle:version>
+      <sparkle:shortVersionString>2.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <description sparkle:format="plain-text">자동 다운로드 및 설치를 켜면 서명된 업데이트를 받고 연결된 작업이 끝난 뒤 앱을 다시 엽니다.
+      <description sparkle:format="plain-text">선택한 Orca 로컬 채팅에만 작업량을 줄이거나 다시 늘려 달라고 요청할 수 있습니다. 자동 안내는 기본으로 꺼져 있습니다.
 
-메뉴와 대시보드에 실행 건수, 대기 이유, 동시 실행 목표와 회복 상태를 표시합니다.
+에이전트가 직접 빌드와 테스트를 실행합니다. 세션 명령을 가로채거나 바꾸지 않습니다. 기존 agent --auto-builds 옵션은 안내 후 무시합니다.
 
-메모리 압력 변화와 현재 계정의 프로세스별 CPU·메모리 사용량을 그래프로 비교합니다.</description>
-      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.6.0/YEOYU-2.6.0-update.zip" length="2752251" type="application/octet-stream" sparkle:edSignature="DijolB/2CRExlHVtbt+TlpQJzbLd7tk15G3KvsdKVn+entlrRMkoWvEgleiO15Z1yjyrr7Uk1lXQUYJ1Rot/Dw=="></enclosure>
+Claude Code·Codex·agy의 선택 안내는 세션 시작 시에만 동작합니다.</description>
+      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.7.0/YEOYU-2.7.0-update.zip" length="2808369" type="application/octet-stream" sparkle:edSignature="DsaFdM6MsjlKg50lukPPfObztCzQWr+lyxf3dYePdYSJWAxs84WuRJVCVKBpoo2lIifxJs/0A8/wp5qu55WTCA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 9M2FhQM1gmWCJoLW2e9otf9xlbUBTH45T4R3jmi2mUbRKxZxwn4EmsG5EqJfR6R4ux+3n+oyM4IF9Uzq3oApDA==
-length: 1457
+edSignature: I4eG6wxO4/2DCv22kOO4ReVSSZ/zgpnYILRwHIQVdKwkvanurrK9hb1SpP4ALR/h83YgS3YFZceLOj/Z3cYcAQ==
+length: 1529
 -->
