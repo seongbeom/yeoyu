@@ -6,6 +6,8 @@
 
 See which projects are keeping your Mac busy. YEOYU learns how much memory each kind of job uses, delays new work under pressure and gradually restores concurrency as your Mac recovers. It runs locally without an account, a background service or Orca.
 
+[Website and demo (Korean)](https://seongbeom.github.io/yeoyu/) · [Online manual (Korean)](https://seongbeom.github.io/yeoyu/manual.html)
+
 ![YEOYU showing CPU and memory by project and a batch waiting to start](docs/sessions.png)
 
 ## Quick start

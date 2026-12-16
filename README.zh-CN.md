@@ -6,6 +6,8 @@
 
 你可以看到哪些项目占用了 Mac 的资源。YEOYU 会根据每类任务的实际内存用量预测需求。负载过高时，新任务会排队等待。系统恢复稳定后，并发数会逐步回升。所有调度都在本机完成，无需注册账号、安装后台服务或使用 Orca。
 
+[产品介绍与演示（韩语）](https://seongbeom.github.io/yeoyu/) · [在线手册（韩语）](https://seongbeom.github.io/yeoyu/manual.html)
+
 ![YEOYU 显示各项目的 CPU 和内存用量，以及正在等待的下一批任务](docs/sessions.png)
 
 ## 快速开始

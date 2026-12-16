@@ -6,6 +6,8 @@
 
 여러 프로젝트 중 어떤 작업이 Mac을 바쁘게 하는지 확인하세요. YEOYU는 작업 종류별로 메모리 사용량을 학습하고, 부하가 높아지면 새 작업을 기다리게 합니다. 여유가 돌아오면 동시 실행 수를 조금씩 늘립니다. 계정, 별도 백그라운드 서비스, Orca 없이 이 Mac에서 동작합니다.
 
+[제품 소개와 데모](https://seongbeom.github.io/yeoyu/) · [온라인 사용 설명서](https://seongbeom.github.io/yeoyu/manual.html)
+
 ![프로젝트별 CPU와 메모리 사용량, 다음 배치 대기를 보여 주는 YEOYU 화면](docs/sessions.png)
 
 ## 시작하기

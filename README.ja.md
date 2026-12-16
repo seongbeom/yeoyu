@@ -6,6 +6,8 @@
 
 どのプロジェクトが Mac に負荷をかけているかを確認できます。YEOYU はジョブの種類ごとにメモリ使用量を学習します。負荷が高い間は新しいジョブを待機させ、余裕が戻ると並列数を少しずつ増やします。アカウントや常駐サービス、Orca は不要です。
 
+[製品紹介とデモ（韓国語）](https://seongbeom.github.io/yeoyu/) · [オンラインマニュアル（韓国語）](https://seongbeom.github.io/yeoyu/manual.html)
+
 ![プロジェクト別の CPU とメモリ使用量、次のバッチの待機状況を示す YEOYU の画面](docs/sessions.png)
 
 ## はじめに
