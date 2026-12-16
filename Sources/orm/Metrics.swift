@@ -22,6 +22,7 @@ struct Sample: Codable {
   var read: Double? = nil
   var write: Double? = nil
   var heat: Int = 0
+  var targetSlots: Int?
   var memoryName: String { [1: "정상", 2: "주의", 4: "위험"][pressure] ?? "미확인" }
   var thermalName: String { [0: "정상", 1: "따뜻함", 2: "높음", 3: "위험"][heat] ?? "미확인" }
   var io: Double { (read ?? 0) + (write ?? 0) }
@@ -68,6 +69,7 @@ struct TaskRow {
   var name: String
   var ns: UInt64
   var rss: Double
+  var footprint: Double?
   func cpu(since previous: Forest?, interval: Double) -> Double? {
     guard interval > 0, let old = previous?.index[key.pid], old.key == key,
       key.stamp != 0, ns >= old.ns
@@ -109,6 +111,9 @@ struct Group: Identifiable {
   var name: String
   var count = 0
   var rss = 0.0
+  var measuredMemory = 0.0
+  var estimatedCount = 0
+  var displayMemory: Double { measuredMemory > 0 ? measuredMemory : rss }
   var cpu: Double?
   var memberKeys = [Identity]()
   var link = Association()
@@ -143,6 +148,8 @@ func mergeSessions(_ groups: [Group], jobs: [Lease]) -> [Group] {
     if var entry = combined[session] {
       if g.id.pid < entry.id.pid { entry.id = g.id }
       entry.rss += g.rss
+      entry.measuredMemory += g.displayMemory
+      entry.estimatedCount += g.estimatedCount
       if let cpu = g.cpu { entry.cpu = (entry.cpu ?? 0) + cpu }
       entry.count += g.count
       entry.memberKeys += g.memberKeys
@@ -158,13 +165,13 @@ func mergeSessions(_ groups: [Group], jobs: [Lease]) -> [Group] {
 
 struct Forest {
   var index: [pid_t: TaskRow]
-  init(_ items: [TaskRow]? = nil) {
+  init(_ items: [TaskRow]? = nil, detailed: Bool = false) {
     if let items {
       index = Dictionary(uniqueKeysWithValues: items.map { ($0.key.pid, $0) })
       return
     }
     var buffer = [Row](repeating: Row(), count: 8192)
-    let count = rows(&buffer, 8192)
+    let count = rows(&buffer, 8192, detailed ? 1 : 0)
     index = [:]
     for var r in buffer.prefix(Int(count)) {
       let name = withUnsafeBytes(of: &r.name) {
@@ -172,7 +179,8 @@ struct Forest {
       }
       index[r.pid] = TaskRow(
         key: Identity(r.pid, r.birth), parent: r.parent, name: name, ns: r.ns,
-        rss: Double(r.rss) / bytesPerMiB)
+        rss: Double(r.rss) / bytesPerMiB,
+        footprint: r.footprint > 0 ? Double(r.footprint) / bytesPerMiB : nil)
     }
   }
   // Assign a PID exactly once, to its nearest explicit root. A reused parent
@@ -208,6 +216,8 @@ struct Forest {
       g.development = matched != nil || candidate != nil || tool != nil || shell != nil
       g.count += 1
       g.rss += item.rss
+      g.measuredMemory += item.footprint ?? item.rss
+      if item.footprint == nil { g.estimatedCount += 1 }
       g.memberKeys.append(item.key)
       if let cpu = item.cpu(since: previous, interval: interval) {
         g.cpu = (g.cpu ?? 0) + cpu

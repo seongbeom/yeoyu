@@ -60,7 +60,7 @@
           <div class="topbar">
             <span class="lights" aria-hidden="true"></span>
             <b>작업 배정 예시</b>
-            <span class="meter" aria-label="배정 수와 목표 수"><i></i><strong id="capacity">2/3</strong></span>
+            <span class="meter" aria-label="작업 상태"><i></i><strong id="capacity">실행 2</strong></span>
           </div>
           <div class="demo-body">
             <div class="switch" role="group" aria-label="메모리 상황 선택">
@@ -87,30 +87,30 @@
       <div class="intro">
         <div class="eyebrow">YEOYU · 앱 둘러보기</div>
         <h2>메뉴 막대에서<br>바로 시작하세요.</h2>
-        <p>앱을 열면 관찰이 시작됩니다. 화면 상단의 막대그래프 옆 숫자는 배정 수와 목표 수예요.</p>
+        <p>앱을 열면 관찰이 시작됩니다. 상단 메뉴에서 실행 건수와 대기 이유를 확인하세요. 표의 열 제목을 누르면 사용량순으로 볼 수 있어요.</p>
         <div class="selector" role="group" aria-label="실제 앱 화면 선택">
-          <button aria-pressed="true" data-image="sessions"><span>실시간 작업</span>프로젝트별 CPU와 메모리를 확인합니다.</button>
+          <button aria-pressed="true" data-image="sessions"><span>실시간 작업</span>압력 변화와 작업이 기다리는 이유를 봅니다.</button>
           <button aria-pressed="false" data-image="analysis"><span>배정 분석</span>예상 동시 실행 수와 대기 이유를 봅니다.</button>
-          <button aria-pressed="false" data-image="disk"><span>디스크</span>워크트리별 용량과 이전 대비 변화를 봅니다.</button>
           <button aria-pressed="false" data-image="tools"><span>도구 실행</span>Codex, Claude Code, agy 등 8개 CLI를 엽니다.</button>
           <button aria-pressed="false" data-image="orca"><span>Orca 연결</span>지시문을 복사해 원하는 채팅에 붙여넣습니다.</button>
+          <button aria-pressed="false" data-image="disk"><span>디스크</span>워크트리별 용량과 이전 대비 변화를 봅니다.</button>
         </div>
       </div>
       <figure>
         <a id="full" href="sessions.png" target="_blank" rel="noopener"><img id="screen" src="sessions.png" alt="YEOYU 실시간 작업 화면"></a>
-        <figcaption>익명 처리한 앱 화면 · 클릭하면 새 탭에서 크게 볼 수 있습니다.</figcaption>
+        <figcaption>예시 데이터 또는 익명 처리한 앱 화면 · 클릭하면 새 탭에서 크게 볼 수 있습니다.</figcaption>
       </figure>
     </section>
     <section class="wrap limits">
       <div><h3>이미 실행 중이라면</h3><p>사용량을 관찰합니다. 프로세스를 강제로 종료하거나 실행 중인 워커 수를 바꾸지 않습니다.</p></div>
-      <div><h3>앱에서 에이전트를 열면</h3><p>세션 빌드 조절을 켜면 지원하는 Swift·Cargo·npm·pnpm 명령도 대기열에 들어옵니다. 연결 진단에서 실제 요청 수를 확인하세요.</p></div>
+      <div><h3>빌드도 조절하려면</h3><p>도구 실행에서 세션 빌드 조절을 켜고 새 세션을 여세요. Swift·Cargo·npm·pnpm 명령도 대기열에 들어옵니다. 연결 진단에서 실제 요청 수를 확인하세요.</p></div>
       <div><h3>테스트를 나눠 실행하면</h3><p>YEOYU CLI로 연결한 배치와 Jest·Playwright는 묶음마다 여유를 다시 확인합니다. 압력이 풀리면 병렬도를 천천히 높입니다.</p></div>
     </section>
     <section id="start"><div class="wrap install">
-      <div><div class="eyebrow">YEOYU 2.5.0 · 오픈소스</div>
+      <div><div class="eyebrow">YEOYU 2.6.0 · 오픈소스</div>
         <h2>내 Mac에서 시작하기</h2>
-        <p>Mac에 Xcode가 있으면 소스에서 직접 빌드할 수 있습니다. 기존 앱은 먼저 종료하세요. 빌드 후 앱에서 폴더와 도구를 선택하세요. 에이전트는 별도 설치와 로그인이 필요합니다.</p>
-        <a href="manual.html">설명서와 아키텍처 보기 →</a>
+        <p><a href="https://github.com/seongbeom/yeoyu/releases/latest">설치용 ZIP 받기 ↗</a> 또는 Xcode로 직접 빌드하세요. 기존 앱은 먼저 종료하세요. 앱에서 폴더와 도구를 선택하세요. 에이전트는 별도 설치와 로그인이 필요합니다.</p>
+        <a href="manual.html">설명서와 아키텍처 보기 →</a><br><a href="https://github.com/seongbeom/yeoyu/blob/main/docs/comparison.md">오픈소스 기능 비교 ↗</a>
       </div>
       <div>
         <div class="terminal">
@@ -120,7 +120,7 @@ cd yeoyu &amp;&amp;
 ./build.sh &amp;&amp;
 open dist/Yeoyu/Yeoyu.app</pre>
         </div>
-        <p class="fine">로컬 빌드는 ad hoc 서명입니다. Developer ID 서명과 Apple 공증은 없으며 다른 Mac에서 실행이 제한될 수 있습니다. 차단되면 보안 설정을 그대로 유지하세요.</p>
+        <p class="fine">배포본과 로컬 빌드는 ad hoc 서명입니다. Developer ID 서명과 Apple 공증은 없으며 다른 Mac에서 실행이 제한될 수 있습니다. 차단되면 보안 설정을 그대로 유지하세요.</p>
       </div>
     </div></section>
   </main>

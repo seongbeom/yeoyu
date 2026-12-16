@@ -17,7 +17,11 @@ digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 assert digest == Path(str(archive) + ".sha256").read_text().split()[0]
 with zipfile.ZipFile(archive) as zipped:
     files = [item.filename for item in zipped.infolist() if not item.is_dir()]
-    assert len(files) == 13
+    framework = "Yeoyu/Yeoyu.app/Contents/Frameworks/Sparkle.framework/"
+    assert len([name for name in files if not name.startswith(framework)]) == 14
+    assert framework + "Versions/B/Sparkle" in files
+    assert zipped.read("Yeoyu/Yeoyu.app/Contents/Resources/Sparkle-LICENSE.txt") == (
+        root / "Packaging/Sparkle-LICENSE.txt").read_bytes()
     assert zipped.read("Yeoyu/LICENSE") == (root / "LICENSE").read_bytes()
     for name in files:
         payload = zipped.read(name)
@@ -43,7 +47,7 @@ assert (app / "Contents/Resources/AppIcon.icns").read_bytes().startswith(b"icns"
 assert (folder / "orm").resolve() == exe
 assert cli.is_symlink() and cli.resolve() == exe
 assert plistlib.loads((app / "Contents/Info.plist").read_bytes())["LSMinimumSystemVersion"] == "13.0"
-subprocess.run(["codesign", "--verify", "--strict", "--all-architectures", app], check=True)
+subprocess.run(["codesign", "--verify", "--deep", "--strict", "--all-architectures", app], check=True)
 subprocess.run(["lipo", exe, "-verify_arch", "arm64", "x86_64"], check=True)
 # Verify the localized display name that macOS resolves after relocation.
 display = subprocess.check_output([
@@ -52,7 +56,7 @@ display = subprocess.check_output([
     str(app)
 ], text=True).strip()
 assert display in ("YEOYU", "YEOYU.app"), display
-print("ZIP", digest, "13 files · relocated · signature · arm64+x86_64 · privacy OK", flush=True)
+print("ZIP", digest, len(files), "files · relocated · signature · arm64+x86_64 · privacy OK", flush=True)
 
 project = home / "private-fixture"
 project.mkdir()
@@ -135,6 +139,10 @@ assert info["CFBundleName"] == info["CFBundleDisplayName"] == "YEOYU"
 assert app.stem == "Yeoyu"  # Preserve the existing bundle path, including on case-sensitive volumes.
 assert info["CFBundleShortVersionString"] == version
 assert info["CFBundleIdentifier"] == "local.yeoyu.monitor"
+assert info["SURequireSignedFeed"] and info["SUVerifyUpdateBeforeExtraction"]
+assert info["SURequireFeedBundleIdentifier"] and info["SUFeedURL"].startswith("https://")
+assert not info["SUEnableAutomaticChecks"] and not info["SUAutomaticallyUpdate"]
+assert "@rpath/Sparkle.framework" in subprocess.check_output(["otool", "-L", exe], text=True)
 assert not (home / ".codex").exists()
 (home / ".git").mkdir()
 invoke("codex-enable", cwd=home, want=75)

@@ -91,6 +91,7 @@ struct UpdateSchedule {
 
 @MainActor
 final class UpdatePanel {
+  var suspended = false
   private var pending = false
 
   private let schedule = UpdateSchedule(defaults: .standard)
@@ -128,7 +129,7 @@ final class UpdatePanel {
   }
 
   private func scheduleCheck() {
-    guard !pending, background == nil,
+    guard !suspended, !pending, background == nil,
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
         as? String,
       schedule.takeDueCheck(at: Date())

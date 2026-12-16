@@ -11,4 +11,4 @@ trap 'rm -rf "$profile"' EXIT
   --host-resolver-rules='MAP * ~NOTFOUND' --no-pdf-header-footer \
   --print-to-pdf="$profile/manual.pdf" "file://$PWD/docs/manual.html"
 install -m 644 "$profile/manual.pdf" output/pdf/Yeoyu-Manual.pdf
-shasum -a 256 docs/manual.html output/pdf/Yeoyu-Manual.pdf > Packaging/manual.sha256
+shasum -a 256 docs/manual.html docs/menu.png output/pdf/Yeoyu-Manual.pdf > Packaging/manual.sha256

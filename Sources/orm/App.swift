@@ -6,6 +6,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     systemSymbolName: "chart.bar.fill", accessibilityDescription: "YEOYU")?
     .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .medium))
   @MainActor private let updates = UpdatePanel()
+  #if canImport(Sparkle)
+    @MainActor private let installer = SignedUpdates()
+  #endif
   var monitor: Monitor
   var item: NSStatusItem?
   var window: NSWindow!
@@ -38,14 +41,24 @@ final class AppController: NSObject, NSApplicationDelegate {
         ("자동 조절 전환", #selector(toggle), ""),
         ("사용 설명서", #selector(openManual), "?"),
         ("업데이트 확인…", #selector(checkUpdates), ""),
-        ("하루 한 번 업데이트 확인", #selector(toggleUpdates(_:)), ""),
+        ("새 버전 알림만 받기", #selector(toggleUpdates(_:)), ""),
         ("YEOYU 종료", #selector(quit), "q"),
       ] {
         let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         entry.target = self
-        if action == #selector(checkUpdates) { updates.attach(entry) }
+
         if action == #selector(toggleUpdates(_:)) { entry.state = updates.enabled ? .on : .off }
       }
+      #if canImport(Sparkle)
+        let install = NSMenuItem(
+          title: "자동 다운로드 및 설치", action: #selector(toggleInstall), keyEquivalent: "")
+        install.target = self
+        menu.insertItem(install, at: menu.numberOfItems - 1)
+        installer.start(item: install)
+        updates.suspended = installer.enabled
+        menu.item(withTitle: "새 버전 알림만 받기")?.isHidden = installer.enabled
+      #endif
+      if let check = menu.item(withTitle: "업데이트 확인…") { updates.attach(check) }
       item?.menu = menu
     }
     monitor.capture = capture != nil
@@ -72,11 +85,21 @@ final class AppController: NSObject, NSApplicationDelegate {
     window.isReleasedWhenClosed = false
     window.center()
     monitor.onUpdate = { [weak self] state in
+      #if canImport(Sparkle)
+        if let self {
+          self.installer.sample(
+            state,
+            interacting: self.window.isKeyWindow || self.monitor.guide
+              || self.monitor.storage.progress != nil || NSApp.modalWindow != nil)
+        }
+      #endif
+      let current = ControlStatus(state: state)
       self?.item?.button?.title =
-        !state.enabled ? " 끔" : " \(state.reserved)/\(state.capacity)"
-      let status = state.enabled ? state.reason : "자동 조절 끔"
-      self?.item?.button?.toolTip =
-        "YEOYU · 배정 \(state.reserved) / 목표 \(state.capacity) · " + status
+        !state.enabled
+        ? " 끔"
+        : state.waiting > 0
+          ? " 대기 \(state.waiting)" : current.active > 0 ? " 실행 \(current.active)" : " 자동"
+      self?.item?.button?.toolTip = "YEOYU · " + current.phase + " · " + current.detail
     }
     if capture == nil { show() } else { monitor.refresh() }
     timer = Timer.scheduledTimer(withTimeInterval: 3.1, repeats: true) { [weak self] _ in
@@ -124,8 +147,20 @@ final class AppController: NSObject, NSApplicationDelegate {
   }
   @objc @MainActor func checkUpdates() {
     NSApp.activate(ignoringOtherApps: true)
-    updates.check()
+    #if canImport(Sparkle)
+      installer.check()
+    #else
+      updates.check()
+    #endif
   }
+  #if canImport(Sparkle)
+    @objc @MainActor func toggleInstall() {
+      NSApp.activate(ignoringOtherApps: true)
+      installer.toggle()
+      updates.suspended = installer.enabled
+      item?.menu?.item(withTitle: "새 버전 알림만 받기")?.isHidden = installer.enabled
+    }
+  #endif
   @objc @MainActor func toggleUpdates(_ sender: NSMenuItem) {
     NSApp.activate(ignoringOtherApps: true)
     updates.toggle()

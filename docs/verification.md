@@ -1,4 +1,4 @@
-# YEOYU 2.5.0 검증
+# YEOYU 2.6.0 검증
 
 macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습니다. 저장소 루트에서 실행하세요.
 
@@ -8,14 +8,14 @@ macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습�
 
 `./verify.sh --release`는 위 검사 후 별도 임시 트리에서 Universal ZIP을 두 번 빌드해 바이트를 대조합니다. 테스트용 HOME에서 빌드·에이전트·동시 요청·앱 렌더링·서명·워크트리 검사를 실행한 후 ZIP과 SHA256만 dist에 복사합니다. 실행 중인 앱은 교체하지 않습니다. 게시하거나 실제 도구의 계정으로 접속하지 않습니다.
 
-디스크 검사는 공유 경로, 중첩 폴더, 하드 링크, 심볼릭 링크, 연결 기록 불일치, 재측정, 취소, 검사 한도, 5 GiB 경계와 회복을 다룹니다. 업데이트는 로컬 피드 파싱, 버전 순서, 잘못된 입력, 자동 확인 동의와 재시작 후 24시간 제한을 확인합니다. 실제 네트워크와 설치는 단위 테스트에서 제외합니다.
+디스크 검사는 공유 경로, 중첩 폴더, 하드 링크, 심볼릭 링크, 연결 기록 불일치, 재측정, 취소, 검사 한도, 5 GiB 경계와 회복을 다룹니다. 업데이트는 로컬 피드 파싱, 버전 순서, 잘못된 입력, 자동 확인 동의와 재시작 후 24시간 제한을 확인합니다. 밝은 모드와 어두운 모드의 샘플 화면은 .integration에 렌더링합니다. 배포 검사는 Sparkle 2.11.0 공식 파일을 고정 SHA-256으로 검증하고 일회용 서명 키, 별도 번들 ID와 로컬 루프백 서버로 다운로드, 작업 중 보류, 설치, 재실행을 확인합니다. 실제 배포용 키는 테스트에서 접근하지 않습니다.
 
 ### 개별 실행
 
 ```sh
 swift test -j 2
 ./build.sh
-(cd dist && shasum -a 256 -c YEOYU-2.5.0.zip.sha256)
+(cd dist && shasum -a 256 -c YEOYU-2.6.0.zip.sha256)
 python3 Tests/distribution.py
 python3 Tests/agents.py
 python3 Tests/builds.py
@@ -24,7 +24,7 @@ python3 Tests/integration.py
 
 | 검사 | 확인한 내용 |
 | --- | --- |
-| Swift 단위 테스트 45개 | 가상 압력 변화, 배정·회수·회복, 예측, 프로젝트 매핑, 늦게 도착한 Orca 응답 무시 |
+| Swift 단위 테스트 50개 | 가상 압력 변화, 배정·회수·회복, 예측, 프로젝트 매핑, 늦게 도착한 Orca 응답 무시 |
 | 배포 ZIP | 상대 링크, 고지·설명서, 양쪽 아키텍처 서명, 이동 후 실행, 경로·로그 제외 |
 | 격리 실행 | 임시 HOME, 시스템 PATH, 네트워크와 외부 도구 차단, 앱 뷰 렌더링, 명령 인자 보존, 동시 명령과 후속 묶음, 기존 장부 호환 |
 | 에이전트 | 가짜 실행 파일로 Codex·Claude·agy·Gemini·OpenCode·Copilot·Aider·Cursor Agent 터미널 입출력과 종료, 프로젝트 훅 보호 확인 |
@@ -50,3 +50,10 @@ Intel은 바이너리와 서명만 확인했습니다. 별도 Intel 기기 실�
 동시 실행 수가 제한되고 대기 시간이 늘어난 결과입니다. 이 검사는 메모리 절감이나 실제 빌드 속도 개선을 입증하지 않습니다. 실행 환경에 따라 값이 달라집니다.
 
 추가로 임시 프로젝트에서 Swift 빌드, Cargo check, npm·pnpm 스크립트를 실행했습니다. 네 가지 이력이 분리됐고, 실패한 실행은 학습에서 제외됐습니다. 임시 HOME에서 실행하는 경우 버전 관리 도구의 경로 대신 설치된 런타임을 직접 사용해야 할 수 있습니다.
+
+## 유지관리자의 서명 절차
+
+1. Info.plist의 버전과 빌드 번호를 올리고 docs/update.json의 버전과 변경 내용을 갱신합니다. 공개 키는 기존 설치본과 일치해야 합니다.
+2. `./verify.sh --release`가 성공한 Mac에서 `python3 Packaging/sign_release.py`를 실행합니다. 이 단계는 Sparkle의 서명 도구를 통해 macOS 키체인의 YEOYU 전용 키를 사용합니다. 개인 키를 내보내거나 CI에 등록하지 않습니다. 키가 없거나 번들에 내장된 공개 키와 다르면 게시하지 않습니다.
+3. 일반 ZIP은 앱과 CLI, 설명서, 고지문을 포함합니다. 자동 업데이트용 `-update.zip`은 같은 앱 번들만 포함합니다. 두 파일의 SHA-256과 앱 코드 서명을 확인합니다. `python3 Tests/verify_feed.py --archive dist/YEOYU-2.6.0-update.zip`으로 피드와 앱의 버전, 다운로드 주소, ZIP과 피드의 Ed25519 서명을 내장 공개 키만으로 검증합니다. 버전은 배포할 값으로 바꾸세요. 서명 후 docs/appcast.xml을 직접 편집하지 마세요.
+4. GitHub Releases의 버전 태그에 두 ZIP과 각각의 SHA-256 파일을 게시합니다. GitHub Pages의 appcast.xml과 공개 ZIP이 로컬 파일과 일치하는지 확인합니다. Sparkle 업데이트 서명과 Apple Developer ID 서명·공증은 별도입니다.

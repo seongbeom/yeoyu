@@ -75,7 +75,7 @@ int directory_for(pid_t pid, uint64_t expected, char *out, size_t size) {
         expected != birth(pid) || info.pvi_cdir.vip_path[0]!='/') return 0;
     return strlcpy(out,info.pvi_cdir.vip_path,size)<size;
 }
-int rows(Row *out, int count) {
+int rows(Row *out, int count, int detailed) {
     pid_t pids[count];
     int length=proc_listallpids(pids,sizeof pids);
     mach_timebase_info_data_t time;
@@ -90,6 +90,14 @@ int rows(Row *out, int count) {
         r->pid=pids[j]; r->parent=b->pbi_ppid; r->birth=stamp(b);
         r->ns=(info.ptinfo.pti_total_user+info.ptinfo.pti_total_system)*(double)time.numer/time.denom;
         r->rss=info.ptinfo.pti_resident_size;
+        r->footprint=0;
+        if (detailed) {
+            struct rusage_info_v2 usage = {0};
+            if (proc_pid_rusage(r->pid, RUSAGE_INFO_V2, (rusage_info_t *)&usage) == 0 &&
+                birth(r->pid) == r->birth) {
+                r->footprint=usage.ri_phys_footprint;
+            }
+        }
         const char *name=b->pbi_name[0]?b->pbi_name:b->pbi_comm;
         // Some CLIs replace pbi_name at runtime. Trust the kernel's short
         // executable name for known CLIs, never process titles or argv.

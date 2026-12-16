@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>YEOYU</title>
+    <sparkle:bundleIdentifier>local.yeoyu.monitor</sparkle:bundleIdentifier>
+    <item>
+      <title>YEOYU 2.6.0</title>
+      <sparkle:version>10</sparkle:version>
+      <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text">자동 다운로드 및 설치를 켜면 서명된 업데이트를 받고 연결된 작업이 끝난 뒤 앱을 다시 엽니다.
+
+메뉴와 대시보드에 실행 건수, 대기 이유, 동시 실행 목표와 회복 상태를 표시합니다.
+
+메모리 압력 변화와 현재 계정의 프로세스별 CPU·메모리 사용량을 그래프로 비교합니다.</description>
+      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.6.0/YEOYU-2.6.0-update.zip" length="2752251" type="application/octet-stream" sparkle:edSignature="DijolB/2CRExlHVtbt+TlpQJzbLd7tk15G3KvsdKVn+entlrRMkoWvEgleiO15Z1yjyrr7Uk1lXQUYJ1Rot/Dw=="></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: 9M2FhQM1gmWCJoLW2e9otf9xlbUBTH45T4R3jmi2mUbRKxZxwn4EmsG5EqJfR6R4ux+3n+oyM4IF9Uzq3oApDA==
+length: 1457
+-->

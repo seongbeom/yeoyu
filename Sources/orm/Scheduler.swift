@@ -170,6 +170,7 @@ struct Scheduler: Codable {
         capacity = max(target, capacity - 1)
       }
     }
+    samples[samples.count - 1].targetSlots = capacity
     let phase: String
     if capacity == 0 {
       phase = high ? "신규 배정 대기" : "안정 확인 \(calm)/3 · 신규 배정 대기"

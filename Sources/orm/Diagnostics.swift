@@ -77,6 +77,7 @@ struct DiagnosticsPane: View {
   @State private var copied = false
   @State private var testing = false
   @State private var outcome = ""
+  @State private var order = TableOrder(field: SessionField.requests)
   var body: some View {
     let state = monitor.scheduler
     let info = BuildDiagnostics(state)
@@ -102,7 +103,20 @@ struct DiagnosticsPane: View {
       if info.sessions.isEmpty {
         Text("연결한 세션이 없습니다. 에이전트에서 ‘세션 빌드 조절’을 켜고 새로 실행하세요.")
       }
-      ForEach(Array(info.sessions.enumerated()), id: \.offset) { _, session in
+      if !info.sessions.isEmpty {
+        HStack {
+          SortTitle("도구", .name, $order, text: true)
+          Spacer()
+          SortTitle("빌드 요청", .requests, $order)
+        }
+      }
+      let sorted = info.sessions.sorted { a, b in
+        if order.field == .name {
+          return order.name(a.agent, b.agent, tie: a.requests > b.requests)
+        }
+        return order.before(a.requests, b.requests, tie: a.agent < b.agent)
+      }
+      ForEach(Array(sorted.enumerated()), id: \.offset) { _, session in
         HStack {
           Text(session.agent).fontWeight(.medium)
           Spacer()

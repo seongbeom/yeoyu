@@ -10,8 +10,10 @@ unset PYTHONOPTIMIZE
 git diff --check
 git diff --cached --check
 xcrun swift-format lint --recursive --strict Sources/orm Tests/ManagerTests Packaging/Icon.swift
-swift test -j 2 -Xswiftc -warnings-as-errors
+mkdir -p .integration
+YEOYU_TEST_SCREENSHOTS="$PWD/.integration" swift test -j 2 -Xswiftc -warnings-as-errors
 python3 Tests/docs.py
+python3 Tests/verify_feed.py
 shasum -a 256 -c Packaging/manual.sha256
 [[ "${1:-}" == --release ]] || exit 0
 
@@ -26,6 +28,7 @@ mkdir -p "$stage/output/pdf"
 cp -R Package.swift Info.plist LICENSE Sources Tests Packaging build.sh "$stage/"
 cp output/pdf/Yeoyu-Manual.pdf "$stage/output/pdf/"
 (
+  export YEOYU_SPARKLE_CACHE="$PWD/.build/sparkle"
   cd "$stage"
   ./build.sh
   cp "dist/$zipname" first.zip
@@ -35,6 +38,8 @@ cp output/pdf/Yeoyu-Manual.pdf "$stage/output/pdf/"
   python3 Tests/agents.py
   python3 Tests/integration.py
   python3 Tests/distribution.py
+  ./Packaging/sparkle.sh .integration/test-dep
+  python3 Tests/update_install.py .integration/test-dep
 )
 mkdir -p dist
 cp "$stage/dist/$zipname"{,.sha256} dist/

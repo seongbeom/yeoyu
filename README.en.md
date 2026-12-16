@@ -23,15 +23,17 @@ cd yeoyu &&
 open dist/Yeoyu/Yeoyu.app
 ```
 
-Monitoring starts as soon as you open the app. Close the window and the menu bar still shows **allocated slots / target slots**. You can use the CLI with the app closed.
+Monitoring starts as soon as you open the app. Close the window and the menu bar still shows **running or waiting jobs**. You can use the CLI with the app closed.
 
 The app and bundled PDF are currently in Korean. To launch an installed agent, choose **도구 실행** (Launch tools) → **폴더 선택** (Choose folder) → **실행** (Run). If the tool is missing, use **CLI 선택** (Choose CLI) to locate its executable. Each agent handles its own installation and sign-in.
 
-## Disk usage and updates
+## Reading automatic scheduling
 
-Open [Disk](docs/disk.png) and click **작업 분석** to rank projects and registered Git worktrees by allocated size. Select a folder or run `yeoyu disk --worktrees .` for path-free JSON. Re-scan the same scope to see changes. Shared folders count once. An unmatched folder may still be in use. Below 5 GiB free, automatic scheduling admits one new managed build at a time.
+The [menu](docs/menu.png) shows active jobs and why others wait. Click column headers to sort processes and forecasts. The concurrency target adapts to your Mac and counts each parallel build worker individually. Sustained pressure lowers the target without stopping work. After three stable samples, the target can rise one slot per sample.
 
-Choose **업데이트 확인** to check the published version on GitHub Pages. Optional daily checks are off by default and show new versions in the menu. Install updates manually. Run `./verify.sh` before contributing and `./verify.sh --release` before packaging.
+## Installation and updates
+
+Get the standard ZIP and checksum from [Releases](https://github.com/seongbeom/yeoyu/releases/latest). Choose **업데이트 확인** or opt into **자동 다운로드 및 설치**. Sparkle checks the signed GitHub Pages feed daily, downloads the update and reopens YEOYU when idle. Automatic installation is off by default. Upgrade manually once from 2.5 or earlier. This is an ad hoc build without Apple notarization. Run `./verify.sh` before contributing and `./verify.sh --release` before packaging.
 
 ## Schedule builds inside an agent session
 
@@ -73,6 +75,8 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 
 `plan` estimates capacity without starting work. If `wouldGrant` is zero, check `reason` and `queuePosition`. The default wait limit is 120 seconds per group.
 
+Open [Disk](docs/disk.png) and click **작업 분석** to rank projects and registered Git worktrees by allocated size. Select a folder or run `yeoyu disk --worktrees .` for path-free JSON. Re-scan the same scope to see changes. Shared folders count once. An unmatched folder may still be in use. Below 5 GiB free, automatic scheduling admits one new managed build at a time.
+
 <details>
 <summary>Run builds and tests in your own project</summary>
 
@@ -101,7 +105,7 @@ Pass the executable and its arguments separately. Use `:::` to separate independ
 <details>
 <summary>Install a local ZIP, update or uninstall</summary>
 
-If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.5.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
+If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.6.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
 
 Local builds are ad hoc signed. They have no Developer ID signature or Apple notarization. Another Mac may block execution. Keep security settings intact and request an approved build if blocked.
 

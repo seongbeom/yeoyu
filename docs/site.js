@@ -12,13 +12,13 @@ for (let i = 1; i <= 38; i++) {
 
 // Illustrative values only. The website never samples the visitor's Mac.
 const stages = [
-  {capacity:"2/3", memory:"6.4 GB", jobs:["실행 중","실행 중","다음 묶음"],
+  {capacity:"실행 2", memory:"6.4 GB", jobs:["실행 중","실행 중","다음 묶음"],
     note:"다음 묶음이 준비되면 바로 시작할 수 있어요.",
     points:[26,31,26,21,24,16,27,31,37,30,31,24,29,16,18,22,19,25,24,21]},
-  {capacity:"2/0", memory:"0.6 GB", jobs:["실행 중","실행 중","대기 중"],
+  {capacity:"대기 1", memory:"0.6 GB", jobs:["실행 중","실행 중","대기 중"],
     note:"기존 작업은 계속 실행하고 새 작업은 기다려요.",
     points:[24,16,27,31,37,30,31,24,30,34,31,45,40,48,53,64,60,68,72,70]},
-  {capacity:"1/1", memory:"3.7 GB", jobs:["완료","완료","실행 중"],
+  {capacity:"실행 1", memory:"3.7 GB", jobs:["완료","완료","실행 중"],
     note:"안정된 상태를 세 번 확인한 뒤 한 개부터 시작해요.",
     points:[53,64,60,68,72,70,75,68,60,59,52,43,48,44,37,42,39,36,39,35]}
 ];

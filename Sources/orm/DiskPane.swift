@@ -53,6 +53,7 @@ struct DiskPane: View {
   let preview: Bool
   @State private var filter = 0
   @State private var search = ""
+  @State private var order = TableOrder(field: DiskField.size)
   private var rows: [DiskFolder] { model.report.folders }
 
   private func scanJobs() {
@@ -80,6 +81,17 @@ struct DiskPane: View {
         && (search.isEmpty || ProjectMap.label(row.path).localizedCaseInsensitiveContains(search)
           || matches[row.path]?.contains { $0.title.localizedCaseInsensitiveContains(search) }
             == true)
+    }.sorted { a, b in
+      let tie = a.path < b.path
+      switch order.field {
+      case .name: return order.name(ProjectMap.label(a.path), ProjectMap.label(b.path), tie: tie)
+      case .size: return order.before(a.total, b.total, tie: tie)
+      case .delta:
+        return order.before(
+          a.change(from: model.previous[a.key]), b.change(from: model.previous[b.key]), tie: tie)
+      case .links:
+        return order.before(matches[a.path]?.count ?? 0, matches[b.path]?.count ?? 0, tie: tie)
+      }
     }
     VStack(alignment: .leading, spacing: 0) {
       HStack {
@@ -113,7 +125,7 @@ struct DiskPane: View {
         }
       }.padding(22)
       if let message = model.message {
-        Text(message).foregroundStyle(.orange).padding(.horizontal, 22).padding(.bottom, 12)
+        Text(message).foregroundStyle(.primary).padding(.horizontal, 22).padding(.bottom, 12)
       }
       Divider()
       if rows.isEmpty {
@@ -131,6 +143,13 @@ struct DiskPane: View {
               }.pickerStyle(.segmented).labelsHidden().frame(width: 262)
               TextField("폴더 · 도구 검색", text: $search).textFieldStyle(.roundedBorder)
             }
+            HStack(spacing: 18) {
+              SortTitle("폴더", .name, $order, text: true)
+              Spacer()
+              SortTitle("연결 수", .links, $order)
+              SortTitle("변화량", .delta, $order).disabled(model.previous.isEmpty)
+              SortTitle("사용량", .size, $order)
+            }.font(.callout).padding(.horizontal, 12)
             ScrollView {
               LazyVStack(spacing: 0) {
                 if shown.isEmpty { Text("조건에 맞는 폴더가 없습니다.").padding(28) }
@@ -193,7 +212,7 @@ struct DiskPane: View {
         Text("연결 미확인  " + sizeLabel(unlinked)).foregroundStyle(.secondary)
         Spacer()
         Text("Mac 여유  " + freeLabel)
-          .foregroundStyle(free >= 0 && free < 5 ? Color.orange : Color.secondary)
+          .foregroundStyle(free >= 0 && free < 5 ? Color.primary : Color.secondary)
       }
       let totals = rows.reduce(into: [DiskKind: Int64]()) {
         $0.merge($1.bytes, uniquingKeysWith: +)
@@ -211,7 +230,7 @@ struct DiskPane: View {
       }.font(.caption)
       if partial > 0 || model.report.skipped > 0 {
         Text("부분 측정 \(partial)개 · 제외 \(model.report.skipped)개 — 권한, 경로, 연결 정보 또는 검사 한도를 확인하세요.")
-          .foregroundStyle(.orange).font(.caption)
+          .foregroundStyle(.primary).font(.caption)
       }
     }.padding(.horizontal, 22).padding(.vertical, 17)
       .background(Color.secondary.opacity(0.045))
@@ -224,11 +243,11 @@ struct DiskPane: View {
       VStack(spacing: 7) {
         HStack {
           Text(ProjectMap.label(row.path)).fontWeight(.semibold).lineLimit(1)
-          if row.partial { Text("부분 측정").foregroundStyle(.orange) }
+          if row.partial { Text("부분 측정").foregroundStyle(.primary) }
           Spacer()
           if let change = row.change(from: model.previous[row.key]), change != 0 {
             Text((change > 0 ? "+" : "−") + sizeLabel(abs(change))).font(.caption)
-              .foregroundStyle(change > 0 ? Color.orange : Color.secondary)
+              .foregroundStyle(change > 0 ? Color.primary : Color.secondary)
           }
           Text(sizeLabel(row.total)).fontWeight(.medium)
         }

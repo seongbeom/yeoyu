@@ -12,6 +12,10 @@ archive="YEOYU-$version.zip"
 app="$stage/$folder/$folder.app"
 binary="$app/Contents/MacOS/orm"
 mkdir -p "$app/Contents/"{MacOS,Resources} "$stage/AppIcon.iconset"
+./Packaging/sparkle.sh "$stage/deps"
+mkdir -p "$app/Contents/Frameworks"
+cp -R "$stage/deps/Sparkle.framework" "$app/Contents/Frameworks/"
+install -m 644 Packaging/Sparkle-LICENSE.txt "$app/Contents/Resources/"
 plutil -lint Info.plist
 install -m 644 Info.plist "$app/Contents/Info.plist"
 # Finder localizes the display name separately from the existing Yeoyu.app path.
@@ -28,7 +32,9 @@ xcrun swiftc -parse-as-library Packaging/Icon.swift -o "$stage/draw-icon"
 iconutil -c icns "$stage/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 for cpu in arm64 x86_64; do
   flags=(-c release -j 2 --triple "${cpu}-apple-macosx13.0" -debug-info-format none
-    -Xswiftc -file-prefix-map -Xswiftc "$PWD=." -Xcc "-ffile-prefix-map=$PWD=.")
+    -Xswiftc "-F$stage/deps" -Xlinker "-F$stage/deps"
+    -Xlinker -rpath -Xlinker '@executable_path/../Frameworks'
+    -Xswiftc -warnings-as-errors -Xswiftc -file-prefix-map -Xswiftc "$PWD=." -Xcc "-ffile-prefix-map=$PWD=.")
   swift build "${flags[@]}"
   bin=$(swift build "${flags[@]}" --show-bin-path)
   install -m 755 "$bin/orm" "$stage/$cpu"
@@ -37,7 +43,7 @@ done
 lipo -create "$stage/arm64" "$stage/x86_64" -output "$binary"
 lipo "$binary" -verify_arch arm64 x86_64
 codesign --force --sign - --timestamp=none "$app"
-codesign --verify --strict --all-architectures "$app"
+codesign --verify --deep --strict --all-architectures "$app"
 for commandName in yeoyu orm; do
   ln -s "$folder.app/Contents/MacOS/orm" "$stage/$folder/$commandName"
 done

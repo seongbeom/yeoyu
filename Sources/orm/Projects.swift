@@ -101,6 +101,8 @@ struct ProjectMap {
       var total = projects[key] ?? Group(id: group.id, name: "프로젝트", link: group.link)
       total.count += group.count
       total.rss += group.rss
+      total.measuredMemory += group.displayMemory
+      total.estimatedCount += group.estimatedCount
       if let cpu = group.cpu { total.cpu = (total.cpu ?? 0) + cpu }
       total.memberKeys += group.memberKeys
       total.managedCount += group.managed ? 1 : 0
@@ -119,7 +121,7 @@ struct Branch {
   let key: Identity
   let name: String
   let depth: Int
-  let rss: Double
+  let memory: Double
 }
 
 extension Forest {
@@ -130,7 +132,9 @@ extension Forest {
       let path = lineage(key).prefix(while: { members.contains($0) }).reversed().map(\.pid)
       return (
         path,
-        Branch(key: key, name: item.safeName, depth: min(8, max(0, path.count - 1)), rss: item.rss)
+        Branch(
+          key: key, name: item.safeName, depth: min(8, max(0, path.count - 1)),
+          memory: item.footprint ?? item.rss)
       )
     }.sorted { $0.0.lexicographicallyPrecedes($1.0) }.map { $0.1 }
   }

@@ -69,19 +69,18 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 </style>
 <body>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.5.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
 <div class="eyebrow">01　시작하기</div>
 <h1>메뉴 막대에서 Mac의 여유 확인하기</h1>
 <p class="lead">앱을 열면 바로 관찰이 시작됩니다. 에이전트는 <strong>도구 실행</strong>에서 선택하세요. 이미 실행 중인 작업은 그대로 둡니다.</p>
 <h2>설치하고 열기</h2>
 <p>macOS 13 이상에서 Apple Silicon과 Intel을 지원합니다. ZIP과 체크섬을 같은 폴더에 두고 터미널에서 그 폴더로 이동해 아래 명령을 실행하세요.</p>
-<pre>shasum -a 256 -c YEOYU-2.5.0.zip.sha256</pre>
+<pre>shasum -a 256 -c YEOYU-2.6.0.zip.sha256</pre>
 <p><strong>OK</strong>를 확인한 뒤 압축을 풀고 <strong>Yeoyu 폴더 전체</strong>를 옮기세요. 이전 Orca Resources가 실행 중이면 메뉴에서 종료합니다. <strong>Yeoyu.app</strong>을 열면 대시보드와 상단 메뉴 막대 아이콘이 나타납니다.</p>
 <div class="menu"><div>
-<div class="example"><div class="bar"><b><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="8" width="3.6" height="6" rx="1"/><rect x="6" y="2" width="3.6" height="12" rx="1"/><rect x="11" y="5" width="3.6" height="9" rx="1"/></svg>2/3</b>오전 9:41</div>
-<div class="dropdown">도구 실행…<span>⌘N</span><br>실시간 작업 열기<br>배정 분석 열기<br>자동 조절 전환<br>사용 설명서<span>⌘?</span><br>YEOYU 종료<span>⌘Q</span></div></div>
-<figcaption>메뉴 예시 · 상단의 실시간 요약은 생략했습니다.</figcaption>
-</div><div><p><strong>2/3</strong>은 현재 2개를 배정했고 목표는 3개라는 뜻입니다. 메모리와 대기 순서에 따라 다음 작업의 시작 시점이 달라집니다.</p>
+<img src="menu.png" alt="자동 조절 메뉴 예시" style="display:block;width:100%;border-radius:10px">
+<figcaption>메뉴 막대 요약 · 예시 데이터</figcaption>
+</div><div><p>파란색은 <strong>실행 중인 작업</strong>, 주황색은 <strong>대기 중인 요청</strong>입니다. 작업이 끝나면 여유를 다시 확인합니다.</p>
 <p>창을 닫아도 아이콘은 남습니다. 아이콘을 누르면 CPU와 메모리 압력, 대기 건수가 보입니다. <strong>YEOYU 종료</strong>를 누르면 아이콘도 사라집니다.</p></div></div>
 <h2>명령을 입력하지 않고 시작하기</h2>
 <p><strong>도구 실행 → 폴더 선택 → 실행</strong>으로 새 Terminal을 엽니다. 기본 도구는 Codex, Claude Code, agy, Gemini입니다. <strong>추가 도구</strong>에서 OpenCode, Copilot, Aider, Cursor Agent를 선택합니다. 각 CLI 설치와 로그인은 별도입니다.</p>
@@ -94,16 +93,16 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　시작하기<b>01　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.5.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
 <div class="eyebrow">02　작업 관리</div>
 <h1>관찰할 작업과 조절할 작업 구분하기</h1>
 <p class="lead">터미널, iTerm, IDE 셸에서 같은 CLI를 사용할 수 있습니다. 새 셸에서는 1쪽의 경로 지정부터 다시 실행하세요. 기존 명령 이름 <code>orm</code>도 사용할 수 있습니다.</p>
 <h2>대시보드 읽기</h2>
 <table>
-<tr><th>개발 작업 · 전체</th><td>이름이나 PID로 검색하고 화살표로 하위 작업을 펼칩니다. CPU 100%는 프로세스 표에서 한 코어, 상단 카드에서 Mac 전체를 뜻합니다.</td></tr>
+<tr><th>개발 작업 · 전체</th><td>열 제목으로 정렬하고 같은 제목을 한 번 더 눌러 순서를 바꿉니다. CPU 100%는 프로세스 표에서 한 코어, 상단 카드에서 Mac 전체를 뜻합니다.</td></tr>
 <tr><th>프로젝트</th><td>같은 프로젝트 루트의 트리를 합산합니다. Git과 주요 빌드 파일을 기준으로 찾습니다. 경로를 모르는 작업은 따로 표시합니다.</td></tr>
-<tr><th>RSS · 메모리 압력</th><td>RSS는 실제 메모리에 올라온 양입니다. 합계에 공유 페이지가 중복될 수 있습니다. 메모리 그래프는 압축량, 스왑 변화는 초당 순증감입니다.</td></tr>
-<tr><th>배정 · 목표 · 대기</th><td><strong>2/0</strong>은 기존 두 개는 유지하고 새 배정을 보류한 상태입니다. 대기 이유는 작업 행과 최근 판단에서 확인하세요.</td></tr>
+<tr><th>메모리 · 압력</th><td>물리 메모리를 우선 표시하고 미확인 항목은 RSS로 추정합니다. 압력 막대는 정상·주의·위험, 보라색 선은 동시 실행 목표입니다.</td></tr>
+<tr><th>배정 · 목표 · 대기</th><td>동시 실행 목표는 자동으로 바뀝니다. 실행 중인 작업은 유지하며 대기 이유는 첫 화면 위쪽에서 확인합니다.</td></tr>
 </table>
 <h2>명령에 맞는 실행 방법</h2>
 <h3>관찰만　·　평소처럼 실행</h3>
@@ -121,7 +120,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　작업 관리<b>02　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.5.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
 <div class="eyebrow">03　시스템 아키텍처</div>
 <h1>측정에서 배정과 반환까지</h1>
 <p class="lead">앱과 CLI는 같은 실행 파일과 장부를 사용합니다. 도구 실행 시 선택한 경로로 임시 실행 파일을 만들고 Terminal에서 실행 직후 지웁니다. 대화 내용과 경로는 장부에 저장하지 않습니다.</p>
@@ -164,7 +163,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　아키텍처<b>03　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.5.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
 <div class="eyebrow">04　운영 안내</div>
 <h1>연동하고, 문제를 확인하고, 해제하기</h1>
 <p class="lead">YEOYU는 셸 초기화 파일이나 전역 훅을 자동으로 변경하지 않습니다.</p>
@@ -189,7 +188,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　운영 안내<b>04　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.5.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
 <div class="eyebrow">05　배정 분석</div>
 <h1>실행 전에 병렬도와 대기 이유 확인하기</h1>
 <p class="lead">메뉴 막대에서 <strong>배정 분석 열기</strong>를 선택하세요. 최대 개수를 바꾸면 지금 각 종류를 따로 요청했을 때의 배정을 비교할 수 있습니다. 여러 행의 배정 수를 더하면 안 됩니다.</p>
@@ -214,7 +213,7 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 <footer>YEOYU　/　사용 설명서　·　배정 분석<b>05　/　06</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.5.0</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.6.0</span></header>
 <div class="eyebrow">06　디스크와 업데이트</div>
 <h1>워크트리별 저장 공간 확인하기</h1>
 <p class="lead">메뉴 막대 → 디스크 사용량 열기 → <strong>작업 분석</strong>을 누르세요. 실행 중인 작업에서 찾은 프로젝트와 Git에 등록된 워크트리를 용량순으로 보여 줍니다.</p>
@@ -232,8 +231,8 @@ figcaption{font-size:13px;color:var(--sub);margin:5px 0}
 yeoyu disk --worktrees .    # 등록된 워크트리 포함</pre>
 <p>자동 조절 중 Mac 데이터 볼륨의 여유가 5 GiB 미만이면 연결된 새 빌드는 한 번에 하나만 배정합니다. 디스크 탭의 분석은 필요하지 않습니다. 이미 시작한 작업과 직접 지정한 빌드 옵션은 그대로 둡니다.</p>
 <h2>새 버전 확인하기</h2>
-<p>메뉴 막대 → <strong>업데이트 확인</strong>으로 공개 버전과 변경점을 확인합니다. <strong>하루 한 번 업데이트 확인</strong>은 직접 켜야 하며 같은 메뉴에서 끌 수 있습니다. 앱이 실행 중일 때 새 버전을 메뉴에 표시합니다. GitHub Pages에 작업 정보와 사용량을 보내지 않습니다.</p>
-<aside>자동 설치는 지원하지 않습니다. 작업을 마치고 앱을 종료한 뒤 공식 GitHub 설치 안내에 따라 새로 빌드하거나 검증한 배포 폴더로 교체하세요. macOS 보안 설정은 유지하세요.</aside>
+<p>메뉴 막대에서 <strong>업데이트 확인</strong> 또는 <strong>자동 다운로드 및 설치</strong>를 선택하세요. 자동 설치는 기본 꺼짐이며 같은 메뉴에서 끕니다. 켜면 하루 한 번 확인하고, 서명을 검증한 새 버전을 내려받습니다. 연결된 작업이 없고 창이 비활성 상태로 10초 이상 유지되면 앱을 교체하고 다시 엽니다.</p>
+<aside>준비된 업데이트는 종료할 때도 설치될 수 있습니다. 2.5 이하에서 처음 전환할 때는 수동 설치가 필요합니다. 업데이트 서명은 Apple 공증과 다릅니다. 실행이 차단되면 보안 설정을 유지하세요.</aside>
 <footer>YEOYU　/　사용 설명서　·　디스크와 업데이트<b>06　/　06</b></footer>
 </article>
 </body></html>
