@@ -15,6 +15,15 @@ func identifier(_ text: String) throws -> UUID {
 }
 struct Options {
   var agent: AgentTool?
+  var autoBuilds = false
+  var origin: UUID?
+  var build: BuildProfile?
+  mutating func selectBuild() throws {
+    guard commands.count == 1, let first = commands.first, let p = BuildProfile(first) else {
+      throw Problem("지원하는 빌드 형식을 확인하세요. 예: yeoyu build -- swift build")
+    }
+    build = p
+  }
   var maxCount = cores
   var priority = 0
   var minimumMiB: Int?
@@ -82,7 +91,7 @@ struct Options {
       limit: min(maxCount, count), priority: priority, queued: now, touched: now, session: session,
       workload: [.job, .io].contains(kind)
         ? commands.first?.first.flatMap { Workload(program: $0) } : nil,
-      minimumMiB: minimumMiB, agent: agent)
+      build: build, routed: autoBuilds ? 0 : nil, minimumMiB: minimumMiB, agent: agent)
   }
 }
 
@@ -151,7 +160,7 @@ struct Runner {
   }
 
   func acquire(_ n: Int) throws -> Lease? {
-    var j = try broker.request(options.lease(kind, count: n))
+    var j = try broker.request(options.lease(kind, count: n), origin: options.origin)
     var keep = false
     defer { if !keep { try? broker.release(j.id) } }
     var printed = ""
@@ -183,15 +192,35 @@ struct Runner {
   func wave(_ commands: [[String]], lease: Lease?) throws -> Int32 {
     var exitPeak = 0.0
     var batchPeakSum = 0.0
+    var success = false
     defer {
-      if let lease { try? broker.release(lease.id, exitPeak: exitPeak, batchPeakSum: batchPeakSum) }
+      if let lease {
+        try? broker.release(lease.id, exitPeak: exitPeak, batchPeakSum: batchPeakSum, success: success)
+      }
+    }
+    let scope: BuildScope?
+    do {
+      scope = try options.autoBuilds ? BuildScope(broker: broker, id: lease?.id ?? options.id) : nil
+    } catch {
+      logLine(String(describing: error))
+      return 75
+    }
+    defer { withExtendedLifetime(scope) {} }
+    if let scope {
+      let list = scope.tools.map(\.rawValue).joined(separator: ", ")
+      logLine(list.isEmpty ? "빌드 도구 미감지 · 시작만 조절" : "세션 빌드 연결 준비 · " + list)
     }
     var running = [Identity]()
     var result: Int32 = 0
     for command in commands {
       if cancellation() != 0 { break }
       do {
-        let child = try spawn(command)
+        let child: Identity
+        if let scope {
+          child = try scope.withPath { try spawn(command) }
+        } else {
+          child = try spawn(command)
+        }
         running.append(child)
         if let lease, child.stamp != 0 {
           try broker.turn { s, now in
@@ -243,6 +272,7 @@ struct Runner {
       }
       wait_for_exit(running.map(\.pid), Int32(running.count))
     }
+    success = result == 0 && cancellation() == 0
     return cancellation() == 0 ? result : 128 + cancellation()
   }
 
@@ -261,14 +291,20 @@ struct Runner {
       _ = try plan(1, commands: todo)
     }
     repeat {
-      let n = kind == .batch ? todo.count : [.jest, .playwright].contains(kind) ? cores : 1
+      let n = kind == .batch ? todo.count : (tests || options.build?.parallel == true) ? cores : 1
       guard let lease = try acquire(n) else { return 128 + cancellation() }
       let commands: [[String]]
       do { commands = try plan(lease.granted, commands: tests ? [todo[0]] : todo) } catch {
         try? broker.release(lease.id)
         throw error
       }
-      let result = try wave(commands, lease: lease)
+      let scheduled: [[String]]
+      if lease.controlled == true, let profile = options.build {
+        scheduled = commands.map { profile.command($0, slots: lease.granted) }
+      } else {
+        scheduled = commands
+      }
+      let result = try wave(scheduled, lease: lease)
       if result != 0 || (kind != .batch && !tests) { return result }
       todo.removeFirst(commands.count)
     } while !todo.isEmpty

@@ -6,6 +6,8 @@ final class LaunchSelection: ObservableObject {
   @Published var project: URL?
   @Published var paths = [AgentTool: URL]()
   @Published var claudeHooks = false
+  @Published var autoBuilds = false
+  @Published var more = false
   @Published var message = ""
   @Published var opening = false
   func discover() {
@@ -37,14 +39,25 @@ struct LaunchPane: View {
         Button(selection.project == nil ? "폴더 선택…" : "변경…") { chooseFolder() }
       }.padding(.vertical, 4)
       Divider()
-      ForEach(AgentTool.allCases, id: \.self) { tool in
+      HStack {
+        Picker("도구", selection: $selection.more) {
+          Text("기본 도구").tag(false)
+          Text("추가 도구").tag(true)
+        }.labelsHidden().pickerStyle(.segmented).frame(width: 200)
+        Spacer()
+        Toggle("세션 빌드 조절", isOn: $selection.autoBuilds)
+      }
+      let tools = selection.more ? AgentTool.allCases.suffix(4) : AgentTool.allCases.prefix(4)
+      ForEach(Array(tools), id: \.self) { tool in
         row(tool)
         Divider()
       }
-      Text("선택한 폴더에서 새 Terminal을 엽니다. 자동 조절을 켜면 여유가 생길 때 시작하고 약 10초 뒤 예약을 반환합니다. 이후에는 세션을 관찰합니다.")
-        .fixedSize(horizontal: false, vertical: true)
-      Text("대화 안의 명령은 일괄 제어하지 않습니다. 프로젝트 안내는 선택 사항입니다.")
-        .foregroundStyle(.secondary)
+      Text(
+        selection.autoBuilds
+          ? "이 세션의 PATH에 임시 도구를 추가합니다. Swift·Cargo·npm·pnpm의 지원 명령만 조절하고 세션 종료 시 제거합니다. 연결 진단에서 실제 요청을 확인하세요."
+          : "새 Terminal에서 시작한 뒤 약 10초 후 예약을 반환합니다. 이후 빌드도 조절하려면 ‘세션 빌드 조절’을 켜세요."
+      )
+      .font(.callout).fixedSize(horizontal: false, vertical: true)
       if !selection.message.isEmpty {
         Text(selection.message).font(.callout).textSelection(.enabled)
           .fixedSize(horizontal: false, vertical: true)
@@ -134,7 +147,7 @@ struct LaunchPane: View {
     guard let project = selection.project, let path = selection.paths[tool] else { return }
     let launch = TerminalLaunch(
       project: project, tool: tool, executable: path,
-      claudeHooks: tool == .claude && selection.claudeHooks)
+      claudeHooks: tool == .claude && selection.claudeHooks, autoBuilds: selection.autoBuilds)
     selection.opening = true
     do {
       try launch.openTerminal { error in

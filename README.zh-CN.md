@@ -25,6 +25,20 @@ open dist/Yeoyu/Yeoyu.app
 
 目前应用界面和随附的 PDF 使用韩语。要启动已安装的智能体，请依次选择 **도구 실행**（启动工具）→ **폴더 선택**（选择文件夹）→ **실행**（运行）。如果找不到工具，请通过 **CLI 선택**（选择 CLI）指定可执行文件。各个工具需要单独安装和登录。
 
+## 调度会话内的构建
+
+启动新会话之前，先开启 **세션 빌드 조절**（会话构建调度）。**추가 도구**（更多工具）还支持启动 OpenCode、GitHub Copilot、Aider 和 Cursor Agent（`cursor-agent`）。[连接诊断](docs/diagnostics.png)可检查路径和模拟分配。请查看会话中的构建请求数，确认实际连接情况。
+
+支持 Swift 和 Cargo 的 `build`、`test`，以及 `cargo check`、npm 和 pnpm 的 `run build`、`run test`。仅对没有额外参数的 Swift 和 Cargo 命令添加 `-j`。同一项目中同类工具的构建依次运行。`chain` 只在前一步成功后才会继续。
+
+```sh
+./dist/Yeoyu/yeoyu doctor --probe
+./dist/Yeoyu/yeoyu plan build -- swift build
+./dist/Yeoyu/yeoyu agent codex --auto-builds
+```
+
+临时启动文件只会加入所选会话的 PATH。使用绝对路径、重置 PATH 的 shell 或不支持的命令格式可能会绕过调度。结束会话即可断开。异常退出后可能留下包含本地路径的临时文件。预测使用目录标识符的哈希值。AI 提问文本仅复制到本机，YEOYU 不会对外发送。
+
 ## 哪些任务可以调度？
 
 | 启动方式 | YEOYU 的行为 |
@@ -79,7 +93,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>从本地 ZIP 安装、更新或卸载</summary>
 
-如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.3.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
+如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.4.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
 
 本地构建仅使用 ad hoc 签名，没有 Developer ID 签名，也未经 Apple 公证。其他 Mac 可能会阻止运行。遇到这种情况，请保留现有安全设置并申请获批的版本。
 
@@ -102,6 +116,7 @@ SwiftUI 应用和 CLI 共享当前用户的状态文件。采集系统指标和�
 swift test -j 2
 python3 Tests/distribution.py
 python3 Tests/agents.py
+python3 Tests/builds.py
 python3 Tests/integration.py
 ```
 

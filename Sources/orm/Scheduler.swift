@@ -34,9 +34,15 @@ struct Lease: Codable, Identifiable {
   var touched: Double
   var session: UUID?
   var workload: Workload?
-  var label: String { agent?.title ?? kind.rawValue }
+  var build: BuildProfile?
+  var routed: Int?
+  var controlled: Bool?
+  var completedSuccessfully: Bool?
+  var label: String { build?.label ?? agent?.title ?? (routed == nil ? kind.rawValue : "세션") }
   var historyKey: String {
-    kind.rawValue + ((agent?.rawValue ?? workload?.rawValue).map { "." + $0 } ?? "")
+    if let build { return build.key }
+    if routed != nil && agent == nil { return "job.session" }
+    return kind.rawValue + ((agent?.rawValue ?? workload?.rawValue).map { "." + $0 } ?? "")
   }
   var canResize: Bool { [.jest, .playwright, .batch, .manual].contains(kind) }
   var minimumMiB: Int?
@@ -61,6 +67,7 @@ struct History: Codable {
   var peak: Double
   var seconds: Double
   var recentMiB: [Double]?
+  var updated: Double?
 }
 struct Decision: Codable, Identifiable {
   var id = UUID()
@@ -231,6 +238,13 @@ struct Scheduler: Codable {
     var contenders = order.count
     for (position, i) in order.enumerated() {
       let j = jobs[i]
+      if enabled, let lock = j.build?.lock,
+        jobs.contains(where: { $0.started != nil && $0.build?.lock == lock })
+      {
+        jobs[i].reason = "같은 프로젝트의 빌드 반환 대기"
+        contenders -= 1
+        continue
+      }
       let age = now - j.queued
       let cost = self.cost(of: j)
       let diskBusy = j.kind == .io && (latest.io > 300 || (latest.disk >= 0 && latest.disk < 5))
@@ -267,6 +281,7 @@ struct Scheduler: Codable {
         continue
       }
       if j.kind == .io && diskBusy { n = 1 }
+      if j.build != nil { jobs[i].controlled = enabled }
       jobs[i].granted = n
       jobs[i].charge = cost * Double(n)
       jobs[i].started = now
@@ -300,6 +315,8 @@ struct Scheduler: Codable {
     learn(job, now: now)
   }
   private mutating func learn(_ job: Lease, now: Double) {
+    // A failed tool lookup or early exit is not a sample of the build.
+    if job.build != nil && (job.completedSuccessfully != true || job.controlled != true) { return }
     guard let start = job.started, job.peak > 0, job.granted > 0 else { return }
     let old = history[job.historyKey]
     // The sum of individual maxima is useful for per-worker prediction,
@@ -308,7 +325,32 @@ struct Scheduler: Codable {
     let estimate = (old?.peak ?? job.kind.initialMiB) * 0.6 + measured * 0.4
     history[job.historyKey] = History(
       peak: estimate, seconds: (old?.seconds ?? (now - start)) * 0.6 + (now - start) * 0.4,
-      recentMiB: Array(((old?.recentMiB ?? []) + [measured]).suffix(8)))
+      recentMiB: Array(((old?.recentMiB ?? []) + [measured]).suffix(8)),
+      updated: Date().timeIntervalSince1970)
+    if job.build != nil {
+      let recent = history.keys.filter { $0.hasPrefix("build.") }
+      if recent.count > 128,
+        let oldest = recent.min(by: { (history[$0]?.updated ?? 0) < (history[$1]?.updated ?? 0) })
+      {
+        history.removeValue(forKey: oldest)
+      }
+    }
+  }
+
+  mutating func noteBuild(from id: UUID, now: Double) {
+    guard let index = jobs.firstIndex(where: { $0.id == id && $0.routed != nil }),
+      let count = jobs[index].routed
+    else { return }
+    let agent = jobs[index]
+    jobs[index].routed = count + 1
+    // An early build may otherwise wait for the very startup slot it owns.
+    if !agent.detached {
+      learn(agent, now: now)
+      jobs[index].detached = true
+      jobs[index].charge = 0
+      jobs[index].granted = 0
+      jobs[index].reason = "빌드 요청 확인 · 시작 예약 반환"
+    }
   }
 
   mutating func sweep(now: Double, alive: (Identity) -> Bool) {
@@ -328,15 +370,17 @@ struct Scheduler: Codable {
       // A long-lived server still appears in measured system load.
       // Interactive agents reserve only their startup window. Keeping a
       // slot for the whole chat would starve nested builds on small Macs.
-      if !j.detached, let start = j.started, now - start >= (j.agent == nil ? 900 : 10),
+      if j.build == nil, !j.detached, let start = j.started,
+        now - start >= (j.agent == nil && j.routed == nil ? 900 : 10),
         [Kind.io, .job].contains(j.kind)
       {
-        if j.agent != nil { learn(j, now: now) }
+        if j.agent != nil || j.routed != nil { learn(j, now: now) }
         jobs[i].detached = true
         jobs[i].granted = 0
         jobs[i].charge = 0
-        jobs[i].reason = j.agent == nil ? "상시 실행 · 실측에만 반영" : "시작 예약 반환 · 세션 관찰 중"
-        if j.agent != nil { record(j.label + " 시작 예약 반환 · 세션 관찰 중") }
+        jobs[i].reason =
+          j.agent == nil && j.routed == nil ? "상시 실행 · 실측에만 반영" : "시작 예약 반환 · 세션 관찰 중"
+        if j.agent != nil || j.routed != nil { record(j.label + " 시작 예약 반환 · 세션 관찰 중") }
       }
     }
   }

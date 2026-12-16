@@ -25,6 +25,20 @@ open dist/Yeoyu/Yeoyu.app
 
 설치된 에이전트를 열려면 **도구 실행 → 폴더 선택 → 실행**을 누르세요. 도구를 찾지 못하면 **CLI 선택**에서 실행 파일을 지정하세요. 각 도구의 설치와 로그인은 별도입니다.
 
+## 세션 빌드 조절
+
+**도구 실행 → 세션 빌드 조절**을 켠 뒤 새로 실행하세요. **추가 도구**에서 OpenCode, GitHub Copilot, Aider, Cursor Agent(`cursor-agent`)도 열 수 있습니다. [연결 진단](docs/diagnostics.png)의 모의 검사는 경로와 배정 로직을 점검합니다. 실제 연결 여부는 해당 세션의 빌드 요청 수로 확인하세요.
+
+Swift·Cargo의 `build`와 `test`, `cargo check`, npm·pnpm의 `run build`와 `run test`를 지원합니다. 추가 인자가 없는 Swift·Cargo에만 `-j`를 붙입니다. 같은 프로젝트의 동일 도구 계열은 순서대로 실행합니다. `chain`은 앞 단계가 성공해야 다음 단계를 요청합니다.
+
+```sh
+./dist/Yeoyu/yeoyu doctor --probe
+./dist/Yeoyu/yeoyu plan build -- swift build
+./dist/Yeoyu/yeoyu agent codex --auto-builds
+```
+
+선택한 세션의 PATH에만 임시 실행 파일을 추가합니다. 절대 경로, PATH를 초기화하는 셸, 지원하지 않는 형식은 빠질 수 있습니다. 세션을 끝내면 연결이 해제됩니다. 앱과 CLI 경로가 담긴 임시 파일은 비정상 종료 시 남을 수 있습니다. 빌드 예측에는 폴더의 파일시스템 식별값을 해시해 사용합니다. AI 질문은 이 Mac에만 복사하며 외부로 전송하지 않습니다.
+
 ## 어떤 작업을 조절하나요?
 
 | 실행 방식 | YEOYU의 동작 |
@@ -79,7 +93,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>로컬 ZIP 설치, 업데이트, 제거</summary>
 
-빌드한 ZIP과 체크섬 파일을 전달받았다면 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.3.0.zip.sha256`을 실행하세요. 확인 후 압축을 풀고 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 엽니다. 같은 폴더에 CLI 링크 `yeoyu`와 `orm`이 있습니다.
+빌드한 ZIP과 체크섬 파일을 전달받았다면 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.4.0.zip.sha256`을 실행하세요. 확인 후 압축을 풀고 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 엽니다. 같은 폴더에 CLI 링크 `yeoyu`와 `orm`이 있습니다.
 
 로컬 빌드는 ad hoc 서명입니다. Developer ID 서명과 Apple 공증은 없어 다른 Mac에서 실행이 제한될 수 있습니다. 차단되면 보안 설정을 그대로 두고 승인된 배포본을 요청하세요.
 
@@ -102,6 +116,7 @@ SwiftUI 앱과 CLI가 사용자별 장부를 공유합니다. 시스템을 측�
 swift test -j 2
 python3 Tests/distribution.py
 python3 Tests/agents.py
+python3 Tests/builds.py
 python3 Tests/integration.py
 ```
 

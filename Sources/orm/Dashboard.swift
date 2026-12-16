@@ -181,6 +181,7 @@ struct Guide: View {
       }
       Picker("", selection: $page) {
         Text("에이전트").tag(-1)
+        Text("연결 진단").tag(4)
         Text("터미널 · IDE").tag(0)
         Text("테스트 · 배치").tag(1)
         Text("Orca").tag(3)
@@ -191,10 +192,14 @@ struct Guide: View {
         VStack(alignment: .leading, spacing: 12) {
           if page == -1 {
             LaunchPane(selection: m.selection)
+          } else if page == 4 {
+            DiagnosticsPane(monitor: m)
           } else if page == 3 {
             OrcaPane(monitor: m)
           } else if page == 0 {
             Text("관찰은 앱을 열면 시작됩니다. 조절하려는 명령은 Terminal, iTerm 또는 IDE 셸에서 아래처럼 실행하세요.")
+            row(17, "이 터미널에서만 빌드 조절 · 새 셸은 exit로 종료", cli + " guard -- /bin/zsh -f")
+            row(18, "연결 확인 · 현재 셸의 scoped 목록과 요청 수", cli + " doctor")
             row(1, "현재 여유와 대기 수 확인", cli + " check")
             row(
               13, "실행하지 않고 1 GiB 이상 예약 가능한지 확인", cli + " plan job --memory-mib 1024 -- /bin/sleep 5"
@@ -211,6 +216,9 @@ struct Guide: View {
             row(
               5, "독립 명령 · 최대 2개씩",
               cli + " batch --max 2 -- /bin/echo A ::: /bin/echo B ::: /bin/echo C")
+            row(19, "Swift · 빌드 성공 시에만 테스트 실행", cli + " chain -- swift build ::: swift test")
+            row(15, "Swift · 프로젝트별 예약 및 컴파일 병렬도", cli + " build -- swift build")
+            row(16, "Cargo · 같은 프로젝트 빌드는 순서대로", cli + " build -- cargo test")
             row(6, "Jest · 로컬 실행 파일에 --maxWorkers 지정", cli + " run jest --")
             row(7, "Playwright · 로컬 테스트에 --workers 지정", cli + " run playwright --")
             Text(
@@ -478,7 +486,10 @@ struct Dashboard: View {
                     : (job.detached || !state.enabled ? "관찰만" : "실행 \(job.granted)개")
                 ).foregroundStyle(job.started == nil ? amber : accent)
               }
-              Text(job.reason).foregroundStyle(muted)
+              Text(job.orphan ? "부모 종료 · 남은 자식 관찰 중" : job.reason).foregroundStyle(muted)
+              if let n = job.routed {
+                Text(n == 0 ? "세션 빌드 · 요청 미확인" : "세션 빌드 · 요청 \(n)건 확인").font(.caption)
+              }
               if job.canResize, let next = job.suggested, next != job.granted {
                 Text(next == 0 ? "다음 배치 대기 권장" : "다음 배치 권장 \(next)개").foregroundStyle(amber)
               }

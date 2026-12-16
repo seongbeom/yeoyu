@@ -8,7 +8,7 @@ macOS용 개발 자원 관리 앱입니다. 터미널에서 여러 작업을 실
 
 ## 설치와 첫 실행
 
-1. **YEOYU-2.3.0.zip**과 **YEOYU-2.3.0.zip.sha256**을 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.3.0.zip.sha256`을 실행합니다.
+1. **YEOYU-2.4.0.zip**과 **YEOYU-2.4.0.zip.sha256**을 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.4.0.zip.sha256`을 실행합니다.
 2. 압축을 풀고 **Yeoyu 폴더 전체**를 원하는 위치로 옮깁니다. 기존 Orca Resources가 실행 중이면 메뉴 막대에서 종료한 뒤 **Yeoyu.app**을 엽니다. [첫 실행 화면](dashboard.png)이나 메뉴 막대에서 **도구 실행 → 폴더 선택 → 실행**을 누릅니다.
 3. 관찰에는 설정이 필요 없습니다. 도구 실행에서 연 새 세션과 CLI를 통해 제출한 작업에만 자동 조절이 적용됩니다. 앱을 열면 화면 상단 메뉴 막대에 작은 막대그래프와 배정 수/목표 수가 표시됩니다. 창을 닫아도 메뉴는 남습니다. 아이콘을 눌러 **사용 설명서**를 열 수 있습니다. CLI만 실행하면 메뉴는 생기지 않습니다. 메뉴에서 앱을 종료해도 CLI끼리 같은 배정 상태를 공유합니다.
 
@@ -22,6 +22,28 @@ Codex, Claude Code, Antigravity(agy), Gemini CLI를 지원합니다. 각 도구�
 - 시작할 여유가 없으면 기본 120초까지 기다립니다. 시작 약 10초 후에 예약을 돌려주고 세션이 종료될 때까지 사용량을 관찰합니다. 시작 구간에서 실측한 메모리는 도구별로 학습합니다. 대화 중 내부 명령에 대한 제어는 아래의 별도 연동과 CLI에 한정됩니다.
 - 실행에 필요한 프로젝트, 앱과 도구 경로를 사용자 전용 임시 `.command` 파일에 넣고 Terminal에서 실행 직후 지웁니다. 열기 실패 시 정리하며 앱이 실행 중이면 60초 뒤에도 남은 파일을 지웁니다. 앱이 비정상 종료되면 임시 파일이 남을 수 있습니다. 셸 시작 파일, 대화, 토큰을 읽거나 터미널 입출력을 기록하지 않습니다.
 - CLI 사용자라면 `yeoyu agents`로 기본 경로 감지 결과를 확인할 수 있습니다. `yeoyu agent codex`, `yeoyu agent claude`, `yeoyu agent agy`, `yeoyu agent gemini`는 현재 셸의 PATH를 이용합니다. `yeoyu agent claude --claude-hooks`는 이번에만 시작 안내와 일부 테스트 변경 제안을 추가합니다.
+
+### 세션에서 누락 줄이기
+
+에이전트 탭에서 **세션 빌드 조절**을 켠 뒤 새 세션을 시작합니다. **추가 도구**는 OpenCode, GitHub Copilot, Aider, Cursor Agent(`cursor-agent`)를 지원합니다. 연결 진단에서 모의 검사와 실제 요청 건수를 구분합니다. 처음 10초 안이라도 빌드 요청이 오면 시작 예약을 돌려줍니다.
+
+```zsh
+yeoyu="$PWD/yeoyu"
+"$yeoyu" doctor --probe
+"$yeoyu" agent codex --auto-builds
+"$yeoyu" guard -- /bin/zsh -f
+# 새 셸에서 exit로 돌아온 뒤 프로젝트로 이동
+"$yeoyu" plan build -- swift build
+"$yeoyu" build --max 2 -- cargo build
+"$yeoyu" chain -- swift build ::: swift test
+"$yeoyu" explain
+```
+
+- `doctor --probe`는 실제 도구를 호출하지 않고 임시 경로의 모의 실행과 배정 계산을 확인합니다. `doctor`의 `scoped`는 **현재 셸**의 PATH에서 우선하는 연결 도구입니다. `sessions`의 `requests`는 해당 세션에서 자동으로 들어온 요청 수입니다. 직접 실행한 `build`와 완료 횟수는 포함하지 않습니다.
+- `guard --`는 지정한 실행 파일의 하위 명령에만 적용합니다. 임시 폴더의 실행 파일은 이 세션의 PATH에서만 우선하며 원래 있던 도구만 연결합니다. 앱이나 셸이 PATH를 교체하거나 절대 경로를 호출하면 빠질 수 있습니다. 비정상 종료 시 로컬 경로를 포함한 임시 파일이 남을 수 있습니다. 자식 프로세스가 세션보다 오래 유지되면 원래 도구로 돌아갈 수 있습니다.
+- Swift와 Cargo의 build/test, cargo check, npm·pnpm run build/test, npm test, pnpm build/test를 조절합니다. 추가 인자가 없는 Swift·Cargo만 컴파일 병렬도 -j를 지정합니다. 테스트 러너 자체의 워커 수와 다릅니다. 명시적 플래그를 바꾸지 않습니다. 인식하지 못한 호출은 원래 도구에 전달합니다. 이때 중첩 방지를 위해 그 명령의 하위 실행도 원래 도구를 사용합니다.
+- 자동 조절 중 같은 프로젝트의 같은 도구 계열(Swift, Cargo, npm과 pnpm)의 빌드는 서로 기다립니다. 프로젝트는 실행 위치에서 찾은 가장 가까운 프로젝트 루트이며 없으면 현재 폴더입니다. 별도 출력 경로나 워크스페이스를 공유하는 다른 폴더까지는 판단하지 않습니다. 장부에는 장치·폴더 inode·생성 시각을 해시한 식별자와 도구·동작별 예측 이력을 최대 128종 보관합니다. 자동 조절 중 성공한 빌드만 학습합니다. `status`에는 이 식별자가 포함됩니다.
+- `chain`은 지원하는 명령 형식을 먼저 확인한 뒤 각 단계가 성공하면 다음 단계를 새로 요청합니다. `explain`은 측정값과 고정 규칙으로 요약합니다. **AI에 물어볼 내용 복사**는 이 Mac의 클립보드에만 문구를 복사합니다. 모델이나 외부 서비스에 자동으로 보내지 않습니다.
 
 ### 그 밖의 일반 명령
 
@@ -135,16 +157,17 @@ macOS와 Xcode의 Swift 6.1.2, macOS 15.5 SDK에서 검증했습니다. 앱과 C
 
 ```zsh
 ./build.sh
-(cd dist && shasum -a 256 -c YEOYU-2.3.0.zip.sha256)
+(cd dist && shasum -a 256 -c YEOYU-2.4.0.zip.sha256)
 swift test -j 2
 python3 Tests/distribution.py
 python3 Tests/agents.py
+python3 Tests/builds.py
 python3 Tests/integration.py
 python3 Tests/integration.py --tools
 python3 Tests/claude_offline.py
 ```
 
-`dist/Yeoyu/Yeoyu.app`, `dist/Yeoyu/yeoyu`, `dist/YEOYU-2.3.0.zip`과 체크섬을 생성합니다. 기존 개발용 `dist/orm`이 있으면 덮어쓰지 않습니다. 같은 도구 버전에서 경로 치환, 심볼 제거, 타임스탬프 고정과 파일 정렬로 빌드를 재현합니다. ZIP은 새 폴더에서 지정한 파일만 조립하며 로그와 검증 자료를 포함하지 않습니다.
+`dist/Yeoyu/Yeoyu.app`, `dist/Yeoyu/yeoyu`, `dist/YEOYU-2.4.0.zip`과 체크섬을 생성합니다. 기존 개발용 `dist/orm`이 있으면 덮어쓰지 않습니다. 같은 도구 버전에서 경로 치환, 심볼 제거, 타임스탬프 고정과 파일 정렬로 빌드를 재현합니다. ZIP은 새 폴더에서 지정한 파일만 조립하며 로그와 검증 자료를 포함하지 않습니다.
 
 빌드는 검토한 PDF를 앱에 포함하고 배포 폴더의 `Yeoyu-Manual.pdf`를 상대 링크로 연결합니다. 설명서 원본을 바꿨다면 Chrome이 설치된 Mac에서 `./Packaging/manual.sh`로 PDF를 다시 생성해 페이지 구성을 확인한 뒤 빌드하세요.
 

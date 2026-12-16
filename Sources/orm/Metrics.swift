@@ -80,6 +80,10 @@ struct TaskRow {
     case "codex", "Codex": return "Codex"
     case "agy", "antigravity", "Antigravity": return "Antigravity"
     case "gemini": return "Gemini CLI"
+    case "opencode": return "OpenCode"
+    case "copilot": return "GitHub Copilot"
+    case "cursor-agent": return "Cursor Agent"
+    case "aider": return "Aider"
     case "Orca": return "Orca"
     default: return nil
     }

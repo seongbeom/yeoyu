@@ -1,13 +1,18 @@
 import AppKit
 
 enum AgentTool: String, Codable, CaseIterable {
-  case codex, claude, agy, gemini
+  case codex, claude, agy, gemini, opencode, copilot, aider
+  case cursor = "cursor-agent"
   var title: String {
     switch self {
     case .codex: return "Codex"
     case .claude: return "Claude Code"
     case .agy: return "Antigravity (agy)"
     case .gemini: return "Gemini CLI"
+    case .opencode: return "OpenCode"
+    case .copilot: return "GitHub Copilot"
+    case .aider: return "Aider"
+    case .cursor: return "Cursor Agent"
     }
   }
   var hookFolder: String? {
@@ -53,6 +58,8 @@ enum AgentTool: String, Codable, CaseIterable {
   static func run(_ args: [String], broker: Broker) throws -> Int32 {
     guard let name = args.first, let tool = Self(rawValue: name) else { throw Problem(helpText) }
     var rest = Array(args.dropFirst())
+    let auto = rest.first == "--auto-builds"
+    if auto { rest.removeFirst() }
     let hooks = rest.first == "--claude-hooks"
     if hooks { rest.removeFirst() }
     var executable = tool.rawValue
@@ -62,10 +69,9 @@ enum AgentTool: String, Codable, CaseIterable {
       else { throw Problem("선택한 CLI 실행 파일을 확인하세요.") }
       executable = rest[1]
     }
-    return try Runner(
-      broker: broker, kind: .job,
-      options: tool.options(executable: executable, claudeHooks: hooks)
-    ).execute()
+    var options = try tool.options(executable: executable, claudeHooks: hooks)
+    options.autoBuilds = auto
+    return try Runner(broker: broker, kind: .job, options: options).execute()
   }
 }
 
@@ -76,6 +82,7 @@ struct TerminalLaunch {
   let tool: AgentTool
   let executable: URL
   let claudeHooks: Bool
+  var autoBuilds = false
 
   func prepare(binary: String = binaryPath, temporary: URL = FileManager.default.temporaryDirectory)
     throws -> URL
@@ -85,7 +92,8 @@ struct TerminalLaunch {
     else { throw Problem("프로젝트 폴더와 CLI를 다시 선택하세요.") }
     let url = temporary.appendingPathComponent("YEOYU-" + UUID().uuidString + ".command")
     let arguments =
-      [binary, "agent", tool.rawValue] + (claudeHooks ? ["--claude-hooks"] : [])
+      [binary, "agent", tool.rawValue] + (autoBuilds ? ["--auto-builds"] : [])
+      + (claudeHooks ? ["--claude-hooks"] : [])
       + ["--executable", executable.path]
     // Only fixed argument shapes. Shell punctuation in all paths is literal.
     let source = """

@@ -125,13 +125,14 @@ struct Broker {
     }
     return state
   }
-  func request(_ job: Lease) throws -> Lease {
+  func request(_ job: Lease, origin: UUID? = nil) throws -> Lease {
     let s = try turn { s, _ in
       guard job.owner.alive else { throw Problem("소유 PID 미확인") }
       if let old = s.jobs.first(where: { $0.id == job.id }) {
         guard old.owner == job.owner && old.kind == job.kind else { throw Problem("예약 ID 충돌") }
         return
       }
+      if let origin, job.build != nil { s.noteBuild(from: origin, now: clock) }
       s.jobs.append(job)
     }
     guard let match = s.jobs.first(where: { $0.id == job.id }) else { throw Problem("예약 실패") }
@@ -157,10 +158,11 @@ struct Broker {
     guard let job = state.jobs.first(where: { $0.id == id }) else { throw Problem("갱신 실패") }
     return job
   }
-  func release(_ id: UUID, exitPeak: Double = 0, batchPeakSum: Double = 0) throws {
+  func release(_ id: UUID, exitPeak: Double = 0, batchPeakSum: Double = 0, success: Bool = false) throws {
     try turn { s, now in
       guard let i = s.jobs.firstIndex(where: { $0.id == id }) else { return }
       s.jobs[i].peak = max(s.jobs[i].peak, exitPeak)
+      if s.jobs[i].build != nil { s.jobs[i].completedSuccessfully = success }
       if batchPeakSum > 0 { s.jobs[i].batchPeakSum = batchPeakSum }
       let job = s.jobs[i]
       if (job.children + job.descendants).contains(where: { $0.alive }) {

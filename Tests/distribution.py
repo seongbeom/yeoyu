@@ -94,7 +94,10 @@ invoke("run", "job", "--memory-mib", "1048576", "--timeout", "0", "--", "/usr/bi
 assert not report("status")["jobs"]
 print("read-only plan · explicit memory floor · timeout returned reservation OK", flush=True)
 assert ledger.is_file() and ledger.stat().st_mode & 0o777 == 0o600
-assert report("agents") == dict(codex=False, claude=False, agy=False, gemini=False)
+assert report("agents") == dict.fromkeys(
+    ["codex", "claude", "agy", "gemini", "cursor-agent", "copilot", "opencode", "aider"], False)
+assert not report("doctor")["sessions"]
+assert "대기" in invoke("explain")
 assert report("sessions")["localAgents"] == 0
 assert json.loads(invoke("sessions", "--orca"))["orcaPanes"] == 0
 literal = "$(touch should-not-exist); & | * ' literal-marker"
@@ -181,7 +184,7 @@ invoke("dashboard", "--capture", str(welcome), extra={"HOME": str(fresh)})
 shutil.copyfile(welcome, base / "welcome.png")
 print("legacy state and disabled setting retained · shared image .integration/shared.png")
 
-for pane in ("orca", "tools"):
+for pane in ("orca", "tools", "diagnostics"):
     snapshot = home / (pane + ".png")
     invoke("dashboard", "--capture-" + pane, str(snapshot), extra={"HOME": str(fresh)})
     assert snapshot.read_bytes().startswith(b"\x89PNG")

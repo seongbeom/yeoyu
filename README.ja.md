@@ -25,6 +25,20 @@ open dist/Yeoyu/Yeoyu.app
 
 アプリの表示と付属の PDF は現在韓国語です。インストール済みのエージェントを開くには、**도구 실행**（ツールを起動）→ **폴더 선택**（フォルダを選択）→ **실행**（実行）の順に選びます。ツールが見つからない場合は **CLI 선택**（CLI を選択）から実行ファイルを指定します。各ツールのインストールとログインは個別に行ってください。
 
+## セッション内のビルドを調整する
+
+新しいセッションを開く前に **세션 빌드 조절**（セッションのビルド調整）を有効にします。**추가 도구**（追加ツール）では OpenCode、GitHub Copilot、Aider、Cursor Agent（`cursor-agent`）も起動できます。[接続診断](docs/diagnostics.png)はパスと模擬の割り当てを確認します。実際の連携はセッションのリクエスト件数で確認してください。
+
+Swift と Cargo の `build` と `test`、`cargo check`、npm と pnpm の `run build` と `run test` に対応します。追加引数のない Swift と Cargo にだけ `-j` を付けます。同じプロジェクトで同じ系列のツールを使うビルドは順番に実行します。`chain` は前の処理が成功したときだけ次に進みます。
+
+```sh
+./dist/Yeoyu/yeoyu doctor --probe
+./dist/Yeoyu/yeoyu plan build -- swift build
+./dist/Yeoyu/yeoyu agent codex --auto-builds
+```
+
+一時ファイルを選択したセッションの PATH に追加します。絶対パスや PATH の初期化、未対応の書式では調整されない場合があります。セッションを終了すると解除されます。異常終了時はローカルパスを含む一時ファイルが残る場合があります。予測にはフォルダの識別情報のハッシュを使います。AI への質問はこの Mac にコピーするだけで、外部へ送信しません。
+
 ## どこまで調整できるか
 
 | 起動方法 | YEOYU の動作 |
@@ -79,7 +93,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>ローカル ZIP のインストール、更新、アンインストール</summary>
 
-ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.3.0.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
+ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.4.0.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
 
 ローカルビルドはアドホック署名のみで、Developer ID 署名と Apple の公証はありません。別の Mac で実行がブロックされた場合は、セキュリティ設定を変更せず、承認済みのビルドを依頼してください。
 
@@ -102,6 +116,7 @@ SwiftUI アプリと CLI は、ユーザーごとに同じ状態ファイルを�
 swift test -j 2
 python3 Tests/distribution.py
 python3 Tests/agents.py
+python3 Tests/builds.py
 python3 Tests/integration.py
 ```
 

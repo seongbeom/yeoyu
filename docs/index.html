@@ -82,7 +82,7 @@
         <div class="selector" role="group" aria-label="실제 앱 화면 선택">
           <button aria-pressed="true" data-image="sessions"><span>실시간 작업</span>프로젝트별 CPU와 메모리를 확인합니다.</button>
           <button aria-pressed="false" data-image="analysis"><span>배정 분석</span>예상 동시 실행 수와 대기 이유를 봅니다.</button>
-          <button aria-pressed="false" data-image="tools"><span>도구 실행</span>Codex, Claude Code, agy, Gemini를 엽니다.</button>
+          <button aria-pressed="false" data-image="tools"><span>도구 실행</span>Codex, Claude Code, agy 등 8개 CLI를 엽니다.</button>
           <button aria-pressed="false" data-image="orca"><span>Orca 연결</span>지시문을 복사해 원하는 채팅에 붙여넣습니다.</button>
         </div>
       </div>
@@ -93,11 +93,11 @@
     </section>
     <section class="wrap limits">
       <div><h3>이미 실행 중이라면</h3><p>사용량을 관찰합니다. 프로세스를 강제로 종료하거나 실행 중인 워커 수를 바꾸지 않습니다.</p></div>
-      <div><h3>앱에서 에이전트를 열면</h3><p>여유가 생길 때 시작하고 약 10초 뒤 예약을 돌려줍니다. 대화 중의 개별 명령은 자동 조절 대상에서 빠집니다.</p></div>
+      <div><h3>앱에서 에이전트를 열면</h3><p>세션 빌드 조절을 켜면 지원하는 Swift·Cargo·npm·pnpm 명령도 대기열에 들어옵니다. 연결 진단에서 실제 요청 수를 확인하세요.</p></div>
       <div><h3>테스트를 나눠 실행하면</h3><p>YEOYU CLI로 연결한 배치와 Jest·Playwright는 묶음마다 여유를 다시 확인합니다. 압력이 풀리면 병렬도를 천천히 높입니다.</p></div>
     </section>
     <section id="start"><div class="wrap install">
-      <div><div class="eyebrow">YEOYU 2.3.0 · 오픈소스</div>
+      <div><div class="eyebrow">YEOYU 2.4.0 · 오픈소스</div>
         <h2>내 Mac에서 시작하기</h2>
         <p>Mac에 Xcode가 있으면 소스에서 직접 빌드할 수 있습니다. 기존 앱은 먼저 종료하세요. 빌드 후 앱에서 폴더와 도구를 선택하세요. 에이전트는 별도 설치와 로그인이 필요합니다.</p>
         <a href="manual.html">설명서와 아키텍처 보기 →</a>

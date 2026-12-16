@@ -31,7 +31,8 @@ def run(*args, want=0):
     assert p.returncode == want, (args[0], p.stderr)
     return p.stdout
 
-for tool in ["codex", "claude", "agy", "gemini"]:
+agents = ["codex", "claude", "agy", "gemini", "cursor-agent", "copilot", "opencode", "aider"]
+for tool in agents:
     path = tools / tool
     path.write_text("""#!/bin/sh
 test -t 0 && test -t 1 && test -t 2 || exit 35
@@ -68,7 +69,7 @@ run("off")
 assert run("hook","agy-start") == ""
 run("on")
 
-for name in ["codex", "claude", "gemini", "agy"]:
+for name in agents:
     args = ["agent", name]
     if name == "claude":
         args.append("--claude-hooks")

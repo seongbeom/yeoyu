@@ -1,4 +1,4 @@
-YEOYU 2.3.0 · 오픈소스 참고 고지
+YEOYU 2.4.0 · 오픈소스 참고 고지
 
 YEOYU는 MIT 라이선스로 배포합니다. 전체 조건은 동봉한 LICENSE를 참조하세요.
 
@@ -13,4 +13,7 @@ YEOYU는 MIT 라이선스로 배포합니다. 전체 조건은 동봉한 LICENSE
 • AgentTaskScheduler (GPL-3.0-only) · 작업별 메모리 예측과 사용자가 지정한 필요량을 고려한 대기열
   https://github.com/Natsuki-Kaede/AgentTaskScheduler
 
-원본 저장소의 라이선스 표시와 공개 README를 2026-12-16에 확인했습니다. 별도 서드파티 패키지를 번들하지 않습니다.
+• VibeBar (MIT) · 도구별 세션 상태를 메뉴 막대와 앱에서 구분해 보여 주는 설계만 참고
+  https://github.com/yelog/vibebar
+
+다섯 프로젝트의 라이선스 표시와 공개 README를 2026-12-16에 확인했습니다. 별도 서드파티 패키지를 번들하지 않습니다.

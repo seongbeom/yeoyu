@@ -7,7 +7,12 @@ let helpText = """
   yeoyu plan job|io|jest|playwright|batch [옵션] [-- 명령 인자…]  (실행 없이 예상 배정)
   yeoyu instructions [--local]         (에이전트 지시문, --local은 앱 경로 포함)
   yeoyu report                         (식별자 없는 자원 요약)
-  yeoyu agent codex|claude|agy|gemini  (시작 조절 후 관찰, Claude만 --claude-hooks 선택)
+  yeoyu agent codex|claude|agy|gemini|opencode|copilot|aider|cursor-agent [--auto-builds] [--claude-hooks]
+  yeoyu guard -- 실행파일 [인자…]       (현재 명령의 하위 빌드 조절)
+  yeoyu chain -- swift build ::: swift test (성공한 단계 다음에만 재배정)
+  yeoyu build [옵션] -- swift build       (Swift·Cargo·npm·pnpm 빌드와 테스트)
+  yeoyu plan build -- cargo test        (예약 없이 빌드 예상)
+  yeoyu doctor [--probe] | explain                (세션 빌드 진단 · 로컬 요약)
   yeoyu agents                       (기본 경로의 CLI 설치 여부)
   yeoyu claude-settings | codex-hooks | agy-hooks
   yeoyu agy-enable | agy-disable       (해당 프로젝트 Git 루트에서만)
@@ -34,7 +39,10 @@ func main() throws -> Int32 {
   switch action {
   case "dashboard":
     let capture =
-      ["--capture", "--capture-analysis", "--capture-tools", "--capture-orca"].contains(
+      [
+        "--capture", "--capture-analysis", "--capture-tools", "--capture-orca",
+        "--capture-diagnostics",
+      ].contains(
         args.first ?? "")
       ? args.dropFirst().first : nil
     guard args.isEmpty || args == ["--orca"] || (capture != nil && args.count == 2) else {
@@ -43,23 +51,63 @@ func main() throws -> Int32 {
     try launch(
       broker, capture: capture, useOrca: args == ["--orca"],
       analysis: args.first == "--capture-analysis", tools: args.first == "--capture-tools",
-      orcaPane: args.first == "--capture-orca")
+      orcaPane: args.first == "--capture-orca", diagnostics: args.first == "--capture-diagnostics")
   case "instructions":
     guard args.isEmpty || args == ["--local"] else { throw Problem(helpText) }
     print(AgentInstructions.make(path: args.isEmpty ? nil : binaryPath))
   case "report":
     guard args.isEmpty else { throw Problem(helpText) }
     try json(ResourceReport(broker.turn()))
+  case "_build": return try BuildScope.route(args, broker: broker)
+  case "doctor":
+    guard args.isEmpty || args == ["--probe"] else { throw Problem(helpText) }
+    if args.isEmpty {
+      try json(BuildDiagnostics(try broker.turn(preview: true)))
+    } else {
+      try BuildScope.probe()
+      try printObject(["pathProbe": true, "simulatedPlan": true])
+    }
+  case "explain": print(try broker.turn(preview: true).explanation)
+  case "guard":
+    guard args.first == "--", args.count > 1 else { throw Problem(helpText) }
+    var options = try Options(args, split: false)
+    options.autoBuilds = true
+    return try Runner(broker: broker, kind: .job, options: options).execute()
+  case "chain":
+    try BuildScope.leave()
+    let opts = try Options(args)
+    guard !opts.commands.isEmpty else { throw Problem(helpText) }
+    let steps = try opts.commands.map { command -> Options in
+      var step = opts
+      step.commands = [command]
+      try step.selectBuild()
+      return step
+    }
+    for step in steps {
+      let result = try Runner(broker: broker, kind: .job, options: step).execute()
+      if result != 0 { return result }
+    }
+    return 0
+  case "build":
+    try BuildScope.leave()
+    var options = try Options(args, split: false)
+    try options.selectBuild()
+    return try Runner(broker: broker, kind: .job, options: options).execute()
   case "plan":
+    let build = args.first == "build"
+    if build { args[0] = "job" }
     guard !args.isEmpty, let kind = Kind(rawValue: args.removeFirst()), kind != .manual else {
       throw Problem(helpText)
     }
-    let opts = try Options(args, split: kind == .batch)
+    var opts = try Options(args, split: kind == .batch)
+    if build { try opts.selectBuild() }
     guard opts.session == nil else { throw Problem("미리보기에는 세션을 지정할 수 없습니다.") }
     let count =
-      kind == .job || kind == .io
-      ? 1
-      : kind == .batch && !opts.commands.isEmpty ? opts.commands.count : cores
+      opts.build?.parallel == true
+      ? cores
+      : kind == .job || kind == .io
+        ? 1
+        : kind == .batch && !opts.commands.isEmpty ? opts.commands.count : cores
     let snapshot = try broker.turn(preview: true)
     let request = opts.lease(kind, count: count)
     try json(snapshot.forecast(request, now: request.queued))
@@ -128,6 +176,7 @@ func main() throws -> Int32 {
     )
   case "hook": try? hook(args.first ?? "", broker: broker)
   case "run", "batch":
+    try BuildScope.leave()
     if action == "run" && args.first == "light" && args.count > 2 && args[1] == "--" {
       var raw = args.dropFirst(2).map { strdup($0) } + [nil]
       let file = raw[0]!

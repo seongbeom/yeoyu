@@ -45,7 +45,7 @@ enum AgentInstructions {
     return """
       이 작업과 하위 작업에 YEOYU를 사용해 주세요.\(path == nil ? "" : "\n아래 yeoyu 대신 \(command) 을 실행하세요.")
       빌드와 테스트 전에 yeoyu check 로 상태를 확인하세요.
-      일반 빌드는 yeoyu run -- 뒤에 실행 파일과 인자를 나눠 붙이세요.
+      Swift와 Cargo는 yeoyu build -- 뒤에 빌드 명령을 붙이세요. 그 밖의 명령은 yeoyu run -- 뒤에 실행 파일과 인자를 나눠 붙이세요.
       독립 작업은 yeoyu batch -- 명령1 ::: 명령2 로 나눠 실행하세요.
       Jest와 Playwright는 각각 yeoyu run jest -- 와 yeoyu run playwright -- 뒤에 테스트 인자를 붙이세요.
       중첩 예약은 피하세요. 대기 중에는 같은 명령을 다시 시작하지 말고, 실행 파일이 없거나 대기 시간이 초과되면 이유를 알려 주세요.

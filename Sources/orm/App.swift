@@ -12,6 +12,7 @@ final class AppController: NSObject, NSApplicationDelegate {
   var capture: String?
   var captureTools = false
   var captureOrca = false
+  var captureDiagnostics = false
   init(_ b: Broker, capture: String?, useOrca: Bool) {
     monitor = Monitor(b, useOrca: useOrca)
     self.capture = capture
@@ -45,7 +46,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     let host = NSHostingView(
       rootView: captureTools
         ? AnyView(
-          Guide(m: monitor, page: captureOrca ? 3 : -1).background(
+          Guide(m: monitor, page: captureDiagnostics ? 4 : captureOrca ? 3 : -1).background(
             Color(nsColor: .windowBackgroundColor)))
         : AnyView(Dashboard(m: monitor)))
     window = NSWindow(
@@ -117,7 +118,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 }
 func launch(
   _ broker: Broker, capture: String?, useOrca: Bool, analysis: Bool = false, tools: Bool = false,
-  orcaPane: Bool = false
+  orcaPane: Bool = false, diagnostics: Bool = false
 ) throws {
   let app = NSApplication.shared
   var lock: Int32 = -1
@@ -145,7 +146,8 @@ func launch(
   }
   let controller = AppController(broker, capture: capture, useOrca: useOrca)
   controller.monitor.analysis = analysis
-  controller.captureTools = tools || orcaPane
+  controller.captureTools = tools || orcaPane || diagnostics
+  controller.captureDiagnostics = diagnostics
   controller.captureOrca = orcaPane
   app.setActivationPolicy(.accessory)
   app.delegate = controller
