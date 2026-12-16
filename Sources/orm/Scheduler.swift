@@ -76,17 +76,18 @@ struct Decision: Codable, Identifiable {
   let capacity: Int
   let reserved: Int
   let waiting: Int
+  var heldSeconds: Int?
 }
 struct Scheduler: Codable {
   // Optional to read the original v1 ledger without resetting live leases.
   var decisions: [Decision]?
   var transitions: [Transition]?
-  mutating func record(_ detail: String) {
+  mutating func record(_ detail: String, heldSeconds: Int? = nil) {
     var entries = decisions ?? []
     entries.append(
       Decision(
         timestamp: Date().timeIntervalSince1970, detail: detail, capacity: capacity,
-        reserved: reserved, waiting: waiting))
+        reserved: reserved, waiting: waiting, heldSeconds: heldSeconds))
     decisions = Array(entries.suffix(48))
   }
   var enabled = true
@@ -298,7 +299,9 @@ struct Scheduler: Codable {
       jobs[i].started = now
       jobs[i].reason = enabled ? "\(n)개 배정 · 예상 \(Int(ceil(cost))) MiB/개" : "조절 끔 · 1개로 통과"
       if limitBuild { jobs[i].reason = "디스크 여유 5 GiB 미만 · 빌드 1개 배정" }
-      record("\(j.label) \(n)개 시작 · " + (enabled ? reason : "자동 조절 꺼짐"))
+      let held = enabled && age >= 1 ? Int(age) : nil
+      let delay = held.map { "\($0)초 대기 후 " } ?? ""
+      record("\(j.label) \(delay)\(n)개 시작 · " + (enabled ? reason : "자동 조절 꺼짐"), heldSeconds: held)
       available -= n
       memory -= jobs[i].charge
       contenders -= 1

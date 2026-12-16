@@ -157,7 +157,7 @@ final class InsightsTests: XCTestCase {
     menu.addItem(summary)
     XCTAssertEqual(menu.items.count, 1)
     XCTAssertEqual(view.frame.size.width, 360)
-    XCTAssertEqual(view.frame.size.height, 180)
+    XCTAssertEqual(view.frame.size.height, 232)
     let icon = try XCTUnwrap(AppController.menuIcon)
     XCTAssertTrue(icon.isTemplate)
     XCTAssertLessThanOrEqual(icon.size.height, 22)

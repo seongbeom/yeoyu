@@ -45,9 +45,12 @@ struct ChatTarget: Identifiable, Equatable {
   }
   var label: String { provider + " · " + String(id.uuidString.suffix(8)) }
 
-  func arguments(_ advice: AgentAdvice, after refresh: [AgentPlace]) throws -> [String] {
+  func arguments(_ advice: AgentAdvice, after refresh: [AgentPlace], workingOnly: Bool = false)
+    throws -> [String]
+  {
     let matches = refresh.filter { $0.uuid == id }
-    guard matches.count == 1, let current = matches.first, ChatTarget(current) == self
+    guard matches.count == 1, let current = matches.first, ChatTarget(current) == self,
+      !workingOnly || current.state == "working"
     else { throw Problem("대상이 변경됐습니다. 다시 조회하고 선택하세요.") }
     return [
       "agent", "send", "orca_session_id:" + id.uuidString.lowercased(), advice.message, "--now",
@@ -79,6 +82,16 @@ struct GuidanceCycle {
 
 struct Guidance {
   var cycles = [UUID: GuidanceCycle]()
+  var automatic = AutomaticAdvice()
+  var pauses = 0
+  var resumes = 0
+  var overview: String {
+    if busy != nil || automatic.checking { return "Orca · 대상 확인 중" }
+    let pending = cycles.values.filter { $0.pausedAt != nil }.count
+    if pending > 0 { return "Orca · 보류 요청 후 회복 확인 중 \(pending)곳" }
+    if automatic.enabled { return "Orca 자동 안내 켜짐" }
+    return cycles.isEmpty ? "Orca 자동 안내 꺼짐" : "Orca · 선택한 채팅 \(cycles.count)곳 대기"
+  }
   var busy: UUID?
   var status = ""
   var accepted = 0
@@ -86,6 +99,7 @@ struct Guidance {
 
   mutating func stop() {
     cycles.removeAll()
+    automatic.checking = false
     revision = UUID()
   }
 }
@@ -93,13 +107,23 @@ struct Guidance {
 extension Monitor {
   // Called on the main queue, even when the window is hidden.
   func assess(_ state: Scheduler, now: Double) {
-    guard !capture, orca.enabled, state.enabled else {
+    guard !capture else { return }
+    if guidance.automatic.enabled && !state.enabled { setAutomatic(false) }
+    guard orca.enabled || guidance.automatic.enabled, state.enabled else {
       if !guidance.cycles.isEmpty { guidance.stop() }
       return
     }
-    guard guidance.busy == nil, !guidance.cycles.isEmpty else { return }
+    guard guidance.busy == nil else { return }
+    if guidance.automatic.enabled && guidance.cycles.isEmpty {
+      findWorkingChats(state, now: now)
+      return
+    }
+    guard !guidance.cycles.isEmpty else { return }
     for cycle in guidance.cycles.values.sorted(by: { $0.armed < $1.armed }) {
-      if cycle.expired(now) {
+      if cycle.expired(now)
+        || (guidance.automatic.enabled && cycle.pausedAt == nil
+          && (state.streak < 2 || now - cycle.armed > 45))
+      {
         guidance.cycles.removeValue(forKey: cycle.target.id)
         guidance.status = cycle.target.label + " · 자동 안내 만료"
       } else if let advice = cycle.next(state, now: now) {
@@ -110,15 +134,20 @@ extension Monitor {
   }
 
   func send(_ target: ChatTarget, advice: AgentAdvice, automatic: Bool) {
-    guard !capture, orca.enabled, guidance.busy == nil else { return }
+    let allWorking = guidance.automatic.enabled
+    guard !capture, allWorking ? automatic : orca.enabled, guidance.busy == nil else { return }
     let revision = guidance.revision
+    let service = adviceService
     guidance.busy = target.id
     guidance.status = "전송 전 대상 확인 중…"
     DispatchQueue.global(qos: .utility).async {
-      let result = Result { try target.arguments(advice, after: OrcaAdapter.readAgents()) }
+      let result = Result {
+        try target.arguments(advice, after: service.read(), workingOnly: allWorking)
+      }
       DispatchQueue.main.async { [weak self] in
         guard let self else { return }
-        guard self.orca.enabled, self.guidance.revision == revision,
+        guard self.orca.enabled || self.guidance.automatic.enabled,
+          self.guidance.revision == revision,
           !automatic || self.guidance.cycles[target.id]?.next(self.scheduler, now: clock) == advice
         else {
           self.guidance.busy = nil
@@ -132,12 +161,16 @@ extension Monitor {
           return
         }
         DispatchQueue.global(qos: .utility).async {
-          let ok = OrcaAdapter.deliver(args)
+          let ok = service.deliver(args)
           DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.guidance.busy = nil
             guard self.guidance.revision == revision else { return }
-            if ok { self.guidance.accepted += 1 }
+            if ok {
+              self.guidance.accepted += 1
+              if advice == .pause { self.guidance.pauses += 1 }
+              if advice == .recover { self.guidance.resumes += 1 }
+            }
             if ok && automatic && advice == .pause {
               self.guidance.cycles[target.id]?.pausedAt = clock
             } else {

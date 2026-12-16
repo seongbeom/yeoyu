@@ -21,6 +21,23 @@ struct ControlStatus {
   var active: Int {
     state.jobs.filter { $0.started != nil && $0.granted > 0 && !$0.detached }.count
   }
+  func menuTitle(_ g: Guidance) -> String {
+    if !state.enabled { return "꺼짐" }
+    if state.waiting > 0 { return "대기 \(state.waiting)" }
+    if g.busy != nil { return "전송" }
+    if g.cycles.values.contains(where: { $0.pausedAt != nil }) { return "보류 요청" }
+    if active > 0 { return "실행 \(active)" }
+    if g.automatic.enabled || !g.cycles.isEmpty { return "안내 켬" }
+    return "관찰"
+  }
+  var effect: String {
+    if let job = state.jobs.filter({ $0.started == nil }).min(by: { $0.queued < $1.queued }) {
+      return "가장 긴 대기 \(Int(max(0, clock-job.queued)))초 · \(job.displayName)"
+    }
+    let held = (state.decisions ?? []).compactMap(\.heldSeconds)
+    guard !held.isEmpty else { return "최근 기록에 1초 이상 기다린 뒤 시작한 작업 없음" }
+    return "대기 후 시작 \(held.count)건 · 누적 \(held.reduce(0,+))초"
+  }
   var constrained: Bool {
     state.enabled
       && (state.capacity == 0 || state.streak >= 2 || state.diskLow || state.waiting > 0)
@@ -52,7 +69,7 @@ struct ControlStatus {
   var detail: String {
     if !state.enabled { return "새 요청을 기다리지 않고 한 개씩 시작합니다." }
     if state.samples.isEmpty { return "CPU와 메모리 상태를 확인하고 있습니다." }
-    if state.jobs.isEmpty { return "현재 조절 중인 작업이 없습니다. 동시 실행 목표는 예상치입니다." }
+    if state.jobs.isEmpty { return "현재 시작을 늦춘 작업이 없습니다. 새 요청이 오면 Mac의 여유에 맞춰 배정합니다." }
     if state.capacity == 0 {
       return state.calm > 0
         ? "안정 상태 \(min(3, state.calm))/3회 확인 · 3회 연속 안정되면 하나씩 늘립니다."
@@ -95,6 +112,7 @@ struct ActivityMeter: View {
 
 struct ControlStrip: View {
   let state: Scheduler
+  var guidance: Guidance
   var body: some View {
     let current = ControlStatus(state: state)
     HStack(spacing: 16) {
@@ -112,7 +130,7 @@ struct ControlStrip: View {
           Circle().fill(Color.orange).frame(width: 8, height: 8)
           Text("대기 \(state.waiting)건")
           Spacer()
-          Text(state.enabled ? "자동 조절 켜짐" : "관찰만")
+          Text(guidance.overview).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
         }
         ActivityMeter(state: state)
       }.frame(width: 315)

@@ -11,6 +11,7 @@ final class AppController: NSObject, NSApplicationDelegate {
   #endif
   var monitor: Monitor
   var item: NSStatusItem?
+  var automation: NSMenuItem?
   var window: NSWindow!
   var timer: Timer?
   var capture: String?
@@ -28,6 +29,7 @@ final class AppController: NSObject, NSApplicationDelegate {
       item?.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
       item?.button?.imagePosition = .imageLeading
       let menu = NSMenu()
+      monitor.restoreAutomatic()
       let summary = NSMenuItem()
       let view = NSHostingView(rootView: MenuSummary(m: monitor))
       view.frame.size = view.fittingSize
@@ -35,6 +37,7 @@ final class AppController: NSObject, NSApplicationDelegate {
       menu.addItem(summary)
       menu.addItem(.separator())
       for (title, action, key) in [
+        ("Orca 자동 안내 켜기…", #selector(automaticAdvice), ""),
         ("도구 실행…", #selector(tools), "n"),
         ("실시간 작업 열기", #selector(show), ""), ("배정 분석 열기", #selector(analyze), ""),
         ("디스크 사용량 열기", #selector(storage), ""),
@@ -46,6 +49,7 @@ final class AppController: NSObject, NSApplicationDelegate {
       ] {
         let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         entry.target = self
+        if action == #selector(automaticAdvice) { automation = entry }
 
         if action == #selector(toggleUpdates(_:)) { entry.state = updates.enabled ? .on : .off }
       }
@@ -93,13 +97,16 @@ final class AppController: NSObject, NSApplicationDelegate {
               || self.monitor.storage.progress != nil || NSApp.modalWindow != nil)
         }
       #endif
+      guard let self else { return }
       let current = ControlStatus(state: state)
-      self?.item?.button?.title =
-        !state.enabled
-        ? " 끔"
-        : state.waiting > 0
-          ? " 대기 \(state.waiting)" : current.active > 0 ? " 실행 \(current.active)" : " 자동"
-      self?.item?.button?.toolTip = "YEOYU · " + current.phase + " · " + current.detail
+      let auto = self.monitor.guidance.automatic.enabled
+      self.automation?.title =
+        auto ? "Orca 자동 안내 끄기" : state.enabled ? "Orca 자동 안내 켜기…" : "자동 조절을 먼저 켜세요"
+      self.item?.button?.title = " " + current.menuTitle(self.monitor.guidance)
+      self.item?.button?.toolTip =
+        "YEOYU · " + current.phase + " · " + self.monitor.guidance.overview
+      self.item?.button?.setAccessibilityLabel(
+        "YEOYU · " + current.menuTitle(self.monitor.guidance))
     }
     if capture == nil { show() } else { monitor.refresh() }
     timer = Timer.scheduledTimer(withTimeInterval: 3.1, repeats: true) { [weak self] _ in
@@ -123,6 +130,19 @@ final class AppController: NSObject, NSApplicationDelegate {
         } catch { exit(75) }
       }
     }
+  }
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
+  {
+    if capture == nil { present() }
+    return true
+  }
+  @objc func automaticAdvice() {
+    if !monitor.scheduler.enabled {
+      present()
+      return
+    }
+    monitor.toggleAutomatic()
+    monitor.refresh(visible: window.isVisible)
   }
   @objc func tools() {
     present()

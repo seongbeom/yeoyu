@@ -37,7 +37,7 @@ Get the standard ZIP and checksum from [Releases](https://github.com/seongbeom/y
 
 ## Ask agents to reduce parallel work
 
-Choose **Orca 채팅에 작업량 조절 요청** in the dashboard and select a local chat. Ask it to run tests one at a time, hold new tests or resume gradually. Agents run their own commands. YEOYU receives neither their commands nor their replies.
+Turn on **Orca 자동 안내** once in the menu bar. On sustained high load, YEOYU asks up to three currently working local chats across all projects to pause new builds and tests. If load clears within five minutes, it asks those still working to resume. This opt-in persists across launches, covers future chats and may incur model costs. Turn it off in the same menu. Use **개별 선택** instead for a single chat. Agents execute their own commands. YEOYU receives neither commands nor replies.
 
 For a selected chat, opt in for one hour. After two high-load samples YEOYU requests a pause once. If pressure clears within five minutes it requests a gradual restart once. Sending may trigger a model call. Acceptance does not confirm compliance. Turn off the chat switch to disconnect.
 
@@ -97,7 +97,7 @@ Pass the executable and its arguments separately. Use `:::` to separate independ
 <details>
 <summary>Install a local ZIP, update or uninstall</summary>
 
-If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.7.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
+If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.8.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
 
 Local builds are ad hoc signed. They have no Developer ID signature or Apple notarization. Another Mac may block execution. Keep security settings intact and request an approved build if blocked.
 

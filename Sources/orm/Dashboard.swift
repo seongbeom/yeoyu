@@ -17,6 +17,7 @@ final class Monitor: ObservableObject {
   @MainActor let storage = DiskModel()
   @Published var guide = false
   @Published var guidance = Guidance()
+  var adviceService = AdviceService()
   var openAdvice = false
   let selection = LaunchSelection()
   var cpuByProcess = [Identity: Double]()
@@ -35,7 +36,7 @@ final class Monitor: ObservableObject {
     self.orca = OrcaLink(enabled: useOrca)
   }
   func setOrca(_ enabled: Bool) {
-    if !enabled {
+    if !enabled && !guidance.automatic.enabled {
       guidance.stop()
       guidance.status = ""
     }
@@ -311,7 +312,7 @@ struct Dashboard: View {
         }.labelsHidden().pickerStyle(.segmented).frame(width: m.page == .disk ? 254 : 196)
         Button("도구 실행") { m.guide = true }
         Toggle(
-          "연결 작업 자동 조절", isOn: Binding(get: { state.enabled }, set: { m.refresh(enabled: $0) })
+          "자동 조절", isOn: Binding(get: { state.enabled }, set: { m.refresh(enabled: $0) })
         )
         .toggleStyle(.switch).controlSize(.small)
         .help("연결한 작업의 시작과 다음 묶음을 조절합니다. 다른 작업은 관찰만 합니다.")
@@ -337,7 +338,7 @@ struct Dashboard: View {
   }
 
   @ViewBuilder var resources: some View {
-    ControlStrip(state: state)
+    ControlStrip(state: state, guidance: m.guidance)
     Divider()
     HStack(spacing: 22) {
       Metric(
@@ -354,7 +355,7 @@ struct Dashboard: View {
         data: m.trend.compactMap(\.delta))
       Divider()
       Metric(
-        name: "동시 실행 조절", value: ControlStatus(state: state).direction,
+        name: "동시 실행 목표", value: ControlStatus(state: state).direction,
         unit: "",
         detail: "배정 가능 메모리 \(decimal(state.remainingMiB / 1024)) GiB",
         tint: .indigo, data: m.trend.compactMap { $0.targetSlots.map(Double.init) }, base: 1
@@ -478,24 +479,16 @@ struct Dashboard: View {
   }
   var requests: some View {
     VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Text("YEOYU로 실행한 작업").font(.headline)
-        Spacer()
-        Text(
-          "\(state.jobs.filter{!$0.detached && $0.started != nil && state.enabled}.count)건 · 대기 \(state.waiting)건"
-        ).foregroundStyle(muted)
-      }
+      AutoAdvicePanel(m: m)
       Divider()
-      Button("Orca 채팅에 작업량 조절 요청…") {
-        m.openAdvice = true
-        m.guide = true
-      }.buttonStyle(.borderedProminent)
-      Text("자동 안내 \(m.guidance.cycles.count)곳 · Orca 접수 \(m.guidance.accepted)건")
-        .font(.caption).foregroundStyle(muted)
-      if state.jobs.isEmpty {
-        Text("에이전트가 직접 실행합니다. 아래 그래프와 기록은 Mac의 부하와 예상 배정 변화를 보여 줍니다.")
-          .font(.callout).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
-      } else {
+      HStack {
+        Text("연결 작업").font(.headline)
+        Spacer()
+        Text("실행 \(ControlStatus(state:state).active)건 · 대기 \(state.waiting)건")
+      }
+      Text(ControlStatus(state: state).effect).font(.callout).foregroundStyle(muted)
+        .help("현재 대기 중인 요청이 없으면 최근 기록 48개 중 1초 이상 기다린 뒤 시작한 요청을 합산합니다. 절약한 시간이 아닙니다.")
+      if !state.jobs.isEmpty {
         ScrollView {
           let order = state.queue(now: clock).map { state.jobs[$0].id }
           ForEach(state.jobs) { job in
@@ -523,10 +516,10 @@ struct Dashboard: View {
               Divider()
             }
           }
-        }.frame(maxHeight: 205)
+        }.frame(maxHeight: 130)
       }
       HStack {
-        Text("목표 변화와 작업 기록").font(.headline)
+        Text("최근 기록").font(.headline)
         Spacer()
         Button(newest ? "최신순 ↓" : "오래된순 ↑") { newest.toggle() }.buttonStyle(.link)
       }.padding(.top, 5)
@@ -577,12 +570,18 @@ struct MenuSummary: View {
         )
         .font(.system(size: 14, weight: .semibold))
         Spacer()
-        Text(state.enabled ? "자동 조절 켜짐" : "관찰만")
+        Text(state.enabled ? "연결 작업 자동" : "관찰만")
       }
       ActivityMeter(state: state)
       Text(m.failure ?? current.detail).lineLimit(3)
         .fixedSize(horizontal: false, vertical: true)
+      Text(current.effect).font(.callout).lineLimit(1).minimumScaleFactor(0.85)
       Divider()
+      HStack {
+        Text(m.guidance.overview).fontWeight(.semibold)
+        Spacer()
+        Text("접수 \(m.guidance.accepted)건").foregroundStyle(muted)
+      }
       HStack {
         Text(sample.cpu < 0 ? "CPU 측정 중" : "CPU \(Int(sample.cpu))%")
         Spacer()
@@ -591,7 +590,7 @@ struct MenuSummary: View {
         Text("여유 \(decimal(sample.spare)) GiB")
       }.font(.system(size: 13, weight: .medium))
     }.foregroundStyle(Color(nsColor: .labelColor)).font(.system(size: 13))
-      .monospacedDigit().padding(16).frame(width: 360, height: 180, alignment: .leading)
+      .monospacedDigit().padding(16).frame(width: 360, height: 232, alignment: .leading)
       .background(Color(nsColor: .windowBackgroundColor))
   }
 }
@@ -717,5 +716,44 @@ struct AnalysisPanel: View {
         Text(String(format: "스왑 %+.0f MiB/s", swap)).foregroundStyle(muted)
       }
     }.font(.callout).padding(.vertical, 4)
+  }
+}
+
+struct AutoAdvicePanel: View {
+  @ObservedObject var m: Monitor
+  var body: some View {
+    let g = m.guidance
+    let enabled = g.automatic.enabled
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Text("Orca 자동 안내").font(.headline)
+        Spacer()
+        if !enabled && !m.guide {
+          Button("개별 선택…") {
+            m.openAdvice = true
+            m.guide = true
+          }.buttonStyle(.link)
+        }
+        Toggle("Orca 자동 안내", isOn: Binding(get: { enabled }, set: { _ in m.toggleAutomatic() }))
+          .labelsHidden().toggleStyle(.switch).controlSize(.small)
+          .disabled(!m.scheduler.enabled || m.capture)
+      }
+      Text(
+        !m.scheduler.enabled
+          ? "상단의 자동 조절을 먼저 켜세요."
+          : enabled
+            ? "부하가 높아지면 작업 중인 채팅에 보류를, 안정되면 재개를 요청합니다."
+            : "한 번 켜면 작업 중인 채팅을 찾아 새 빌드와 테스트를 잠시 미뤄 달라고 요청합니다."
+      )
+      .font(.callout).fixedSize(horizontal: false, vertical: true)
+      if enabled || !g.cycles.isEmpty || g.accepted > 0 || !g.status.isEmpty {
+        HStack {
+          Text("접수 \(g.accepted)건").fontWeight(.medium)
+          Spacer()
+          Text("보류 \(g.pauses)건 · 재개 \(g.resumes)건").monospacedDigit()
+        }.help("이번 실행 중 Orca가 접수한 요청입니다. 실제 이행은 에이전트가 결정합니다.")
+        if !g.status.isEmpty { Text(g.status).font(.caption).foregroundStyle(muted).lineLimit(2) }
+      }
+    }
   }
 }

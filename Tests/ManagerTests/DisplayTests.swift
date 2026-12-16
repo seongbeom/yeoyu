@@ -132,7 +132,7 @@ final class DisplayTests: XCTestCase {
     for dark in [false, true] {
       let suffix = dark ? "-dark" : ""
       try render(
-        MenuSummary(m: m), size: NSSize(width: 360, height: 180), name: "menu" + suffix, dark: dark)
+        MenuSummary(m: m), size: NSSize(width: 360, height: 232), name: "menu" + suffix, dark: dark)
       try render(
         Dashboard(m: m), size: NSSize(width: dark ? 980 : 1120, height: dark ? 690 : 812),
         name: "overview" + suffix, dark: dark)

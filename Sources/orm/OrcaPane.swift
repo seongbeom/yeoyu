@@ -63,7 +63,9 @@ struct OrcaPane: View {
       title: Text(recipient.provider + " · " + recipient.id.uuidString),
       message: Text(text + "\n\n현재 작업에 전달되며 모델 호출이 발생할 수 있습니다. 실행 여부는 에이전트가 결정합니다."),
       primaryButton: .default(Text(request.advice == nil ? "이 채팅만 자동 안내" : "이 채팅에 한 번 보내기")) {
-        guard monitor.orca.enabled, !monitor.capture, !busy, target == recipient else { return }
+        guard !monitor.guidance.automatic.enabled, monitor.orca.enabled, !monitor.capture, !busy,
+          target == recipient
+        else { return }
         if let advice = request.advice {
           monitor.send(recipient, advice: advice, automatic: false)
         } else if monitor.scheduler.enabled {
@@ -79,61 +81,66 @@ struct OrcaPane: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 11) {
-      HStack {
-        Text("Orca 채팅에 작업량 조절 요청").font(.headline)
-        Spacer()
-        Text(monitor.orca.status).foregroundStyle(.secondary)
-        Toggle("세션 대조", isOn: Binding(get: { monitor.orca.enabled }, set: { monitor.setOrca($0) }))
-          .labelsHidden().toggleStyle(.switch).disabled(monitor.capture)
-      }
-      Text("에이전트가 원래 도구에서 직접 실행합니다. YEOYU는 명령이나 답변을 받지 않습니다.")
-        .fixedSize(horizontal: false, vertical: true)
-      if monitor.orca.enabled {
-        HStack {
-          Picker("로컬 채팅", selection: $selected) {
-            Text("대상 선택").tag(nil as UUID?)
-            ForEach(chats, id: \.paneKey) { place in Text(label(place)).tag(place.uuid) }
-          }
-          Button("다시 조회") { monitor.lookupOrca() }.disabled(monitor.orca.pending != nil)
-        }
-      } else {
-        Text("위 스위치를 켜고 받을 채팅을 선택하세요. 조회만으로는 보내지 않습니다.").foregroundStyle(.secondary)
-      }
+      AutoAdvicePanel(m: monitor)
       Divider()
-      HStack {
-        Text("현재 권장 · " + AgentAdvice.recommended(monitor.scheduler).rawValue).fontWeight(.medium)
-        Spacer()
-        Button(copied ? "복사됨" : "문구 복사") {
-          NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
-          copied = NSPasteboard.general.setString(choice.message, forType: .string)
+      if !monitor.guidance.automatic.enabled {
+        HStack {
+          Text("개별 채팅 선택").font(.headline)
+          Spacer()
+          Text(monitor.orca.status).foregroundStyle(.secondary)
+          Toggle(
+            "세션 대조", isOn: Binding(get: { monitor.orca.enabled }, set: { monitor.setOrca($0) })
+          )
+          .labelsHidden().toggleStyle(.switch).disabled(monitor.capture)
         }
-      }
-      Picker("안내", selection: $choice) {
-        ForEach(AgentAdvice.allCases, id: \.self) { option in Text(option.rawValue).tag(option) }
-      }.pickerStyle(.segmented).labelsHidden().onChange(of: choice) { _ in copied = false }
-      Text(choice.message).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-      HStack {
-        Button("한 번 보내기…") {
-          if let target { draft = Proposal(target: target, advice: choice) }
-        }.disabled(busy || target == nil || armed)
-        if armed {
-          Button("이 채팅 안내 해제") {
-            if let selected { monitor.guidance.cycles.removeValue(forKey: selected) }
+        Text("에이전트가 원래 도구에서 직접 실행합니다. YEOYU는 명령이나 답변을 받지 않습니다.")
+          .fixedSize(horizontal: false, vertical: true)
+        if monitor.orca.enabled {
+          HStack {
+            Picker("로컬 채팅", selection: $selected) {
+              Text("대상 선택").tag(nil as UUID?)
+              ForEach(chats, id: \.paneKey) { place in Text(label(place)).tag(place.uuid) }
+            }
+            Button("다시 조회") { monitor.lookupOrca() }.disabled(monitor.orca.pending != nil)
           }
         } else {
-          Button("부하에 따라 자동 안내…") {
-            if let target { draft = Proposal(target: target, advice: nil) }
-          }.disabled(busy || target == nil || !monitor.scheduler.enabled)
+          Text("위 스위치를 켜고 받을 채팅을 선택하세요. 조회만으로는 보내지 않습니다.").foregroundStyle(.secondary)
         }
-        Spacer()
-        Text("자동 안내 \(monitor.guidance.cycles.count)곳 · 접수 \(monitor.guidance.accepted)건")
-        if !monitor.guidance.cycles.isEmpty { Button("모두 해제") { monitor.guidance.stop() } }
-      }.alert(item: $draft) { confirmation($0) }
-      Text("자동 안내는 선택한 채팅에만 보류와 재개를 각 한 번까지 보냅니다. 앱을 끄면 해제됩니다.")
-        .font(.callout).foregroundStyle(.secondary)
-      if !monitor.guidance.status.isEmpty { Text(monitor.guidance.status).font(.callout) }
+        Divider()
+        HStack {
+          Text("현재 권장 · " + AgentAdvice.recommended(monitor.scheduler).rawValue).fontWeight(.medium)
+          Spacer()
+          Button(copied ? "복사됨" : "문구 복사") {
+            NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+            copied = NSPasteboard.general.setString(choice.message, forType: .string)
+          }
+        }
+        Picker("안내", selection: $choice) {
+          ForEach(AgentAdvice.allCases, id: \.self) { option in Text(option.rawValue).tag(option) }
+        }.pickerStyle(.segmented).labelsHidden().onChange(of: choice) { _ in copied = false }
+        Text(choice.message).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+          .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+          .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+        HStack {
+          Button("한 번 보내기…") {
+            if let target { draft = Proposal(target: target, advice: choice) }
+          }.disabled(busy || target == nil || armed)
+          if armed {
+            Button("이 채팅 안내 해제") {
+              if let selected { monitor.guidance.cycles.removeValue(forKey: selected) }
+            }
+          } else {
+            Button("부하에 따라 자동 안내…") {
+              if let target { draft = Proposal(target: target, advice: nil) }
+            }.disabled(busy || target == nil || !monitor.scheduler.enabled)
+          }
+          Spacer()
+          Text("자동 안내 \(monitor.guidance.cycles.count)곳 · 접수 \(monitor.guidance.accepted)건")
+          if !monitor.guidance.cycles.isEmpty { Button("모두 해제") { monitor.guidance.stop() } }
+        }.alert(item: $draft) { confirmation($0) }
+        Text("개별 예약은 1시간 동안 보류와 재개를 각 한 번까지 보냅니다. 앱을 끄면 해제됩니다.")
+          .font(.callout).foregroundStyle(.secondary)
+      }
     }.onAppear { if monitor.scheduler.streak >= 2 { choice = .pause } }
   }
 }

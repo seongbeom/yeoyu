@@ -7,6 +7,7 @@ struct AgentPlace: Decodable {
   let paneKey: String
   let worktreeId: String
   let orcaSessionId: String?
+  var state: String? = nil
   var path: String? {
     guard let split = worktreeId.range(of: "::/") else { return nil }
     return String(worktreeId[worktreeId.index(before: split.upperBound)...])
@@ -71,7 +72,7 @@ struct OrcaAdapter {
       reduce inputs as $e ({}; ($e[0]) as $k |
       if ($e|length)==2 and $k==["result","truncated"] then .cut=$e[1]
       elif ($e|length)==2 and ($k|length)==4 and $k[:2]==["result","agents"]
-      and (["hostId","kind","agent","worktreeId","paneKey","orcaSessionId"]|index($k[3]))!=null
+      and (["hostId","kind","state","agent","worktreeId","paneKey","orcaSessionId"]|index($k[3]))!=null
       then .rows[$k[2]|tostring][$k[3]]=$e[1] else . end)
       | if .cut==false then [.rows[]? | select(.hostId=="local" and .worktreeId and .paneKey and .agent and .kind)] else [] end
       """#)

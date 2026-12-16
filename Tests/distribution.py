@@ -189,7 +189,7 @@ results = [p.wait(timeout=160) for p in jobs]
 assert results == [0, 0], results
 end = report("status")
 assert not end["jobs"]
-assert sum("batch 1개 시작" in d["detail"] for d in report("history")) == 2
+assert sum(d["detail"].startswith("batch ") and "1개 시작" in d["detail"] for d in report("history")) == 2
 assert len(end["samples"]) >= 3 and end["samples"][-1]["cpu"] >= 0
 assert all(word not in ledger.read_text() for word in [
     project.name, str(home), "literal-marker", "TEST_TOKEN", "environment-marker", "/bin/sleep"])
