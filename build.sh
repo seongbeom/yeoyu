@@ -31,7 +31,7 @@ xcrun swiftc -parse-as-library Packaging/Icon.swift -o "$stage/draw-icon"
 "$stage/draw-icon" "$stage/AppIcon.iconset"
 iconutil -c icns "$stage/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 for cpu in arm64 x86_64; do
-  flags=(-c release -j 2 --triple "${cpu}-apple-macosx13.0" -debug-info-format none
+  flags=(-c release -j "${YEOYU_BUILD_JOBS:-2}" --triple "${cpu}-apple-macosx13.0" -debug-info-format none
     -Xswiftc "-F$stage/deps" -Xlinker "-F$stage/deps"
     -Xlinker -rpath -Xlinker '@executable_path/../Frameworks'
     -Xswiftc -warnings-as-errors -Xswiftc -file-prefix-map -Xswiftc "$PWD=." -Xcc "-ffile-prefix-map=$PWD=.")

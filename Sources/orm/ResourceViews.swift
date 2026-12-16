@@ -27,7 +27,7 @@ struct ControlStatus {
     if g.busy != nil { return "전송" }
     if g.cycles.values.contains(where: { $0.pausedAt != nil }) { return "보류 요청" }
     if active > 0 { return "실행 \(active)" }
-    if g.automatic.enabled || !g.cycles.isEmpty { return "안내 켬" }
+    if state.latest.cpu >= 0 { return "CPU \(Int(state.latest.cpu))%" }
     return "관찰"
   }
   var effect: String {
@@ -112,7 +112,6 @@ struct ActivityMeter: View {
 
 struct ControlStrip: View {
   let state: Scheduler
-  var guidance: Guidance
   var body: some View {
     let current = ControlStatus(state: state)
     HStack(spacing: 16) {
@@ -130,7 +129,7 @@ struct ControlStrip: View {
           Circle().fill(Color.orange).frame(width: 8, height: 8)
           Text("대기 \(state.waiting)건")
           Spacer()
-          Text(guidance.overview).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+          Text("연결 작업").font(.callout).lineLimit(1).minimumScaleFactor(0.8)
         }
         ActivityMeter(state: state)
       }.frame(width: 315)

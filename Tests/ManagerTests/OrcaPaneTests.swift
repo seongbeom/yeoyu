@@ -80,25 +80,30 @@ final class OrcaPaneTests: XCTestCase {
   }
 
   func testOnlyUniqueWorkingChatsAndLimit() throws {
+    let work = [BusyTool(directory: "/fixture", cpu: 110)]
     var place = place()
     place.state = "working"
     let target = try XCTUnwrap(ChatTarget(place))
-    XCTAssertEqual(AutomaticAdvice.candidates([place]), [target])
-    XCTAssertTrue(AutomaticAdvice.candidates([place, place]).isEmpty)
+    XCTAssertEqual(AutomaticAdvice.candidates([place], work: work), [target])
+    XCTAssertTrue(AutomaticAdvice.candidates([place, place], work: work).isEmpty)
     var terminal = self.place("terminal")
     terminal.state = "working"
-    XCTAssertTrue(AutomaticAdvice.candidates([terminal]).isEmpty)
+    XCTAssertTrue(AutomaticAdvice.candidates([terminal], work: work).isEmpty)
     for status in [nil, "waiting", "blocked", "done", "unknown"] {
       place.state = status
-      XCTAssertTrue(AutomaticAdvice.candidates([place]).isEmpty)
+      XCTAssertTrue(AutomaticAdvice.candidates([place], work: work).isEmpty)
       XCTAssertThrowsError(try target.arguments(.recover, after: [place], workingOnly: true))
     }
     let many = (0..<9).map { index in
       AgentPlace(
-        kind: "chat", agent: "test", paneKey: "p\(index)", worktreeId: "local::/fixture",
+        kind: "chat", agent: "test", paneKey: "p\(index)", worktreeId: "local::/fixture\(index)",
         orcaSessionId: UUID().uuidString, state: "working")
     }
-    XCTAssertEqual(AutomaticAdvice.candidates(many).count, 3)
+    let loads = (0..<9).map { BusyTool(directory: "/fixture\($0)/src", cpu: Double($0 + 100)) }
+    let targets = AutomaticAdvice.candidates(many, work: loads)
+    XCTAssertEqual(targets.count, 3)
+    XCTAssertEqual(targets.first?.id, many.last?.uuid)
+    XCTAssertTrue(AutomaticAdvice.candidates(many, work: work).isEmpty)
   }
 
   func testBackoffAndStaleLoad() {
@@ -125,6 +130,7 @@ final class OrcaPaneTests: XCTestCase {
     agent.state = "working"
     let monitor = Monitor(Broker(directory: FileManager.default.temporaryDirectory), useOrca: false)
     monitor.guidance.automatic.enabled = true
+    monitor.busyTools = [BusyTool(directory: "/fixture/src", cpu: 100)]
     let pause = expectation(description: "pause")
     let recover = expectation(description: "resume")
     monitor.adviceService = AdviceService(

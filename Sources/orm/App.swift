@@ -37,11 +37,12 @@ final class AppController: NSObject, NSApplicationDelegate {
       menu.addItem(summary)
       menu.addItem(.separator())
       for (title, action, key) in [
-        ("Orca 자동 안내 켜기…", #selector(automaticAdvice), ""),
+        ("빌드 · 테스트…", #selector(buildProject), "b"),
         ("도구 실행…", #selector(tools), "n"),
         ("실시간 작업 열기", #selector(show), ""), ("배정 분석 열기", #selector(analyze), ""),
         ("디스크 사용량 열기", #selector(storage), ""),
         ("자동 조절 전환", #selector(toggle), ""),
+        ("Orca 자동 안내 켜기…", #selector(automaticAdvice), ""),
         ("사용 설명서", #selector(openManual), "?"),
         ("업데이트 확인…", #selector(checkUpdates), ""),
         ("새 버전 알림만 받기", #selector(toggleUpdates(_:)), ""),
@@ -136,6 +137,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     if capture == nil { present() }
     return true
   }
+  @objc @MainActor func buildProject() { ProjectBuild.choose(selection: monitor.selection) }
   @objc func automaticAdvice() {
     if !monitor.scheduler.enabled {
       present()

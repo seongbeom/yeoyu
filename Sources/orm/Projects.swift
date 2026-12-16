@@ -15,7 +15,7 @@ struct ProjectMap {
   func path(for key: Identity) -> String? {
     workingDirectory(for: key).flatMap(project(at:))
   }
-  private func workingDirectory(for key: Identity) -> String? {
+  func workingDirectory(for key: Identity) -> String? {
     var buffer = [CChar](repeating: 0, count: 4096)
     guard directory_for(key.pid, key.stamp, &buffer, buffer.count) != 0 else { return nil }
     return String(cString: buffer)

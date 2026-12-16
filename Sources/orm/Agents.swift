@@ -90,11 +90,20 @@ struct TerminalLaunch {
     guard tool.accepts(executable), !claudeHooks || tool == .claude,
       (try? project.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
     else { throw Problem("프로젝트 폴더와 CLI를 다시 선택하세요.") }
-    let url = temporary.appendingPathComponent("YEOYU-" + UUID().uuidString + ".command")
     let arguments =
       [binary, "agent", tool.rawValue]
       + (claudeHooks ? ["--claude-hooks"] : [])
       + ["--executable", executable.path]
+    return try TerminalScript.prepare(project: project, arguments: arguments, temporary: temporary)
+  }
+  @MainActor func openTerminal(completion: @escaping (String?) -> Void) throws {
+    TerminalScript.open(try prepare(), completion: completion)
+  }
+}
+
+enum TerminalScript {
+  static func prepare(project: URL, arguments: [String], temporary: URL) throws -> URL {
+    let url = temporary.appendingPathComponent("YEOYU-" + UUID().uuidString + ".command")
     // Only fixed argument shapes. Shell punctuation in all paths is literal.
     let source = """
       #!/bin/sh
@@ -103,7 +112,7 @@ struct TerminalLaunch {
       cd \(quote(project.path))
       exec \(arguments.map(quote).joined(separator: " "))
       """
-    let fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o700)
+    let fd = Darwin.open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o700)
     guard fd >= 0 else { throw Problem("임시 실행 파일을 만들 수 없습니다.") }
     let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     do {
@@ -116,9 +125,8 @@ struct TerminalLaunch {
     return url
   }
 
-  @MainActor func openTerminal(completion: @escaping (String?) -> Void) throws {
+  @MainActor static func open(_ file: URL, completion: @escaping (String?) -> Void) {
     let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
-    let file = try prepare()
     DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
       try? FileManager.default.removeItem(at: file)
     }

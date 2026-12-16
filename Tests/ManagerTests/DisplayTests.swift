@@ -83,6 +83,11 @@ final class DisplayTests: XCTestCase {
     }
     for sample in sampler { m.scheduler.observe(sample, processors: 12) }
     m.trend = m.scheduler.samples
+    let point = clock - 16
+    let prior = [6.0, 3.0, 0.0].map { Sample(time: point - $0, cpu: 91, spare: 2.6) }
+    let later = [9.0, 12.0, 15.0].map { Sample(time: point + $0, cpu: 52, spare: 4.1) }
+    m.scheduler.impact = WorkImpact(.parallel, samples: prior, now: point)
+    m.scheduler.impact?.update(later)
     m.scheduler.capacity = 3
     m.scheduler.jobs = [
       Lease(

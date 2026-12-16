@@ -80,6 +80,7 @@ struct Decision: Codable, Identifiable {
 }
 struct Scheduler: Codable {
   // Optional to read the original v1 ledger without resetting live leases.
+  var impact: WorkImpact?
   var decisions: [Decision]?
   var transitions: [Transition]?
   mutating func record(_ detail: String, heldSeconds: Int? = nil) {
@@ -128,6 +129,7 @@ struct Scheduler: Codable {
     }
     samples.append(s)
     if samples.count > 60 { samples.removeFirst() }
+    impact?.update(samples)
     let recent = samples.suffix(4)
     let cpu = recent.map(\.cpu).filter { $0 >= 0 }
     let mean = cpu.reduce(0, +) / Double(max(1, cpu.count))
@@ -294,6 +296,10 @@ struct Scheduler: Codable {
       }
       if diskBusy || limitBuild { n = 1 }
       if j.build != nil { jobs[i].controlled = enabled }
+      if enabled && n < j.limit && (j.build?.parallel == true || (j.canResize && j.kind != .manual))
+      {
+        mark(.parallel, now: now)
+      }
       jobs[i].granted = n
       jobs[i].charge = cost * Double(n)
       jobs[i].started = now

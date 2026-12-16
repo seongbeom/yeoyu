@@ -142,7 +142,9 @@ extension Monitor {
     guidance.status = "전송 전 대상 확인 중…"
     DispatchQueue.global(qos: .utility).async {
       let result = Result {
-        try target.arguments(advice, after: service.read(), workingOnly: allWorking)
+        let places = try service.read()
+        let args = try target.arguments(advice, after: places, workingOnly: allWorking)
+        return (places, args)
       }
       DispatchQueue.main.async { [weak self] in
         guard let self else { return }
@@ -154,7 +156,10 @@ extension Monitor {
           self.guidance.status = "상태 변경으로 전송 취소"
           return
         }
-        guard case .success(let args) = result else {
+        guard case .success((let places, let args)) = result,
+          !allWorking || advice != .pause
+            || AutomaticAdvice.candidates(places, work: self.busyTools).contains(target)
+        else {
           self.guidance.busy = nil
           self.guidance.cycles.removeValue(forKey: target.id)
           self.guidance.status = "대상 확인 실패 · 전송하지 않았습니다."
@@ -168,7 +173,14 @@ extension Monitor {
             guard self.guidance.revision == revision else { return }
             if ok {
               self.guidance.accepted += 1
-              if advice == .pause { self.guidance.pauses += 1 }
+              if advice == .pause {
+                self.guidance.pauses += 1
+                if self.adviceImpact?.after != nil || self.adviceImpact?.visible(at: clock) != true
+                {
+                  self.adviceImpact = WorkImpact(
+                    .advice, samples: self.scheduler.samples, now: clock)
+                }
+              }
               if advice == .recover { self.guidance.resumes += 1 }
             }
             if ok && automatic && advice == .pause {

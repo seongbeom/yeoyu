@@ -11,7 +11,7 @@ git diff --check
 git diff --cached --check
 xcrun swift-format lint --recursive --strict Sources/orm Tests/ManagerTests Packaging/Icon.swift
 mkdir -p .integration
-YEOYU_TEST_SCREENSHOTS="$PWD/.integration" swift test -j 2 -Xswiftc -warnings-as-errors
+YEOYU_TEST_SCREENSHOTS="$PWD/.integration" swift test -j "${YEOYU_BUILD_JOBS:-2}" -Xswiftc -warnings-as-errors
 python3 Tests/docs.py
 python3 Tests/verify_feed.py
 shasum -a 256 -c Packaging/manual.sha256

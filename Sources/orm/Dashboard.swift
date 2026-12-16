@@ -16,12 +16,15 @@ final class Monitor: ObservableObject {
   @Published var page = DashboardPage.live
   @MainActor let storage = DiskModel()
   @Published var guide = false
+  @Published var adviceImpact: WorkImpact?
   @Published var guidance = Guidance()
   var adviceService = AdviceService()
+  var busyTools = [BusyTool]()
   var openAdvice = false
   let selection = LaunchSelection()
   var cpuByProcess = [Identity: Double]()
   @Published var failure: String?
+  var lastVisibleUpdate = Date.distantPast
   @Published var updated = Date()
   var previous: Forest?
   var lastTime: Double = 0
@@ -59,56 +62,70 @@ final class Monitor: ObservableObject {
   func refresh(enabled: Bool? = nil, visible: Bool = true) {
     if visible && orca.shouldLookup(now: clock) { lookupOrca() }
     let revision = orca.revision
+    let automatic = guidance.automatic.enabled && !capture
+    let adviceRevision = guidance.revision
     let catalog = orca.catalog
     queue.async { [self] in
       do {
         let state = try broker.turn { s, _ in if let enabled { s.enabled = enabled } }
         var report = [Group]()
         var cpu = [Identity: Double]()
-        if visible {
-          let forest = Forest(detailed: true)
+        var busy = [BusyTool]()
+        if visible || automatic {
+          let forest = Forest(detailed: visible)
           let time = clock
-          report = forest.groups(roots: state.roots, previous: previous, interval: time - lastTime)
-          let current = (time - (catalog?.sampled ?? 0) < 100) ? catalog : nil
-          let projects = ProjectMap(adapter: current)
-          report = projects.annotate(report, forest: forest, state: state)
-          report = mergeSessions(
-            report,
-            jobs: state.jobs.filter { job in
-              guard let current, let target = job.session, let path = projects.path(for: job.owner)
-              else {
-                return false
-              }
-              return current.confirmed(target, cwd: path)
-            })
-          if capture {
-            // Capture only trees started by this isolated broker. No other
-            // applications, project names, IDs or session evidence enter the image.
-            report = report.filter { state.roots[$0.id] != nil }.sorted { $0.id.pid < $1.id.pid }
-            var aliases = [String: String]()
-            for i in report.indices {
-              if let key = report[i].projectKey, aliases[key] == nil {
-                aliases[key] = "프로젝트 " + String(aliases.count + 1)
-              }
-              report[i].link = Association(
-                project: aliases[report[i].projectKey ?? ""] ?? "로컬 작업",
-                evidence: "예약 확인")
-              if report[i].name.hasPrefix("세션 ") { report[i].name = "작업" }
-            }
+          if automatic && state.enabled && state.streak >= 2 {
+            busy = BusyTool.measure(
+              forest, previous: previous, interval: time - lastTime, roots: state.roots)
           }
-          for row in forest.index.values {
-            cpu[row.key] = row.cpu(since: previous, interval: time - lastTime)
+          if visible {
+            report = forest.groups(
+              roots: state.roots, previous: previous, interval: time - lastTime)
+            let current = (time - (catalog?.sampled ?? 0) < 100) ? catalog : nil
+            let projects = ProjectMap(adapter: current)
+            report = projects.annotate(report, forest: forest, state: state)
+            report = mergeSessions(
+              report,
+              jobs: state.jobs.filter { job in
+                guard let current, let target = job.session,
+                  let path = projects.path(for: job.owner)
+                else {
+                  return false
+                }
+                return current.confirmed(target, cwd: path)
+              })
+            if capture {
+              // Capture only trees started by this isolated broker. No other
+              // applications, project names, IDs or session evidence enter the image.
+              report = report.filter { state.roots[$0.id] != nil }.sorted { $0.id.pid < $1.id.pid }
+              var aliases = [String: String]()
+              for i in report.indices {
+                if let key = report[i].projectKey, aliases[key] == nil {
+                  aliases[key] = "프로젝트 " + String(aliases.count + 1)
+                }
+                report[i].link = Association(
+                  project: aliases[report[i].projectKey ?? ""] ?? "로컬 작업",
+                  evidence: "예약 확인")
+                if report[i].name.hasPrefix("세션 ") { report[i].name = "작업" }
+              }
+            }
+            for row in forest.index.values {
+              cpu[row.key] = row.cpu(since: previous, interval: time - lastTime)
+            }
           }
           lastTime = time
           previous = forest
         }
+        let latestBusy = busy
         let next = report
         let perProcess = cpu
         let measured = previous
         DispatchQueue.main.async { [self] in
+          busyTools = adviceRevision == guidance.revision ? latestBusy : []
           scheduler = state
           failure = nil
           if visible, revision == orca.revision, let measured {
+            lastVisibleUpdate = Date()
             cpuByProcess = perProcess
             groups = next
             forest = measured
@@ -121,6 +138,7 @@ final class Monitor: ObservableObject {
             trend = Array(trend.suffix(60))
           }
           updated = Date()
+          adviceImpact?.update(state.samples)
           assess(state, now: clock)
           onUpdate?(state)
         }
@@ -289,6 +307,7 @@ struct Dashboard: View {
     return rows.filter { group in
       term.isEmpty || group.name.localizedCaseInsensitiveContains(term)
         || group.link.project.localizedCaseInsensitiveContains(term)
+        || String(group.id.pid) == term
         || group.memberKeys.contains { key in
           String(key.pid) == term
             || m.forest.index[key.pid]?.safeName.localizedCaseInsensitiveContains(term) == true
@@ -310,6 +329,7 @@ struct Dashboard: View {
           Text("배정 분석").tag(DashboardPage.analysis)
           if m.page == .disk { Text("디스크").tag(DashboardPage.disk) }
         }.labelsHidden().pickerStyle(.segmented).frame(width: m.page == .disk ? 254 : 196)
+        Button("빌드 · 테스트…") { if !m.capture { ProjectBuild.choose(selection: m.selection) } }
         Button("도구 실행") { m.guide = true }
         Toggle(
           "자동 조절", isOn: Binding(get: { state.enabled }, set: { m.refresh(enabled: $0) })
@@ -338,7 +358,7 @@ struct Dashboard: View {
   }
 
   @ViewBuilder var resources: some View {
-    ControlStrip(state: state, guidance: m.guidance)
+    ControlStrip(state: state)
     Divider()
     HStack(spacing: 22) {
       Metric(
@@ -477,10 +497,53 @@ struct Dashboard: View {
       .font(.caption).foregroundStyle(muted).frame(maxWidth: .infinity, alignment: .leading)
     }
   }
+  func leader(_ group: Group, metric: String, value: String) -> some View {
+    Button {
+      scope = 0
+      query = String(group.id.pid)
+      expanded = group.id
+    } label: {
+      HStack(spacing: 7) {
+        Text(metric).font(.caption).foregroundStyle(muted).frame(width: 38, alignment: .leading)
+        Text(
+          group.projectKey == nil && !m.capture
+            ? group.name : group.link.project + " · " + group.name
+        )
+        .lineLimit(1).truncationMode(.middle)
+        Spacer(minLength: 2)
+        Text(value).fontWeight(.semibold)
+        Image(systemName: "chevron.right").font(.caption).foregroundStyle(muted)
+      }.contentShape(Rectangle())
+    }.buttonStyle(.plain).help("이 프로세스 트리 보기 · CPU 100%는 한 코어")
+  }
+
   var requests: some View {
     VStack(alignment: .leading, spacing: 10) {
-      AutoAdvicePanel(m: m)
+      let leaders = WorkLeaders(groups: m.groups)
+      HStack {
+        Text("사용량이 큰 개발 작업").font(.headline)
+        Spacer()
+        Button("연동 설정…") {
+          m.openAdvice = true
+          m.guide = true
+        }.buttonStyle(.link)
+      }
+      if let cpu = leaders.cpu {
+        leader(cpu, metric: "CPU", value: decimal(cpu.cpu ?? 0) + "%")
+      } else {
+        Text("CPU 1% 이상인 개발 작업 없음").foregroundStyle(muted).font(.callout)
+      }
+      if let mem = leaders.memory {
+        leader(
+          mem, metric: "메모리",
+          value: mem.displayMemory >= 1024
+            ? decimal(mem.displayMemory / 1024) + " GiB" : decimal(mem.displayMemory) + " MiB")
+      }
       Divider()
+      if let impact = m.latestImpact {
+        ImpactPanel(impact: impact)
+        Divider()
+      }
       HStack {
         Text("연결 작업").font(.headline)
         Spacer()
@@ -543,7 +606,10 @@ struct Dashboard: View {
           }
         }
       }
-      if m.orca.enabled { Text("Orca · " + m.orca.status).font(.caption).foregroundStyle(muted) }
+      if m.guidance.automatic.enabled || !m.guidance.cycles.isEmpty || m.guidance.accepted > 0 {
+        Text(m.guidance.overview + " · 접수 " + String(m.guidance.accepted) + "건").font(.caption)
+          .foregroundStyle(muted)
+      }
     }
   }
 }
@@ -577,10 +643,15 @@ struct MenuSummary: View {
         .fixedSize(horizontal: false, vertical: true)
       Text(current.effect).font(.callout).lineLimit(1).minimumScaleFactor(0.85)
       Divider()
-      HStack {
-        Text(m.guidance.overview).fontWeight(.semibold)
-        Spacer()
-        Text("접수 \(m.guidance.accepted)건").foregroundStyle(muted)
+      if let impact = m.latestImpact {
+        Text(impact.summary).fontWeight(.semibold)
+      } else if let top = WorkLeaders(groups: m.groups).cpu,
+        Date().timeIntervalSince(m.lastVisibleUpdate) < 8
+      {
+        Text("개발 CPU 최다 · " + top.name + "  " + decimal(top.cpu ?? 0) + "%").lineLimit(1)
+          .fontWeight(.semibold)
+      } else {
+        Text(state.enabled ? "새 빌드와 테스트는 Mac의 여유에 맞춰 시작합니다." : "조절이 꺼져 있습니다.").font(.callout)
       }
       HStack {
         Text(sample.cpu < 0 ? "CPU 측정 중" : "CPU \(Int(sample.cpu))%")
@@ -728,7 +799,7 @@ struct AutoAdvicePanel: View {
       HStack {
         Text("Orca 자동 안내").font(.headline)
         Spacer()
-        if !enabled && !m.guide {
+        if !enabled && !m.guide && !m.capture {
           Button("개별 선택…") {
             m.openAdvice = true
             m.guide = true
@@ -742,8 +813,8 @@ struct AutoAdvicePanel: View {
         !m.scheduler.enabled
           ? "상단의 자동 조절을 먼저 켜세요."
           : enabled
-            ? "부하가 높아지면 작업 중인 채팅에 보류를, 안정되면 재개를 요청합니다."
-            : "한 번 켜면 작업 중인 채팅을 찾아 새 빌드와 테스트를 잠시 미뤄 달라고 요청합니다."
+            ? "부하가 큰 개발 도구와 연결되는 채팅에만 보류와 재개를 요청합니다."
+            : "부하가 큰 도구와 작업 폴더가 일치하는 채팅에 새 빌드와 테스트를 미뤄 달라고 요청합니다."
       )
       .font(.callout).fixedSize(horizontal: false, vertical: true)
       if enabled || !g.cycles.isEmpty || g.accepted > 0 || !g.status.isEmpty {

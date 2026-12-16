@@ -35,11 +35,11 @@ The [menu](docs/menu.png) shows active jobs and why others wait. Click column he
 
 Get the standard ZIP and checksum from [Releases](https://github.com/seongbeom/yeoyu/releases/latest). Choose **업데이트 확인** or opt into **자동 다운로드 및 설치**. Sparkle checks the signed GitHub Pages feed daily, downloads the update and reopens YEOYU when idle. Automatic installation is off by default. Upgrade manually once from 2.5 or earlier. This is an ad hoc build without Apple notarization. Run `./verify.sh` before contributing and `./verify.sh --release` before packaging.
 
-## Ask agents to reduce parallel work
+## Build from the menu bar
 
-Turn on **Orca 자동 안내** once in the menu bar. On sustained high load, YEOYU asks up to three currently working local chats across all projects to pause new builds and tests. If load clears within five minutes, it asks those still working to resume. This opt-in persists across launches, covers future chats and may incur model costs. Turn it off in the same menu. Use **개별 선택** instead for a single chat. Agents execute their own commands. YEOYU receives neither commands nor replies.
+Choose **빌드 · 테스트** in the menu bar, pick a trusted project, choose a task and click **Terminal에서 실행**. YEOYU schedules Swift and Cargo builds and tests with an adaptive worker count. For npm and pnpm, it schedules when a script starts. Install the tools first. Select a top CPU or memory user to inspect its process tree. The dashboard compares three-sample averages before and about 15 seconds after a scheduling action. Other apps also affect these readings.
 
-For a selected chat, opt in for one hour. After two high-load samples YEOYU requests a pause once. If pressure clears within five minutes it requests a gradual restart once. Sending may trigger a model call. Acceptance does not confirm compliance. Turn off the chat switch to disconnect.
+The dashboard uses the heading **사용량이 큰 개발 작업** for the busiest development processes. A change in CPU or free memory does not prove that YEOYU caused it.
 
 ## What gets scheduled?
 
@@ -90,14 +90,14 @@ Pass the executable and its arguments separately. Use `:::` to separate independ
 - **Claude Code** · `"$yeoyu" agent claude --claude-hooks` · Only the session-start hint is sent. No tool-call hooks.
 - **Codex and Antigravity** · From the Git root, preview `"$yeoyu" codex-hooks` or `"$yeoyu" agy-hooks`. Use `codex-enable` or `agy-enable` for project guidance and `codex-disable` or `agy-disable` to remove it. Existing files are preserved. Review local paths before trusting a hook and keep the files and backups out of version control.
 - **Gemini CLI** · Launch with `"$yeoyu" agent gemini` for startup scheduling and monitoring.
-- **Orca** · For a selected chat, opt in for one hour. After two high-load samples YEOYU requests a pause once. If pressure clears within five minutes it requests a gradual restart once. Sending may trigger a model call. Acceptance does not confirm compliance. Turn off the chat switch to disconnect.
+- **Orca** · Optional automatic guidance targets up to three working local chats matching busy development tools by workspace. This opt-in persists and may incur model costs. Turn it off in the same menu. For just one chat, use **연동 설정** for a one-hour reservation. Agents keep their own commands and replies.
 
 </details>
 
 <details>
 <summary>Install a local ZIP, update or uninstall</summary>
 
-If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.8.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
+If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.9.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
 
 Local builds are ad hoc signed. They have no Developer ID signature or Apple notarization. Another Mac may block execution. Keep security settings intact and request an approved build if blocked.
 

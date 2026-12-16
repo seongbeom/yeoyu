@@ -114,6 +114,7 @@ struct Broker {
     state.allocate(now: now)
     if state.enabled != enabled { state.record(state.enabled ? "자동 조절 켬" : "자동 조절 끔") }
     for j in state.jobs where j.started == nil && !before.contains(j.id) {
+      if state.enabled { state.mark(.waiting, now: now) }
       state.record(j.label + " 대기 · " + j.reason)
     }
     let encoder = JSONEncoder()
