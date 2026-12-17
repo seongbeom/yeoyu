@@ -44,6 +44,7 @@ final class Monitor: ObservableObject {
   func shutdown() {
     queue.sync { relief.stop() }
   }
+  @Published var connectionReview = ConnectionReview()
   @Published var connections = false
   @Published var guide = false
   @Published var settings: SettingsPage?
@@ -464,6 +465,7 @@ struct Dashboard: View {
       }.padding(.horizontal, 22).frame(height: 58)
       Divider()
       UpdateBanner(m: m)
+      ConnectionBanner(m: m)
       if let error = m.failure { Text(error).foregroundStyle(.red) }
       if m.page == .agents {
         WatchPane(m: m, growth: m.growth, care: m.care)

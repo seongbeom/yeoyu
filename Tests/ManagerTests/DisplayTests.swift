@@ -154,6 +154,25 @@ final class DisplayTests: XCTestCase {
     XCTAssertTrue(ids("unknown").isEmpty)
   }
 
+  func testConnectionReviewOnlyNamesAffectedTools() {
+    var review = ConnectionReview(statuses: [.claude: "installed", .agy: "off"])
+    XCTAssertTrue(review.pending.isEmpty)
+    XCTAssertTrue(review.heading.contains("최신"))
+    review.statuses[.codex] = "outdated"
+    XCTAssertEqual(review.pending, [.codex])
+    XCTAssertTrue(review.title.contains("Codex"))
+    XCTAssertFalse(review.title.contains("Claude"))
+    review.statuses[.claude] = "moved"
+    XCTAssertEqual(review.updates, [.codex])
+    review.statuses[.agy] = "outdated"
+    XCTAssertEqual(review.updates, [.codex, .agy])
+    XCTAssertTrue(review.detail.contains("다시 연결"))
+    XCTAssertTrue(review.confirmation(.claude).contains("10초"))
+    XCTAssertFalse(review.confirmation(.codex).contains("10초"))
+    review.statuses[.claude] = "changed"
+    XCTAssertTrue(review.detail.contains("그대로"))
+  }
+
   @MainActor
   func testDirectConnectionOpensReviewOnlyAndWaitsForOtherSheets() {
     let monitor = Monitor(Broker(), useOrca: false)
@@ -321,6 +340,19 @@ final class DisplayTests: XCTestCase {
       UserGuardPane(m: m, refresh: 0, previewInstalled: [.codex, .agy, .claude])
         .padding(24).frame(width: 630).background(Color(nsColor: .windowBackgroundColor)),
       size: NSSize(width: 630, height: 540), name: "guard-status", dark: false)
+    let review = ConnectionReview(statuses: [
+      .codex: "outdated", .claude: "installed", .agy: "outdated", .omp: "off",
+    ])
+    m.connectionReview = review
+    try render(
+      ConnectionBanner(m: m).background(Color(nsColor: .windowBackgroundColor)),
+      size: NSSize(width: 900, height: 80), name: "connection-banner",
+      dark: true)
+    try render(
+      UserGuardPane(m: m, refresh: 0, previewReview: review)
+        .padding(24).frame(width: 630).background(Color(nsColor: .windowBackgroundColor)),
+      size: NSSize(width: 630, height: 540), name: "connection-review", dark: false)
+    m.connectionReview = ConnectionReview()
     try render(
       CodexApprovalGuide().background(Color(nsColor: .windowBackgroundColor)),
       size: NSSize(width: 390, height: 470), name: "codex-approval", dark: false)

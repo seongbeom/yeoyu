@@ -30,6 +30,7 @@ struct UserGuardPane: View {
   @State private var installed = [GuardSource: String]()
   @State private var chosen = Set<GuardSource>()
   @State private var confirming = false
+  @State private var batch: [GuardSource]?
   @State private var repairing: GuardSource?
   @State private var showCodexGuide = false
   @State private var remove: GuardSource?
@@ -38,13 +39,23 @@ struct UserGuardPane: View {
   @State private var selectionHint = ""
   let refresh: Int
   var previewInstalled = Set<GuardSource>()
+  var previewReview: ConnectionReview?
 
-  var body: some View {
+  private var content: some View {
     VStack(alignment: .leading, spacing: 14) {
-      Text(installed.values.contains("installed") ? "도구별 설정과 작업 기록" : "평소 사용하는 도구를 선택하세요").font(
-        .title3.bold())
+      let review = ConnectionReview(statuses: installed)
+      HStack {
+        Text(review.heading).font(.title3.bold())
+        Spacer()
+        if review.updates.count > 1 {
+          Button("규칙 \(review.updates.count)개 함께 갱신…") { batch = review.updates }
+            .disabled(busy || !m.scheduler.enabled)
+        }
+      }
       Text(
-        "Mac에 여유가 부족하면 일부 빌드·테스트와 새 하위 작업을 보류합니다. 진행 중인 작업은 계속됩니다. 보류된 작업은 AI가 다시 요청해야 합니다."
+        review.pending.isEmpty
+          ? "앱을 업데이트할 때마다 다시 설정할 필요는 없습니다. 변경이 필요하면 메인 화면에 표시됩니다."
+          : review.detail
       )
       .fixedSize(horizontal: false, vertical: true)
       VStack(spacing: 0) {
@@ -57,7 +68,7 @@ struct UserGuardPane: View {
       if installed.values.contains("installed") {
         Text("이 Mac을 켠 뒤 확인한 작업 수입니다. 프로젝트별 설정도 포함됩니다. 0건이면 아직 확인 요청이 없었습니다.")
           .font(.callout).fixedSize(horizontal: false, vertical: true)
-      } else {
+      } else if review.pending.isEmpty {
         Text("선택 → 변경할 파일 확인 → 연결하기 → 도구 다시 열기").font(.callout.bold())
       }
 
@@ -83,7 +94,11 @@ struct UserGuardPane: View {
         Button("선택한 도구 연결…") { confirming = true }
           .buttonStyle(.borderedProminent).disabled(chosen.isEmpty || !m.scheduler.enabled)
       }.disabled(m.capture || busy)
-    }.onAppear { reload() }.onChange(of: refresh) { _ in reload() }
+    }
+  }
+
+  var body: some View {
+    content.onAppear { reload() }.onChange(of: refresh) { _ in reload() }
       .alert("선택한 도구의 사용자 설정에 추가할까요?", isPresented: $confirming) {
         Button("취소", role: .cancel) {}
         Button("연결하기") { apply(chosen, enable: true) }
@@ -94,17 +109,27 @@ struct UserGuardPane: View {
             + "\n\n앱이 꺼져 있으면 요청을 통과시킵니다. 앱을 이동하거나 삭제하기 전에 여기에서 해제하세요.")
       }
       .alert(
-        "YEOYU 검사 규칙을 갱신할까요?",
+        "이 도구들의 규칙을 갱신할까요?",
+        isPresented: Binding(get: { batch != nil }, set: { if !$0 { batch = nil } }),
+        presenting: batch
+      ) { targets in
+        Button("취소", role: .cancel) {}
+        Button("규칙 갱신") { apply(Set(targets), enable: true, repair: true) }
+      } message: { targets in
+        Text(batchMessage(targets))
+      }
+      .alert(
+        "YEOYU 연결 설정을 변경할까요?",
         isPresented: Binding(get: { repairing != nil }, set: { if !$0 { repairing = nil } }),
         presenting: repairing
       ) { source in
         Button("취소", role: .cancel) {}
-        Button("갱신") { apply([source], enable: true, repair: true) }
+        let moved = installed[source] == "moved"
+        Button(moved ? "다시 연결" : "규칙 갱신") {
+          apply([source], enable: true, repair: !moved, relink: moved)
+        }
       } message: { source in
-        Text(
-          "~/" + source.userFile
-            + "\nYEOYU의 기존 규칙만 교체합니다. 빌드와 테스트는 한 번 검사하고 인용문과 주석은 건너뜁니다. 갱신 후 도구를 다시 여세요.")
-        if source == .claude { Text("시작 예약이나 메모리 회복 중에는 최대 10초간 자동으로 다시 확인합니다.") }
+        Text(ConnectionReview(statuses: installed).confirmation(source))
       }
       .alert(
         "사용자 단위 연결을 해제할까요?",
@@ -118,6 +143,15 @@ struct UserGuardPane: View {
       }
   }
 
+  private func batchMessage(_ targets: [GuardSource]) -> String {
+    var message = targets.map { $0.title + " · ~/" + $0.userFile }.joined(separator: "\n")
+    message += "\n\n각 파일에서 YEOYU의 기존 검사만 교체합니다. 설정이 달라진 도구는 건너뜁니다."
+    if targets.contains(.claude) {
+      message += " Claude Code는 시작 예약이나 메모리 회복 중 최대 10초간 다시 확인합니다."
+    }
+    return message + " 갱신 후 해당 도구를 다시 여세요."
+  }
+
   private func row(_ source: GuardSource) -> some View {
     let title = source == .agy ? "Antigravity" : source == .codex ? "Codex CLI" : source.title
     let status = installed[source]
@@ -128,8 +162,8 @@ struct UserGuardPane: View {
       : status == "outdated"
         ? "이전 검사 규칙 사용 중"
         : status == "moved"
-          ? "앱 이동됨 · 해제 후 다시 연결"
-          : status == "changed" ? "파일 변경 · 설정 확인 필요" : status == "installed" ? "설정 완료" : "미설정"
+          ? "이전 앱 경로 사용 중"
+          : status == "changed" ? "파일 변경 · 설정 확인 필요" : status == "installed" ? "설정 완료 · 최신" : "미설정"
     return VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 10) {
         if status == "off" {
@@ -150,8 +184,10 @@ struct UserGuardPane: View {
         if status == "installed" {
           Text((record ?? GuardRecord()).workSummary).font(.callout).monospacedDigit()
         }
-        if status == "repair" || status == "outdated" {
-          Button("규칙 갱신…") { repairing = source }.controlSize(.small).disabled(m.capture || busy)
+        if status == "repair" || status == "outdated" || status == "moved" {
+          Button(status == "moved" ? "다시 연결…" : "규칙 갱신…") { repairing = source }
+            .controlSize(.small).buttonStyle(.borderedProminent)
+            .disabled(m.capture || busy || !m.scheduler.enabled)
         }
         if status == "installed" || status == "moved" || status == "repair" || status == "outdated"
         {
@@ -178,23 +214,30 @@ struct UserGuardPane: View {
     chosen.removeAll()
     result = [:]
     selectionHint = ""
-    installed =
-      m.capture
-      ? Dictionary(
-        uniqueKeysWithValues: GuardSource.allCases.map {
-          ($0, previewInstalled.contains($0) ? "installed" : "off")
-        })
-      : Dictionary(
-        uniqueKeysWithValues: GuardSource.allCases.map { ($0, UserGuard(source: $0).status()) })
+    if m.capture {
+      installed =
+        previewReview?.statuses
+        ?? Dictionary(
+          uniqueKeysWithValues: GuardSource.allCases.map {
+            ($0, previewInstalled.contains($0) ? "installed" : "off")
+          })
+    } else {
+      m.connectionReview = ConnectionReview.current()
+      installed = m.connectionReview.statuses
+    }
   }
 
-  private func apply(_ sources: Set<GuardSource>, enable: Bool, repair: Bool = false) {
+  private func apply(
+    _ sources: Set<GuardSource>, enable: Bool, repair: Bool = false, relink: Bool = false
+  ) {
     guard !busy, !m.capture, !enable || m.scheduler.enabled else { return }
     busy = true
     DispatchQueue.global(qos: .userInitiated).async {
       var errors = [GuardSource: String]()
       for source in sources {
-        do { try UserGuard(source: source).apply(enable: enable, repair: repair) } catch {
+        do {
+          try UserGuard(source: source).apply(enable: enable, repair: repair, relink: relink)
+        } catch {
           errors[source] = "변경하지 못했습니다. 기존 파일과 권한을 확인하세요."
         }
       }
@@ -203,6 +246,11 @@ struct UserGuardPane: View {
         busy = false
         reload()
         result = failures
+        if enable {
+          let names = GuardSource.allCases.filter { sources.contains($0) && failures[$0] == nil }
+            .map(\.title).joined(separator: ", ")
+          if !names.isEmpty { selectionHint = names + " 설정 저장됨 · 작업이 끝나면 도구를 다시 여세요." }
+        }
       }
     }
   }

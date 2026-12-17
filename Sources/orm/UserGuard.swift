@@ -180,7 +180,24 @@ private struct SettingsInsertion {
 struct UserGuard {
   let source: GuardSource
   var home = Broker.home
-  var binary = binaryPath
+  // Persist the formula's stable opt link only if it currently points at
+  // this exact executable. Never search PATH or substitute a different app.
+  static func registrationPath(_ executable: String) -> String {
+    let url = URL(fileURLWithPath: executable)
+    let parts = url.pathComponents
+    guard parts.count >= 8,
+      parts.suffix(4).elementsEqual(["Yeoyu.app", "Contents", "MacOS", "orm"]),
+      parts[parts.count - 6] == "yeoyu", parts[parts.count - 7] == "Cellar"
+    else { return executable }
+    let prefix = (0..<7).reduce(url) { path, _ in path.deletingLastPathComponent() }
+    let alias = prefix.appendingPathComponent("opt/yeoyu/bin/yeoyu")
+    guard alias.resolvingSymlinksInPath().path == executable,
+      FileManager.default.isExecutableFile(atPath: alias.path)
+    else { return executable }
+    return alias.path
+  }
+
+  var binary = UserGuard.registrationPath(binaryPath)
   private var name: String { (source.userFile as NSString).lastPathComponent }
   private var receipt: String { ".yeoyu-" + source.rawValue + "-v1.json" }
   private let conflict = Problem("설정이 변경되었거나 안전하게 열 수 없습니다. 원본을 유지했습니다.")
@@ -300,7 +317,9 @@ struct UserGuard {
     } catch { return "changed" }
   }
 
-  func apply(enable: Bool, repair: Bool = false) throws {
+  func apply(enable: Bool, repair: Bool = false, relink: Bool = false) throws {
+    guard !relink || (enable && !repair) else { throw conflict }
+    let updating = repair || relink
     // A mistyped temporary HOME must not fall back to the login account.
     if let requested = getenv("HOME"), home == Broker.home {
       guard let raw = String(validatingUTF8: requested), raw.hasPrefix("/"),
@@ -315,7 +334,7 @@ struct UserGuard {
     var restored = current
     let stamp = try read(dir, receipt)
     if repair && !enable { throw conflict }
-    if !enable || repair {
+    if !enable || updating {
       guard let old = current, let stamp else { throw conflict }
       let meta = try JSONDecoder().decode(Receipt.self, from: stamp)
       guard digest(old) == meta.after, meta.offset >= 0, meta.offset <= old.count,
@@ -326,20 +345,21 @@ struct UserGuard {
       guard meta.before == nil ? original.isEmpty : digest(original) == meta.before else {
         throw conflict
       }
-      if !repair {
+      if !updating {
         try replace(dir, name, old: old, new: meta.before == nil ? nil : original)
         try replace(dir, receipt, old: stamp, new: nil)
         return
       }
-      guard meta.executable == digest(Data(binary.utf8)), (meta.version ?? 1) <= Self.ruleVersion,
-        needsRepair(old, meta) || (meta.version ?? 1) < Self.ruleVersion
+      let moved = meta.executable != digest(Data(binary.utf8))
+      guard moved == relink, (meta.version ?? 1) <= Self.ruleVersion,
+        relink || needsRepair(old, meta) || (meta.version ?? 1) < Self.ruleVersion
       else {
         throw conflict
       }
       restored = meta.before == nil ? nil : original
     }
     let old = restored
-    guard repair || stamp == nil, binary.hasPrefix("/"),
+    guard updating || stamp == nil, binary.hasPrefix("/"),
       !binary.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
     else { throw conflict }
     let events = try source.registration(binary: binary)

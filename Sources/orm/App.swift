@@ -13,6 +13,7 @@ final class AppController: NSObject, NSApplicationDelegate {
   var item: NSStatusItem?
   private let quickMenu = NSMenu()
   var automation: NSMenuItem?
+  var connectionItem: NSMenuItem?
   var priorityItem: NSMenuItem?
   var cancelCleanup: NSMenuItem?
   var pauseCleanup: NSMenuItem?
@@ -76,6 +77,7 @@ final class AppController: NSObject, NSApplicationDelegate {
           }
           entry.submenu = languages
         }
+        if action == #selector(connectTools) { connectionItem = entry }
         if action == #selector(toggleRelief(_:)) {
           priorityItem = entry
           entry.state = monitor.reliefEnabled ? .on : .off
@@ -160,6 +162,9 @@ final class AppController: NSObject, NSApplicationDelegate {
       self.pauseCleanup?.title = self.monitor.care.paused ? "유휴 작업 자동 종료 재개" : "유휴 작업 자동 종료 일시 정지"
       self.pauseCleanup?.isHidden = cleanup.armed.isEmpty && !self.monitor.care.paused
       let timer = cleanup.soonest.map { "종료 \($0)초" }
+      let review = self.monitor.connectionReview
+      self.connectionItem?.title =
+        review.pending.isEmpty ? "AI 도구 연결…" : "AI 도구 연결 · 확인할 도구 \(review.pending.count)개…"
       let badge = signal == nil ? "" : " ↑"
       self.item?.button?.title =
         badge + " " + (timer ?? current.menuTitle(self.monitor.guidance))
@@ -168,6 +173,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
       self.item?.button?.toolTip =
         "YEOYU · 클릭하면 메인 화면 열기 · 우클릭하면 메뉴 열기\n" + current.phase
+        + (review.pending.isEmpty ? "" : "\n" + review.title)
         + (signal.map { "\n" + $0.title } ?? "")
       self.item?.button?.setAccessibilityLabel(
         "YEOYU · " + current.menuTitle(self.monitor.guidance)
@@ -176,7 +182,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     if capture == nil {
       show()
       let key = "UserGuardIntroductionV1"
-      if !UserDefaults.standard.bool(forKey: key) || UserGuard(source: .claude).status() == "repair"
+      if !UserDefaults.standard.bool(forKey: key)
+        || monitor.connectionReview.statuses.values.contains("repair")
       {
         UserDefaults.standard.set(true, forKey: key)
         monitor.connections = true
@@ -282,6 +289,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     present()
   }
   private func present() {
+    if !monitor.capture { monitor.connectionReview = ConnectionReview.current() }
     NSApp.activate(ignoringOtherApps: true)
     if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
