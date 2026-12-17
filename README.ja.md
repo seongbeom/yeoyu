@@ -6,7 +6,9 @@
 
 YEOYU は Claude Code、Codex CLI、Antigravity（agy）、omp を使う開発者向けの無料のオープンソースアプリです。Mac のメニューバーからセッションごとの CPU とメモリを確認でき、高負荷が続くと一部のビルドの CPU 優先度を下げます。
 
-macOS 13+ · Apple Silicon & Intel · MIT · [製品紹介](https://seongbeom.github.io/yeoyu/en.html) · [変更履歴](CHANGELOG.md) · [ZIP 2.18.0](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0)
+macOS 13+ · Apple Silicon & Intel · MIT · [製品紹介](https://seongbeom.github.io/yeoyu/en.html) · [変更履歴](CHANGELOG.md) · [ZIP 2.18.1](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.1)
+
+Claude Code を接続済みで **AI 도구 연결 → 모든 프로젝트** に **중복 검사 수정** が表示された場合は、修正を承認し Claude Code を開き直してください。アプリの更新だけで設定は変更されません。
 
 ## Homebrew · インストール
 
@@ -20,7 +22,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"
 
 **Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
 
-## YEOYU 2.18.0 · リリース
+## YEOYU 2.18.1 · リリース
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
@@ -173,7 +175,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>ローカル ZIP のインストール、更新、アンインストール</summary>
 
-ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.18.0.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
+ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.18.1.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
 
 ローカルビルドはアドホック署名のみで、Developer ID 署名と 別の Mac で実行がブロックされた場合は、セキュリティ設定を変更せず、承認済みのビルドを依頼してください。
 

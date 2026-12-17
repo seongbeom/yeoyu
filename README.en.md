@@ -6,7 +6,9 @@
 
 YEOYU is a free, open-source Mac menu bar app for developers running Claude Code, Codex CLI, Antigravity (agy) and omp. Track CPU and memory by session and automatically lower the priority of selected builds and tests during sustained load.
 
-macOS 13+ · Apple Silicon & Intel · MIT · [Website](https://seongbeom.github.io/yeoyu/en.html) · [Release notes](CHANGELOG.md#english) · [ZIP 2.18.0](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0)
+macOS 13+ · Apple Silicon & Intel · MIT · [Website](https://seongbeom.github.io/yeoyu/en.html) · [Release notes](CHANGELOG.md#english) · [ZIP 2.18.1](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.1)
+
+If Claude Code was connected previously, approve **중복 검사 수정** under **AI 도구 연결 → 모든 프로젝트** if shown, then reopen Claude Code. The updater does not edit your settings.
 
 ## Homebrew · Install
 
@@ -20,7 +22,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"
 
 **Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
 
-## YEOYU 2.18.0 · Release
+## YEOYU 2.18.1 · Release
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
@@ -41,7 +43,7 @@ Homebrew source builds require Xcode. Updates are manual. Only ZIP builds suppor
 
 ## How does Claude Code connect?
 
-After you approve Claude Code under **AI 도구 연결 → 모든 프로젝트**, YEOYU adds `PreToolUse` rules to `~/.claude/settings.json`. In new local sessions, Claude matches selected Bash builds and tests or an Agent/Task call. It invokes the local helper with a fixed category and closed standard input. The helper receives no prompt or command text through this hook. Under pressure it denies that request and returns a reason. Claude must retry. A permission to proceed does not guarantee that the command ran.
+After you approve Claude Code under **AI 도구 연결 → 모든 프로젝트**, YEOYU adds `PreToolUse` rules to `~/.claude/settings.json`. A single shell handler checks Bash events locally with `plutil` and `grep`. Agent/Task calls have a separate handler. It invokes the local helper with a fixed category and closed standard input. The helper receives no prompt or command text through this hook. Under pressure it denies that request and returns a reason. Claude must retry. A permission to proceed does not guarantee that the command ran.
 
 Watch the Claude Code counters under 실행 전 확인. Zero checks can mean that the session does not load these settings. Disconnect with 해제… before moving the app. If the settings changed, YEOYU avoids overwriting them. [Hook definitions](Sources/orm/UserGuard.swift)
 
@@ -65,7 +67,7 @@ In a terminal, run `codex`. Choose **Review hooks** at startup or enter `/hooks`
 
 ## Installation and updates
 
-Download the ZIP and checksum from [GitHub Releases](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0). Verify the matching ZIP and checksum, move the entire extracted Yeoyu folder into place and open Yeoyu.app. This ad hoc build lacks Developer ID signing and Apple notarization. If macOS blocks it, leave your security settings intact.
+Download the ZIP and checksum from [GitHub Releases](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.1). Verify the matching ZIP and checksum, move the entire extracted Yeoyu folder into place and open Yeoyu.app. This ad hoc build lacks Developer ID signing and Apple notarization. If macOS blocks it, leave your security settings intact.
 
 Choose **업데이트 확인** or opt into **자동 다운로드 및 설치**. Sparkle checks the signed GitHub Pages feed daily, downloads the update and reopens YEOYU when idle. Automatic installation is off by default. Upgrade manually once from 2.5 or earlier. Run `./verify.sh` before contributing and `./verify.sh --release` before packaging.
 
@@ -175,7 +177,7 @@ Preflight hooks and the CLI share one budget. Each approval reserves one slot an
 <details>
 <summary>Install a local ZIP, update or uninstall</summary>
 
-If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.18.0.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
+If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.18.1.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
 
 Local builds are ad hoc signed. They have no Developer ID signature or Apple notarization. Another Mac may block execution. Keep security settings intact and request an approved build if blocked.
 

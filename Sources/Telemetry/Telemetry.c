@@ -68,6 +68,22 @@ uint64_t birth(pid_t pid) {
     struct proc_bsdinfo b;
     return pid>0 && proc_pidinfo(pid,PROC_PIDTBSDINFO,0,&b,sizeof b)==sizeof b ? stamp(&b) : 0;
 }
+// A pre-upgrade Claude process may retain its old hook list. Identify only
+// the immediate host, skipping shell wrappers. Never inspect argv or the env.
+pid_t hook_host(uint64_t *started) {
+    pid_t pid = getppid();
+    *started = birth(getpid());
+    for (int i = 0; i < 5 && pid > 1; i++) {
+        struct proc_bsdinfo b;
+        if (proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &b, sizeof b) != sizeof b || !stamp(&b)) return 0;
+        const char *n = b.pbi_comm;
+        if (strcmp(n,"sh") && strcmp(n,"bash") && strcmp(n,"zsh") &&
+            strcmp(n,"fish") && strcmp(n,"dash")) return pid;
+        if (!i) *started = stamp(&b);
+        pid = b.pbi_ppid;
+    }
+    return 0;
+}
 int directory_for(pid_t pid, uint64_t expected, char *out, size_t size) {
     struct proc_vnodepathinfo info;
     if (!expected || expected != birth(pid) ||

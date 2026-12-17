@@ -224,9 +224,12 @@ with HTTPServer(("127.0.0.1",0),Synthetic) as server:
         print("Claude guarded shell starts", count, "npm fixture", marker.exists())
         assert process.returncode == 0 and Synthetic.calls >= 2
         if selective and light:
-            assert not results and count == 0 and not marker.exists()
+            # One host-side filter still runs. No YEOYU admission or wait for pwd.
+            assert results == [("PreToolUse", 0, False, False)]
+            assert count == 0 and not marker.exists() and not held.is_set()
+            assert not json.loads(ledger.read_text())["state"].get("shellDelayed")
             assert str(cwd.resolve()).encode() in process.stdout
-            print("Claude lightweight query returned under pressure without calling the hook")
+            print("Claude lightweight query returned under pressure without requesting admission")
         else:
             assert marker.exists() and count == 1
             assert held.is_set() and json.loads(ledger.read_text())["state"]["shellDelayed"] >= 1

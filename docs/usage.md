@@ -17,12 +17,17 @@ YEOYU는 Mac에서 동시에 실행되는 빌드와 테스트를 조절합니다
 
 | 도구 | 기본 사용자 경로 | 선별 방식 |
 | --- | --- | --- |
-| [Claude Code](https://code.claude.com/docs/en/hooks) | `~/.claude/settings.json` | Agent·Task, Bash의 조건부 훅 지원 버전 필요 |
+| [Claude Code](https://code.claude.com/docs/en/hooks) | `~/.claude/settings.json` | Agent·Task, Bash의 지정 빌드·테스트 |
 | [Codex](https://developers.openai.com/codex/hooks/) | `~/.codex/hooks.json` | Agent·spawn_agent, Bash |
 | [Antigravity](https://antigravity.google/docs/hooks) | `~/.gemini/config/hooks.json` | invoke_subagent, run_command |
 | omp | `~/.omp/agent/extensions/yeoyu-guard.ts` | 기본 프로필의 task·bash 이벤트 |
 
-Codex와 agy는 호스트에서 macOS의 plutil과 grep으로 고정 패턴을 확인합니다. omp는 확장 안에서, Claude Code는 도구의 조건으로 선별합니다. YEOYU 실행 파일에는 도구와 이벤트 종류만 전달합니다. 가벼운 조회는 통과하며 셸 별칭, 조합 명령, 스크립트 내부 작업이나 직접 실행은 오분류할 수 있습니다. SSH·컨테이너·다른 프로필과 훅이 비활성인 환경은 별도입니다. 앱이 닫혔거나 최신 상태가 없으면 통과합니다.
+**Claude Code에서 한 번 요청했는데 보류가 수십 건씩 늘어날 때**
+2.18.1의 여러 Bash 규칙을 모두 실행하는 환경에서는 첫 검사가 예약한 자리를 나머지가 사용 중으로 판단할 수 있습니다. 보류 건수는 검사 응답 수입니다. 같은 작업도 여러 번 집계될 수 있습니다.
+
+수정본에서 **메인 → AI 도구 연결 → 모든 프로젝트 → Claude Code → 중복 검사 수정**을 누르거나 `yeoyu connect repair claude --confirm`을 실행하고 Claude Code를 다시 여세요. 이 작업은 등록 당시와 동일한 설정 파일에서 YEOYU가 추가한 부분만 바꿉니다. 다른 설정이 변경되었으면 중단합니다. 이전 프로젝트 전용 연결은 해당 프로젝트에서 해제한 뒤 다시 연결하세요. 같은 프로젝트에 여러 방식으로 연결하지 마세요.
+
+Claude Code, Codex, agy는 호스트에서 macOS의 plutil과 grep으로 고정 패턴을 확인합니다. omp는 확장 안에서 선별합니다. YEOYU 실행 파일에는 도구와 이벤트 종류만 전달합니다. 가벼운 조회는 통과하며 셸 별칭, 조합 명령, 스크립트 내부 작업이나 직접 실행은 오분류할 수 있습니다. SSH·컨테이너·다른 프로필과 훅이 비활성인 환경은 별도입니다. 앱이 닫혔거나 최신 상태가 없으면 통과합니다.
 
 과부하 때 거절된 호출은 도구가 다시 요청해야 합니다. 자동 재개가 필요하면 **새 세션**의 셸 대기를 이용하세요. 사용 중인 RAM을 강제 회수하지 않습니다. CLI에서는 `yeoyu connect status`로 상태를 봅니다. 명시적인 변경 예시는 `yeoyu connect enable claude --confirm`과 `yeoyu connect disable claude --confirm`입니다. 사용자 설정은 앱 경로를 포함하므로 공유하지 마세요.
 
@@ -47,7 +52,7 @@ IDE 내장 채팅만 쓴다면 이 단계는 건너뛰세요. 터미널에서 �
 
 ## 설치와 첫 실행
 
-1. **YEOYU-2.18.0.zip**과 **YEOYU-2.18.0.zip.sha256**을 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.18.0.zip.sha256`을 실행합니다.
+1. **YEOYU-2.18.1.zip**과 **YEOYU-2.18.1.zip.sha256**을 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.18.1.zip.sha256`을 실행합니다.
 2. 압축을 풀고 **Yeoyu 폴더 전체**를 원하는 위치로 옮깁니다. 기존 Orca Resources가 실행 중이면 메뉴 막대에서 종료한 뒤 **Yeoyu.app**을 엽니다. 메뉴 막대의 막대그래프를 한 번 클릭하면 [메인 화면](sessions.png)이 열립니다.
 3. 관찰에는 설정이 필요 없습니다. 앱의 빌드와 테스트, 직접 요청한 CLI 작업, 에이전트 시작 시점에 배정이 적용됩니다. 에이전트가 실행하는 명령은 에이전트가 관리합니다. 앱을 열면 화면 상단 메뉴 막대에 작은 막대그래프가 나타납니다. 대기 중인 요청이 있으면 대기 건수, 없으면 실행 건수나 Mac 전체 CPU 사용률을 표시합니다. 창을 닫아도 메뉴는 남습니다. 한 번 클릭하면 **메인**이 열립니다. 우클릭하거나 창 오른쪽 위의 **•••**를 눌러 사용 설명서와 설정, 종료 메뉴를 열 수 있습니다. CLI만 실행하면 메뉴는 생기지 않습니다. 메뉴에서 앱을 종료해도 CLI끼리 같은 배정 상태를 공유합니다.
 
@@ -146,7 +151,7 @@ Codex, Claude Code, Antigravity(agy), Gemini CLI를 지원합니다. 각 도구�
 
 앱의 **설정 → 도구 연결 → 다음 세션부터 대기할 작업**에서 지원 빌드·테스트 또는 모든 셸 명령을 선택합니다. CLI에서 선별하려면 `yeoyu agent codex --guard-builds` 또는 `yeoyu supervise --builds-only -- 도구이름`을 사용합니다. 기존 `--guard-shells`와 `supervise --`는 모든 명령 대기를 유지합니다.
 
-선별 모드는 Swift·Cargo·Go·npm의 지정 빌드와 테스트, pytest 등 고정된 패턴을 사용합니다. Bash와 Zsh의 시작 파일이 셸 안에서 비교합니다. 명령 원문은 YEOYU 프로세스에 전달하거나 기록하지 않습니다. 앱에서 기본 옵션으로 연 Claude Code는 도구 자체의 조건 필터를 사용합니다. 별도 스크립트, 별칭, 직접 실행은 놓칠 수 있고 복합 명령이나 인용문은 잘못 분류할 수 있습니다. 이 기능은 보안 필터가 아닙니다.
+선별 모드는 Swift·Cargo·Go·npm의 지정 빌드와 테스트, pytest 등 고정된 패턴을 사용합니다. Bash와 Zsh의 시작 파일이 셸 안에서 비교합니다. 명령 원문은 YEOYU 프로세스에 전달하거나 기록하지 않습니다. 앱에서 기본 옵션으로 연 Claude Code는 셸에서 한 번만 명령 유형을 검사합니다. 별도 스크립트, 별칭, 직접 실행은 놓칠 수 있고 복합 명령이나 인용문은 잘못 분류할 수 있습니다. 이 기능은 보안 필터가 아닙니다.
 
 **도구 실행**에서 기본 선택한 옵션입니다. 세션마다 켜거나 끌 수 있습니다. 지원 목록 외의 CLI도 `yeoyu supervise -- 도구이름`으로 열 수 있습니다. 기존 `yeoyu agent codex` 등의 CLI는 `--workers --guard-shells` 옵션을 추가해야 이 기능을 사용합니다.
 
@@ -263,7 +268,7 @@ yeoyu="$PWD/yeoyu"
 - 한 번만 쓸 때는 Claude Code 행의 **플러그인 → 실행** 또는 `yeoyu agent claude --plugin`을 선택하세요. 앱에 포함된 [세션 플러그인](https://code.claude.com/docs/en/plugins/overview)을 `--plugin-dir`로 로드합니다. 종료하면 연결이 끝납니다. 기존 프로젝트 보호가 있으면 기본을 선택해 중복을 피하세요. 플러그인과 프로젝트 보호의 대상은 아래 사전 보호와 같습니다.
 - Node·Python으로 실행한 AI는 YEOYU에서 도구를 열었고 부모와 자식의 PID·시작 시각이 실행 기록과 일치할 때 식별합니다. `yeoyu doctor --runtimes`로 도구별 연결 수를 확인하세요. 외부에서 연 일반 인터프리터의 명령 인자는 읽지 않습니다. 확인되지 않은 프로세스는 직접 지정할 수 있습니다.
 
-- [Claude Code](https://code.claude.com/docs/en/hooks)의 **사전 보호** 또는 `yeoyu agent claude --protect`는 이번 세션에만 적용합니다. 자체 `if` 필터가 있는 최신 버전에서 사용하세요. 구버전이 필터를 무시하면 가벼운 셸 호출에도 적용될 수 있습니다. Swift·Cargo의 build/test, npm test·run build, pnpm test·build, go test, xcodebuild, docker build, pytest를 호스트의 패턴으로 구별합니다. 다른 명령이나 별칭은 일치하지 않을 수 있습니다. Claude가 복잡한 셸 구문을 분해하지 못하면 관련 없는 호출에도 필터가 작동할 수 있습니다.
+- [Claude Code](https://code.claude.com/docs/en/hooks)의 **사전 보호** 또는 `yeoyu agent claude --protect`는 이번 세션에만 적용합니다. 호스트의 셸에서 빌드 여부를 한 번 검사합니다. Swift·Cargo의 build/test, npm test·run build, pnpm test·build, go test, xcodebuild, docker build, pytest를 호스트의 패턴으로 구별합니다. 다른 명령이나 별칭은 일치하지 않을 수 있습니다. 복잡한 셸 구문에서는 관련 없는 호출에도 필터가 작동할 수 있습니다.
 - [omp](https://github.com/can1357/oh-my-pi/blob/main/docs/extensions.md)의 **기타 → 하위 작업 보호** 또는 `yeoyu agent omp --protect`는 임시 로컬 확장으로 task 호출에만 적용합니다. 이번 세션 전용 보호는 다음 실행에서 옵션을 빼면 됩니다.
 - `yeoyu policy`는 앱의 자동 조절이 켜져 있고 최근 표본이 12초 이내일 때 ready, serial 또는 hold를 출력합니다. 그 외에는 off입니다. 메모리 위험, 지속 부하, 배정 부족, 디스크 여유 5 GiB 미만 등의 경우 hold를 반환합니다. 사전 보호는 hold일 때만 보류로 응답합니다. 동시에 들어온 요청은 4초 동안 시작 여유분을 함께 사용합니다. 여유분 소진 시 5초, 과부하 시 30초 뒤 재시도를 권합니다. 재시도는 도구가 결정합니다. 이 응답은 예약이나 실제 실행 확인이 아닙니다. 시작 안내와 별개이며 표준 입력을 연결하지 않습니다.
 - **빌드 병렬도 자동 설정**(GUI 기본 켜짐) 또는 `yeoyu agent codex --workers`는 새 도구 실행 시 CPU·메모리 여유에 따라 Cargo, CMake, CTest에 기본 병렬도를 제공합니다. 기존 값은 유지합니다. 하위 도구가 환경을 초기화하거나 옵션을 직접 주면 적용되지 않을 수 있습니다. 실행 중에는 갱신되지 않습니다.
@@ -384,7 +389,7 @@ macOS와 Xcode의 Swift 6.1.2, macOS 15.5 SDK에서 검증했습니다. 앱과 C
 
 ```zsh
 ./build.sh
-(cd dist && shasum -a 256 -c YEOYU-2.18.0.zip.sha256)
+(cd dist && shasum -a 256 -c YEOYU-2.18.1.zip.sha256)
 swift test -j 2
 python3 Tests/distribution.py
 python3 Tests/agents.py
@@ -394,7 +399,7 @@ python3 Tests/integration.py --tools
 python3 Tests/claude_offline.py
 ```
 
-`dist/Yeoyu/Yeoyu.app`, `dist/Yeoyu/yeoyu`, `dist/YEOYU-2.18.0.zip`과 체크섬을 생성합니다. 기존 개발용 `dist/orm`이 있으면 덮어쓰지 않습니다. 같은 도구 버전에서 경로 치환, 심볼 제거, 타임스탬프 고정과 파일 정렬로 빌드를 재현합니다. ZIP은 새 폴더에서 지정한 파일만 조립하며 로그와 검증 자료를 포함하지 않습니다.
+`dist/Yeoyu/Yeoyu.app`, `dist/Yeoyu/yeoyu`, `dist/YEOYU-2.18.1.zip`과 체크섬을 생성합니다. 기존 개발용 `dist/orm`이 있으면 덮어쓰지 않습니다. 같은 도구 버전에서 경로 치환, 심볼 제거, 타임스탬프 고정과 파일 정렬로 빌드를 재현합니다. ZIP은 새 폴더에서 지정한 파일만 조립하며 로그와 검증 자료를 포함하지 않습니다.
 
 빌드는 검토한 PDF를 앱에 포함하고 배포 폴더의 `Yeoyu-Manual.pdf`를 상대 링크로 연결합니다. 설명서 원본을 바꿨다면 Chrome이 설치된 Mac에서 `./Packaging/manual.sh`로 PDF를 다시 생성해 페이지 구성을 확인한 뒤 빌드하세요.
 

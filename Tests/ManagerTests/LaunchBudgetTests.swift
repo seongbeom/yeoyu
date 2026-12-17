@@ -140,4 +140,49 @@ final class LaunchBudgetTests: XCTestCase {
     receipt.issues = Array(repeating: .readback, count: 16)
     XCTAssertLessThanOrEqual(try JSONEncoder().encode(receipt).count, 512)
   }
+
+  func testCachedClaudeBurstCannotBlockItsOwnStartOrSpendAnotherHostsSlot() {
+    var s = baseline(3, 4096)
+    s.samples = [Sample(time: 10, cpu: 49, pressure: 2, spare: 9.4, disk: 80)]
+    let host = Identity(22, 70)
+    for i in 0..<32 {
+      let reply = s.admitGuard("build", now: 10 + Double(i) * 0.003, source: .claude, legacy: host)
+      XCTAssertFalse(reply.holding)
+    }
+    XCTAssertEqual(s.guardSlots, 1)
+    XCTAssertEqual(s.guardAllows, 1)
+    XCTAssertEqual(s.guardHolds ?? 0, 0)
+    XCTAssertTrue(s.admitGuard("build", now: 10.1, source: .claude, legacy: host).holding)
+    XCTAssertTrue(
+      s.admitGuard("build", now: 10.2, source: .claude, legacy: Identity(22, 71)).holding)
+    XCTAssertTrue(s.admitGuard("build", now: 10.3, source: .codex, legacy: host).holding)
+    XCTAssertTrue(s.admitGuard("agent", now: 10.4, source: .claude, legacy: host).holding)
+    XCTAssertEqual(s.guardStarts, [10])
+    XCTAssertFalse(s.admitGuard("build", now: 14, source: .claude, legacy: host).holding)
+    XCTAssertEqual(s.guardSlots, 1)
+    XCTAssertEqual(s.guardAllows, 2)
+  }
+
+  func testOnlyCachedCallerCanShareWhilePressureStaysSafe() {
+    var s = baseline(1, 4096)
+    let caller = Identity(22, 70)
+    XCTAssertFalse(s.admitGuard("build", now: 10, source: .claude, legacy: caller).holding)
+    for other in [nil, Identity(22, 71), Identity(23, 70)] {
+      XCTAssertTrue(s.admitGuard("build", now: 10.05, source: .claude, legacy: other).holding)
+    }
+    let fresh = s.admitGuard("build", now: 10.07, source: .claude)
+    XCTAssertEqual(fresh.retrySeconds, 5)
+    XCTAssertFalse(fresh.reason.contains("다른 AI"))
+    s.memoryRecovery = 3
+    let danger = s.admitGuard("build", now: 10.1, source: .claude, legacy: caller)
+    XCTAssertTrue(danger.holding)
+    XCTAssertEqual(danger.reason, s.holdReason)
+    s.memoryRecovery = 0
+    XCTAssertTrue(s.admitGuard("build", now: 10.41, source: .claude, legacy: caller).holding)
+    XCTAssertFalse(
+      s.admitGuard("build", now: 11, source: .claude, legacy: caller, requested: 10.06).holding)
+    XCTAssertFalse(s.admitGuard("build", now: 14.1, source: .claude).holding)
+    XCTAssertTrue(s.legacyClaudeStarts?.isEmpty == true)
+    XCTAssertTrue(s.admitGuard("build", now: 14.2, source: .claude).holding)
+  }
 }

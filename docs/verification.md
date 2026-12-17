@@ -1,6 +1,10 @@
-# YEOYU 2.18.0 검증
+# YEOYU 2.18.1 검증
 
 macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습니다. 저장소 루트에서 실행하세요.
+
+### 2.18.1 · Claude Code 중복 검사 회귀 시험
+
+임시 홈에서 메모리 주의, 여유 9.4 GiB, CPU 49%를 재현했습니다. 이전의 32개 검사를 한꺼번에 호출했을 때 2.18.0은 허용 1회·보류 31회, 수정본은 허용 1회·보류 0회였습니다. 실제 Vite 빌드를 실행하지 않고 합성 이벤트를 사용했습니다. 수정된 단일 규칙은 메모리 위험에서 Vite 빌드를 한 번 거절했고 `pwd`는 검사 없이 통과했습니다. 다른 프로세스와 PID 재사용, 시작 예약 만료, 압력 악화, 설정 충돌 및 해제도 별도로 시험합니다.
 
 ### 2.18.0 빌드 28 · 팀 설치와 업데이트 알림
 
@@ -455,7 +459,7 @@ macOS의 `proc_pidinfo`로 별도 확인한 에이전트 하위 작업의 우선
 ```sh
 swift test -j 2
 ./build.sh
-(cd dist && shasum -a 256 -c YEOYU-2.18.0.zip.sha256)
+(cd dist && shasum -a 256 -c YEOYU-2.18.1.zip.sha256)
 python3 Tests/distribution.py
 python3 Tests/agents.py
 python3 Tests/builds.py

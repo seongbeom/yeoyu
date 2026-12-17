@@ -1,5 +1,6 @@
 """No AI account, commands or real config. Test installed user hooks from unrelated folders."""
 import fcntl
+from hashlib import sha256
 import json
 import plistlib
 from pathlib import Path
@@ -90,7 +91,9 @@ if(reply) console.log(JSON.stringify(reply))
             obj = dict(toolName="task" if agent else "bash",input=dict(command=command))
         else:
             rules = json.loads((home / paths[tool]).read_text())["yeoyu" if tool=="agy" else "hooks"]
-            handler = rules["PreToolUse"][0 if agent else 1]["hooks"][0]
+            handlers = rules["PreToolUse"][0 if agent else 1]["hooks"]
+            assert len(handlers) == 1 and "if" not in handlers[0], (tool, len(handlers))
+            handler = handlers[0]
             argv = ["/bin/sh","-c",handler["command"]]
             obj = dict(toolCall=dict(args=dict(CommandLine=command))) if tool=="agy" else dict(tool_input=dict(command=command))
         return subprocess.check_output(argv,env=env,cwd=work,input=json.dumps(obj),text=True,timeout=5)
@@ -101,12 +104,11 @@ if(reply) console.log(JSON.stringify(reply))
                 print("Node unavailable, skipping omp runtime fixture")
                 continue
             signal(4)
-            if tool!="claude":
-                for cmd in ["pwd","git status","echo npm test","cat README.md","rg 'cargo test'"]:
-                    assert not call(tool,cmd)
-                assert not json.loads(ledger.read_bytes())["state"].get("guardResults")
-                for cmd in ["cargo test","cd client && npm run build","/usr/bin/swift test","pytest -q"]:
-                    assert "YEOYU" in call(tool,cmd)
+            for cmd in ["pwd","git status","echo npm test","cat README.md","rg 'cargo test'"]:
+                assert not call(tool,cmd)
+            assert not json.loads(ledger.read_bytes())["state"].get("guardResults")
+            for cmd in ["cargo test","cd client && npm run build","/usr/bin/swift test","pytest -q","cd client && KEY= MODE=dev npx vite build --outDir tmp"]:
+                assert "YEOYU" in call(tool,cmd)
             assert "YEOYU" in call(tool,secret,True)
             assert "YEOYU" in call(tool,"npm test " + secret + " $(touch SHOULD_NOT_RUN)")
             assert not (work / "SHOULD_NOT_RUN").exists()
@@ -142,6 +144,46 @@ if(reply) console.log(JSON.stringify(reply))
             assert dest.read_bytes()==original[tool] and dest.stat().st_mode & 0o777 == 0o640
         else:
             assert not dest.exists()
+    # Reconstruct the previous many-handler registration in two different
+    # user files. Exercise the actual receipt and avoid copying personal settings.
+    target = home / paths["claude"]
+    receipt = target.parent / ".yeoyu-claude-v1.json"
+    for existing in [True, False]:
+        if not existing:
+            target.unlink()
+        change("claude")
+        installed = target.read_bytes()
+        meta = json.loads(receipt.read_bytes())
+        start, count = meta["offset"], meta["count"]
+        fragment = installed[start:start+count]
+        rules = json.loads(installed)["hooks"]["PreToolUse"][1]["hooks"]
+        assert len(rules) == 1
+        old = [{"type":"command", "if":f"Bash(test{i} *)", "timeout":3,
+                "command":"example protect claude-build </dev/null"} for i in range(32)]
+        def encode(obj):
+            return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
+        previous = fragment.replace(encode(rules), encode(old))
+        assert previous != fragment
+        legacy = installed[:start] + previous + installed[start+count:]
+        meta.update(count=len(previous), after=sha256(legacy).hexdigest())
+        target.write_bytes(legacy)
+        receipt.write_bytes(encode(meta))
+        assert json.loads(run("connect", "status"))["claude"] == "repair"
+        run("connect", "repair", "claude", ok=False)
+        target.write_bytes(legacy + b" ")
+        change("claude", "repair", ok=False)
+        assert target.read_bytes() == legacy + b" " and receipt.read_bytes() == encode(meta)
+        target.write_bytes(legacy)
+        assert change("claude", "repair") == b"installed"
+        assert target.read_bytes() == installed
+        change("claude", "repair", ok=False)
+        assert change("claude", "disable") == b"off"
+        if existing:
+            assert target.read_bytes() == original["claude"]
+        else:
+            assert not target.exists()
+            target.write_bytes(original["claude"])
+    print("Claude 32 handlers to one, conflict refusal and byte-exact removal OK")
     target=home / paths["codex"]
     for data in [b"[]",b"{",b'{"hooks":false}',b'{"hooks":{},"hooks":{}}', b'{"hooks":{"PreToolUse":null}}']:
         target.write_bytes(data)

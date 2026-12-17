@@ -165,7 +165,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     if capture == nil {
       show()
       let key = "UserGuardIntroductionV1"
-      if !UserDefaults.standard.bool(forKey: key) {
+      if !UserDefaults.standard.bool(forKey: key) || UserGuard(source: .claude).status() == "repair"
+      {
         UserDefaults.standard.set(true, forKey: key)
         monitor.connections = true
       }

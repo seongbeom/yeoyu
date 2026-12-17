@@ -13,6 +13,7 @@ typedef struct {
     char name[64];
 } Row;
 uint64_t birth(pid_t pid);
+pid_t hook_host(uint64_t *started);
 int directory_for(pid_t pid, uint64_t expected, char *out, size_t size);
 int rows(Row *out, int count, int detailed);
 void trap_cancel(void);

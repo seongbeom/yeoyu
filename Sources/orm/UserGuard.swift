@@ -19,12 +19,22 @@ extension GuardSource {
     "pnpm run build", "yarn build", "yarn test", "bun test", "go test", "go build",
     "xcodebuild", "docker build", "docker compose build", "pytest", "python -m pytest",
     "python3 -m pytest", "make", "cmake --build", "gradle build", "gradlew test",
-    "mvn test", "mvn package", "npx jest", "npx playwright test", "npx vitest",
+    "npx vite build", "vite build", "mvn test", "mvn package", "npx jest", "npx playwright test",
+    "npx vitest",
   ]
   static var pattern: String {
     let choices = builds.map { $0.replacingOccurrences(of: " ", with: "[[:blank:]]+") }
       .joined(separator: "|")
-    return #"(^|[;&|])[[:blank:]]*([^[:space:];&|]*/)?("# + choices + #")([[:space:];&|]|$)"#
+    return #"(^|[;&|])[[:blank:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:];&|]*[[:blank:]]+)*"#
+      + #"([^[:space:];&|]*/)?("# + choices + #")([[:space:];&|]|$)"#
+  }
+
+  // One shell handler per event. Hosts that ignore per-handler "if" would
+  // otherwise reserve a slot and immediately reject the very same tool call.
+  // The host shell filters stdin locally. Only a fixed event reaches YEOYU.
+  static func buildFilter(_ field: String) -> String {
+    "/usr/bin/plutil -extract " + field + " raw -o - - 2>/dev/null"
+      + " | LC_ALL=C /usr/bin/grep -Eq " + quote(pattern)
   }
 
   func registration(binary: String) throws -> Data {
@@ -58,9 +68,7 @@ extension GuardSource {
       if let field {
         // plutil and grep run inside the host's hook, without passing the
         // payload to YEOYU. A missing field or malformed event passes through.
-        test +=
-          " && /usr/bin/plutil -extract " + field + " raw -o - - 2>/dev/null"
-          + " | LC_ALL=C /usr/bin/grep -Eq " + quote(Self.pattern)
+        test += " && " + Self.buildFilter(field)
       }
       let command = "if " + test + "; then " + path + " protect " + event + " </dev/null; fi"
       return ["type": "command", "command": command, "timeout": 3]
@@ -68,20 +76,11 @@ extension GuardSource {
     let agent =
       self == .agy
       ? "^invoke_subagent$" : self == .codex ? "^(Agent|spawn_agent)$" : "^(Agent|Task)$"
-    var shell: [[String: Any]]
-    if self == .claude {
-      shell = Self.builds.map { build in
-        var rule = handler("claude-build")
-        rule["if"] = "Bash(" + build + " *)"
-        return rule
-      }
-    } else {
-      shell = [
-        self == .agy
-          ? handler("agy-shell", field: "toolCall.args.CommandLine")
-          : handler("codex-build", field: "tool_input.command")
-      ]
-    }
+    let shell = [
+      self == .agy
+        ? handler("agy-shell", field: "toolCall.args.CommandLine")
+        : handler(rawValue + "-build", field: "tool_input.command")
+    ]
     let events: [[String: Any]] = [
       ["matcher": agent, "hooks": [handler(self == .agy ? "agy" : rawValue + "-agent")]],
       ["matcher": self == .agy ? "^run_command$" : "^Bash$", "hooks": shell],
@@ -256,6 +255,16 @@ struct UserGuard {
     }
   }
 
+  private func needsRepair(_ bytes: Data, _ meta: Receipt) -> Bool {
+    guard source == .claude, meta.offset >= 0, meta.offset <= bytes.count,
+      meta.count > 0, meta.count <= bytes.count - meta.offset
+    else { return false }
+    let fragment = bytes[meta.offset..<(meta.offset + meta.count)]
+    let marker = Data(" protect claude-build </dev/null".utf8)
+    guard let first = fragment.range(of: marker) else { return false }
+    return fragment[first.upperBound...].range(of: marker) != nil
+  }
+
   func status() -> String {
     do {
       guard let dir = try directory(create: false) else { return "off" }
@@ -265,11 +274,12 @@ struct UserGuard {
       guard let current = try read(dir, name), digest(current) == meta.after else {
         return "changed"
       }
-      return meta.executable == digest(Data(binary.utf8)) ? "installed" : "moved"
+      guard meta.executable == digest(Data(binary.utf8)) else { return "moved" }
+      return needsRepair(current, meta) ? "repair" : "installed"
     } catch { return "changed" }
   }
 
-  func apply(enable: Bool) throws {
+  func apply(enable: Bool, repair: Bool = false) throws {
     // A mistyped temporary HOME must not fall back to the login account.
     if let requested = getenv("HOME"), home == Broker.home {
       guard let raw = String(validatingUTF8: requested), raw.hasPrefix("/"),
@@ -280,10 +290,12 @@ struct UserGuard {
     guard let dir = try directory(create: enable) else { throw conflict }
     defer { close(dir) }
     guard flock(dir, LOCK_EX | LOCK_NB) == 0 else { throw conflict }
-    let old = try read(dir, name)
+    let current = try read(dir, name)
+    var restored = current
     let stamp = try read(dir, receipt)
-    if !enable {
-      guard let old, let stamp else { throw conflict }
+    if repair && (!enable || source != .claude) { throw conflict }
+    if !enable || repair {
+      guard let old = current, let stamp else { throw conflict }
       let meta = try JSONDecoder().decode(Receipt.self, from: stamp)
       guard digest(old) == meta.after, meta.offset >= 0, meta.offset <= old.count,
         meta.count > 0, meta.count <= old.count - meta.offset
@@ -293,11 +305,18 @@ struct UserGuard {
       guard meta.before == nil ? original.isEmpty : digest(original) == meta.before else {
         throw conflict
       }
-      try replace(dir, name, old: old, new: meta.before == nil ? nil : original)
-      try replace(dir, receipt, old: stamp, new: nil)
-      return
+      if !repair {
+        try replace(dir, name, old: old, new: meta.before == nil ? nil : original)
+        try replace(dir, receipt, old: stamp, new: nil)
+        return
+      }
+      guard meta.executable == digest(Data(binary.utf8)), needsRepair(old, meta) else {
+        throw conflict
+      }
+      restored = meta.before == nil ? nil : original
     }
-    guard stamp == nil, binary.hasPrefix("/"),
+    let old = restored
+    guard repair || stamp == nil, binary.hasPrefix("/"),
       !binary.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
     else { throw conflict }
     let events = try source.registration(binary: binary)
@@ -323,9 +342,9 @@ struct UserGuard {
       before: old.map(digest), after: digest(bytes), offset: old == nil ? 0 : offset,
       count: old == nil ? bytes.count : insertion.count, executable: digest(Data(binary.utf8)))
     let encoded = try JSONEncoder().encode(meta)
-    try replace(dir, receipt, old: nil, new: encoded)
-    do { try replace(dir, name, old: old, new: bytes) } catch {
-      try? replace(dir, receipt, old: encoded, new: nil)
+    try replace(dir, receipt, old: stamp, new: encoded)
+    do { try replace(dir, name, old: current, new: bytes) } catch {
+      try? replace(dir, receipt, old: encoded, new: stamp)
       throw error
     }
   }

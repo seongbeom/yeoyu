@@ -225,8 +225,8 @@ struct Runner {
     var result: Int32 = 0
     for original in commands {
       var command = original
-      // Some Claude shells bypass functions. Let Claude match the command
-      // internally, and invoke a fixed, stdin-disconnected admission hook.
+      // Some Claude shells bypass functions. Filter the event in the host shell
+      // and invoke a fixed, stdin-disconnected admission hook.
       if nativeClaude, let lease {
         let check = [
           binaryPath, "--state-dir", broker.directory.path, "_prebuild", lease.id.uuidString,

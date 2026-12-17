@@ -138,9 +138,9 @@ final class WatchTests: XCTestCase {
     let config = try AgentTool.claude.options(
       executable: "claude", claudeHooks: false, protection: true
     ).commands[0][2]
-    XCTAssertTrue(config.contains("Bash(cargo test *)"))
+    XCTAssertEqual(config.components(separatedBy: "protect claude-build").count, 2)
     XCTAssertTrue(config.contains("protect claude-build </dev/null"))
-    XCTAssertFalse(config.contains("tool_input"))
+    XCTAssertTrue(config.contains("plutil -extract tool_input.command"))
   }
 
   func testGrowthUsesMatchingCompleteSamples() {

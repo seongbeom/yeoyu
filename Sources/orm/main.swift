@@ -6,6 +6,7 @@ let helpText = """
   yeoyu dashboard [--orca] | status | check | history | projects | sessions [--orca] | on | off
   yeoyu plan job|io|jest|playwright|batch [옵션] [-- 명령 인자…]  (실행 없이 예상 배정)
   yeoyu disk [--worktrees] [폴더]       (현재 폴더 또는 지정한 폴더의 익명 용량 요약)
+  yeoyu connect repair claude --confirm (Claude 중복 검사 수정)
   yeoyu connect status | connect enable|disable codex|claude|agy|omp --confirm (사용자 단위 훅)
   yeoyu instructions [--local]         (작업량 안내문, --local도 경로 미포함)
   yeoyu report                         (식별자 없는 자원 요약)
@@ -89,11 +90,11 @@ func main() throws -> Int32 {
             ($0.rawValue, UserGuard(source: $0).status())
           }))
     } else {
-      guard args.count == 3, ["enable", "disable"].contains(args[0]),
+      guard args.count == 3, ["enable", "disable", "repair"].contains(args[0]),
         let source = GuardSource(rawValue: args[1]), args[2] == "--confirm"
       else { throw Problem("사용자 설정 변경은 명시적인 --confirm이 필요합니다.") }
       let item = UserGuard(source: source)
-      try item.apply(enable: args[0] == "enable")
+      try item.apply(enable: args[0] != "disable", repair: args[0] == "repair")
       print(item.status())
     }
   case "effect":

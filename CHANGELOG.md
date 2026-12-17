@@ -2,6 +2,16 @@
 
 [한국어 안내](README.md) · [English](#english) · [공개 버전 목록](https://github.com/seongbeom/yeoyu/releases)
 
+## 2.18.1 · Claude Code의 반복 거절 수정
+
+Claude Code가 한 번의 셸 요청에 여러 규칙을 실행하면 먼저 통과한 검사가 뒤따른 검사를 막는 문제가 있었습니다. 새 연결은 빌드·테스트 여부를 로컬 셸에서 한 번만 확인합니다. 환경 변수가 앞에 온 Vite 빌드도 선별합니다. 사용자의 명령과 프롬프트는 YEOYU에 보내지 않습니다.
+
+Claude Code를 이미 연결했다면 **AI 도구 연결 → 모든 프로젝트 → 중복 검사 수정**이 표시되는지 확인하세요. 표시되면 수정을 승인하고 Claude Code를 다시 여세요. 다른 사용자 설정은 유지합니다.
+
+기존 세션의 짧은 중복 호출은 동일한 호스트 프로세스와 시작 시각을 기준으로 제한적으로 묶습니다. 명령을 식별하지 않기 때문에 기존 세션에서 0.4초 안에 시작한 서로 다른 호출이 묶이거나 늦은 중복 호출은 거절될 수 있습니다. 정확한 적용을 위해 도구를 다시 여세요. 위험한 메모리 압력에서는 계속 새 작업을 보류합니다.
+
+**English** · A single host-side Bash check prevents one Claude Code request from reserving a slot and then blocking itself. Approve **중복 검사 수정** if shown and reopen Claude Code. Existing sessions have a limited timing-based fallback. The app updater does not rewrite your settings.
+
 ## 2.18.0 · 여러 AI가 같은 Mac에서 일할 때
 
 메뉴 막대의 그래프를 우클릭하거나 메인 상단에서 **AI 도구 연결**을 누르면 바로 설정할 수 있습니다. 설정을 저장하면 **설정 완료**가 표시됩니다. 이 Mac을 켠 뒤 확인한 작업이 없으면 **확인한 작업 0건**, 작업을 확인한 뒤에는 **실행 허용**과 **보류** 건수를 표시합니다.

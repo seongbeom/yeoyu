@@ -72,6 +72,12 @@ func projectHooks(
           withJSONObject: tool == .agy ? agyProtection() : protectionSettings(codex: true),
           options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
     }
+    if protection && tool == .claude {
+      originals.append(
+        try JSONSerialization.data(
+          withJSONObject: protectionSettings(codex: false, previousClaude: true),
+          options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
+    }
     if protection && tool == .codex {
       originals.append(
         try JSONSerialization.data(

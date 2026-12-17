@@ -1,4 +1,30 @@
 import Foundation
+import Telemetry
+
+// Compatibility only for a client already running when its user hook was
+// replaced. Legacy shells have no tool-use ID on stdin. Bound the approximation
+// to the same host PID + birth time, one short burst and the original slot.
+struct LegacyClaudeStart: Codable {
+  let host: Identity
+  let time: Double
+  let requested: Double
+  var remaining: Int
+
+  static func caller() -> (Identity, Double)? {
+    let receipt = Broker.home.appendingPathComponent(".claude/.yeoyu-claude-v1.json")
+    var st = stat()
+    guard lstat(receipt.path, &st) == 0, st.st_uid == getuid(),
+      st.st_mode & S_IFMT == S_IFREG
+    else { return nil }
+    var started: UInt64 = 0
+    let key = Identity(hook_host(&started))
+    let repaired =
+      UInt64(max(0, st.st_mtimespec.tv_sec)) * 1_000_000
+      + UInt64(st.st_mtimespec.tv_nsec / 1000)
+    guard key.pid > 1, key.stamp > 0, started > 0, key.stamp < repaired else { return nil }
+    return (key, Double(started) / 1_000_000)
+  }
+}
 
 // The host chooses the event. No parsing of tool input, command or environment.
 // A live dashboard owns the lock and refreshes the ledger every three seconds.
@@ -65,27 +91,32 @@ struct ResourcePolicy: Encodable {
     let serial = state.calm < 3 || s.pressure > 1
     let slots = min(state.capacity - state.reserved, Int(state.remainingMiB / Scheduler.guardCost))
     let full = state.guardSlots > 0 && (slots <= 0 || serial)
-    if state.memoryHold || (!full && state.remainingMiB < Scheduler.guardCost) {
-      mode = "hold"
-      reason = state.memoryHold ? state.holdReason : "남은 메모리 예산 부족"
-      retrySeconds = 30
-      return
-    }
-    if full || s.pressure >= 4 || state.streak >= 2 || state.capacity == 0 || state.diskLow || low
-      || state.reserved >= state.capacity
+    let blocked: String?
+    if state.memoryHold {
+      blocked = state.holdReason
+    } else if state.diskLow {
+      blocked = "저장 공간 5 GiB 미만"
+    } else if low {
+      blocked = "여유 메모리 부족"
+    } else if state.streak >= 2 || state.capacity == 0 {
+      blocked = state.reason
+    } else if state.reserved - state.guardSlots >= state.capacity
       || state.jobs.contains(where: { $0.started == nil && state.budgetBlock($0, now: now) == nil })
     {
+      blocked = "기존 작업 우선"
+    } else if !full && state.remainingMiB < Scheduler.guardCost {
+      blocked = "남은 메모리 예산 부족"
+    } else {
+      blocked = nil
+    }
+    if let blocked {
       mode = "hold"
-      reason =
-        full
-        ? "다른 AI 작업 시작 중 · 다음 측정 대기"
-        : state.diskLow
-          ? "저장 공간 5 GiB 미만"
-          : low
-            ? "여유 메모리 부족"
-            : s.pressure >= 4
-              ? "메모리 위험" : state.streak >= 2 || state.capacity == 0 ? state.reason : "기존 작업 우선"
-      retrySeconds = full ? 5 : 30
+      reason = blocked
+      retrySeconds = 30
+    } else if full {
+      mode = "hold"
+      reason = "방금 허용한 작업의 시작 예약 · 최대 4초"
+      retrySeconds = 5
     } else {
       mode = serial || slots == 1 ? "serial" : "ready"
       reason = mode == "serial" ? "한 번에 하나씩" : "시작 가능"
@@ -103,6 +134,7 @@ struct ResourcePolicy: Encodable {
         let lineage =
           state.budgets != nil || state.jobs.contains(where: { $0.shellHost == true })
           ? Forest().lineage(Identity(getppid())) : []
+        let legacy = source == .claude && event == "build" ? LegacyClaudeStart.caller() : nil
         try broker.turn { scheduler, now in
           let host = lineage.first { key in
             scheduler.jobs.contains { job in
@@ -110,7 +142,9 @@ struct ResourcePolicy: Encodable {
             }
           }
           let root = lineage.first { scheduler.budget($0, now: now) != nil }
-          policy = scheduler.admitGuard(event, now: now, source: source, host: host, root: root)
+          policy = scheduler.admitGuard(
+            event, now: now, source: source, host: host, root: root, legacy: legacy?.0,
+            requested: legacy?.1)
         }
       } catch { return ResourcePolicy(nil, now: clock) }
     }
@@ -176,7 +210,7 @@ extension Broker {
 
 func protectionSettings(
   codex: Bool, includeShell: Bool = false, legacy: Bool = false, plugin: Bool = false,
-  waitCommand: String? = nil
+  waitCommand: String? = nil, previousClaude: Bool = false
 ) -> [String:
   Any]
 {
@@ -193,6 +227,20 @@ func protectionSettings(
   }
   if !codex {
     if waitCommand != nil { hooks = [] }
+    if !previousClaude {
+      let check = waitCommand ?? (command + "build")
+      let filtered =
+        "if " + GuardSource.buildFilter("tool_input.command")
+        + "; then " + check + " </dev/null; fi"
+      hooks.append([
+        "matcher": "^Bash$",
+        "hooks": [
+          ["type": "command", "command": filtered, "timeout": waitCommand == nil ? 3 : 128]
+        ],
+      ])
+      return ["hooks": ["PreToolUse": hooks]]
+    }
+    // Only for byte-for-byte removal of a previous project installation.
     let builds = [
       "swift build", "swift test", "cargo build", "cargo test", "npm test", "npm run build",
       "pnpm test", "pnpm build", "go test", "xcodebuild", "docker build", "pytest",
@@ -331,6 +379,10 @@ extension Scheduler {
   mutating func expireGuards(now: Double) {
     let valid: (Double) -> Bool = { (0..<4).contains(now - $0) }
     guardStarts = enabled ? guardStarts?.filter(valid) : nil
+    let starts = guardStarts ?? []
+    legacyClaudeStarts = legacyClaudeStarts?.filter {
+      $0.remaining > 0 && starts.contains($0.time)
+    }
     for i in jobs.indices where jobs[i].shellApprovals != nil {
       jobs[i].shellApprovals = enabled ? jobs[i].shellApprovals?.filter(valid) : nil
     }
@@ -348,11 +400,29 @@ extension Scheduler {
 
   mutating func admitGuard(
     _ event: String, now: Double, source: GuardSource? = nil, host: Identity? = nil,
-    root: Identity? = nil
+    root: Identity? = nil, legacy: Identity? = nil, requested: Double? = nil
   )
     -> ResourcePolicy
   {
     expireGuards(now: now)
+    let caller = source == .claude && event == "build" ? legacy : nil
+    if let caller,
+      let i = legacyClaudeStarts?.firstIndex(where: {
+        // Use shell creation time. CLI startup and ledger locking can take longer
+        // than the burst, particularly while the Mac is busy.
+        $0.host == caller && abs($0.requested - (requested ?? now)) < 0.4
+      }),
+      let start = legacyClaudeStarts?[i].time, let slot = guardStarts?.firstIndex(of: start)
+    {
+      // Recheck pressure without charging this host for its own start twice.
+      var snapshot = self
+      snapshot.guardStarts?.remove(at: slot)
+      let reply = ResourcePolicy(snapshot, now: now, root: root ?? host)
+      if !reply.holding {
+        legacyClaudeStarts?[i].remaining -= 1
+        return reply
+      }
+    }
     let index = host.flatMap { key in
       jobs.firstIndex { $0.shellHost == true && !$0.orphan && $0.children.contains(key) }
     }
@@ -379,6 +449,12 @@ extension Scheduler {
     } else {
       guardAllows = (guardAllows ?? 0) + 1
       guardStarts = (guardStarts ?? []) + [now]
+      if let caller {
+        legacyClaudeStarts =
+          (legacyClaudeStarts ?? []) + [
+            LegacyClaudeStart(host: caller, time: now, requested: requested ?? now, remaining: 31)
+          ]
+      }
       if event == "build", let index {
         jobs[index].shellApprovals = (jobs[index].shellApprovals ?? []) + [now]
       }
