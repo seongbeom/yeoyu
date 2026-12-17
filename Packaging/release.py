@@ -187,3 +187,4 @@ if __name__ == "__main__":
         audit()
     else:
         check(DIST)
+        verify_priority()
