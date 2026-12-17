@@ -6,6 +6,11 @@ if (( $# > 1 )) || [[ "${1:-}" != "" && $1 != --release ]]; then
   echo 'Usage: ./verify.sh [--release]' >&2
   exit 2
 fi
+# The Darwin restoration probe must start at the default priority.
+if [[ "${1:-}" == --release ]] && (( $(/bin/ps -o nice= -p $$) != 0 )); then
+  echo 'Run ./verify.sh --release at default priority. Use YEOYU_BUILD_JOBS=1 to limit compiler load.' >&2
+  exit 64
+fi
 unset PYTHONOPTIMIZE
 git diff --check
 git diff --cached --check
