@@ -6,17 +6,20 @@ if (( $# > 1 )) || [[ "${1:-}" != "" && $1 != --release ]]; then
   echo 'Usage: ./verify.sh [--release]' >&2
   exit 2
 fi
-# The Darwin restoration probe must start at the default priority.
-if [[ "${1:-}" == --release ]] && (( $(/bin/ps -o nice= -p $$) != 0 )); then
-  echo 'Run ./verify.sh --release at default priority. Use YEOYU_BUILD_JOBS=1 to limit compiler load.' >&2
-  exit 64
-fi
 unset PYTHONOPTIMIZE
 git diff --check
 git diff --cached --check
 xcrun swift-format lint --recursive --strict Sources/orm Tests/ManagerTests Packaging/Icon.swift
 mkdir -p .integration
 YEOYU_TEST_SCREENSHOTS="$PWD/.integration" swift test -j "${YEOYU_BUILD_JOBS:-2}" -Xswiftc -warnings-as-errors
+# A shell's nice value is not the effective Darwin priority of a spawned task.
+# Exercise the same disposable child used by the release probe before packaging.
+if [[ "${1:-}" == --release ]]; then
+  .build/debug/orm doctor --priority || {
+    echo "Cannot verify Darwin priority restoration. Run at default priority." >&2
+    exit 64
+  }
+fi
 python3 Tests/selective.py --debug
 python3 Tests/user_guard.py --debug
 python3 Tests/connection_paths.py
