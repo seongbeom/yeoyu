@@ -18,6 +18,8 @@
 - **Topics** · `macos`, `swift`, `swiftui`, `menu-bar-app`, `ai-agents`, `claude-code`, `codex-cli`, `antigravity`, `process-monitor`, `memory-pressure`, `resource-management`, `developer-tools`
 - **Social preview** · [한국어](docs/flow-ko.png) · [English](docs/flow-en.png)
 
+기여자는 작업 브랜치에서 PR을 열어 주세요. main에는 GitHub Actions의 `check`를 통과한 커밋만 반영합니다. 워크플로에서 외부 액션은 전체 커밋 해시로 고정하고 Dependabot 변경은 검토 후 반영합니다.
+
 재현 가능한 작은 변경을 권장합니다. 문제가 생긴 macOS와 Swift 버전, 기대한 결과, 관찰한 결과를 적어 주세요. 공개 예시는 가상의 작업과 임시 폴더로 재현하세요. 한국어와 영어 모두 가능합니다.
 
 1. [로컬 검증](docs/verification.md)에 따라 앱을 빌드하고 관련 테스트를 실행합니다.

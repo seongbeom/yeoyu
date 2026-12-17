@@ -1,4 +1,4 @@
-"""Read-only checks by default. Only the explicit publish command writes to GitHub."""
+"""Read-only checks by default. Only stage and publish write to GitHub."""
 import argparse
 from hashlib import sha256
 import json
@@ -130,16 +130,42 @@ def verify_priority():
         print("Packaged app passed normal, background, restoration and disconnect checks")
 
 
-def publish():
+def release_head():
+
     require(output("git", "branch", "--show-current") == "main" and not output("git", "status", "--porcelain"),
             "Commit the release on clean main first")
     require(output("git", "remote", "get-url", "--push", "origin") in (URL, URL + ".git", "git@github.com:" + REPO + ".git"),
             "Unexpected push destination")
-    check(DIST)
-    verify_priority()
     head = output("git", "rev-parse", "HEAD")
     run("git", "fetch", "origin", "main")
     run("git", "merge-base", "--is-ancestor", "origin/main", head)
+    return head
+
+
+def stage():
+    head = release_head()
+    ref = f"refs/heads/verify/{head[:12]}"
+    run("git", "push", "origin", f"{head}:{ref}")
+    print("Check this commit before publishing:", head)
+
+
+def require_quality(head):
+    # Check the latest run of this repository's workflow, not any status
+    # someone happened to name "check" on a pull request.
+    runs = api(f"actions/workflows/quality.yml/runs?event=push&head_sha={head}&per_page=1")["workflow_runs"]
+    require(runs and runs[0]["head_sha"] == head and runs[0]["conclusion"] == "success"
+            and runs[0]["head_branch"] in ("main", f"verify/{head[:12]}"),
+            "Stage this commit and wait for Quality to pass before publishing")
+    jobs = api(f"actions/runs/{runs[0]['id']}/jobs")["jobs"]
+    require(any(job["name"] == "check" and job["conclusion"] == "success"
+                and job["head_sha"] == head for job in jobs), "Required check did not pass")
+
+
+def publish():
+    head = release_head()
+    require_quality(head)
+    check(DIST)
+    verify_priority()
     previous = plistlib.loads(subprocess.check_output(["git", "show", "origin/main:Info.plist"]))
     if output("git", "rev-parse", "origin/main") != head:
         require(int(BUILD) > int(previous["CFBundleVersion"]) and
@@ -179,10 +205,12 @@ def audit():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", nargs="?", choices=["check", "publish", "audit"], default="check")
+    parser.add_argument("action", nargs="?", choices=["check", "stage", "publish", "audit"], default="check")
     action = parser.parse_args().action
     if action == "publish":
         publish()
+    elif action == "stage":
+        stage()
     elif action == "audit":
         audit()
     else:

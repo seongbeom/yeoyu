@@ -2,6 +2,8 @@
 
 [한국어](#한국어) · [English](#english) · [日本語](#日本語) · [简体中文](#简体中文)
 
+[비공개 신고 · Report privately · 非公開で報告 · 私密报告](https://github.com/seongbeom/yeoyu/security/advisories/new)
+
 ## 한국어
 
 저장소의 Security 탭에서 비공개 취약점 신고를 사용할 수 있다면 그 경로로 알려 주세요. 사용이 불가능하면 공개 이슈에는 비공개 연락 경로를 요청하는 내용만 적어 주세요. 재현 절차와 취약점 세부 사항은 공개하지 마세요.
