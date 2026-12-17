@@ -113,7 +113,9 @@ if(reply) console.log(JSON.stringify(reply))
                 print("Node unavailable, skipping omp runtime fixture")
                 continue
             signal(4)
-            for cmd in ["cat <<'EOF'\nmake test\nEOF", "cat <<-END\n\tnpm test\n\tEND",
+            for cmd in ["echo $(date) npm test", "echo $(echo $(date)) make test", "make $(date) --help",
+                        "bash -c 'echo npm test'", "echo '$(npm test)'", "timeout 10 git status",
+                        'echo "\\$(npm test)"', "sh -c 'make --help'", "cat <<'EOF'\nmake test\nEOF", "cat <<-END\n\tnpm test\n\tEND",
                         "make --help", "make -n", "xcodebuild -version", "swift test --help",
                         "docker compose up", "pnpm --filter web lint", "npm run buildinfo",
                         'echo "hello\nnpm test later\n"', "echo 'hello\ncargo build\n'",
@@ -122,7 +124,14 @@ if(reply) console.log(JSON.stringify(reply))
                         "cat README.md # ; cargo test", r"echo ok\; npm test later"]:
                 assert not call(tool,cmd), (tool, cmd)
             assert not json.loads(ledger.read_bytes())["state"].get("guardResults")
-            for cmd in ["env -i MODE=test npm run build", "env -u A cargo test", "mvn clean package",
+            # Host startup time can outlive a scheduler sample. Refresh the synthetic pressure.
+            signal(4)
+            for index, cmd in enumerate(["npm test $(date)", "echo $(echo $(cargo test))",
+                        "bash -lc 'cd ui && npm test'", "sh -c 'make --help; swift build'",
+                        'echo "$(cd src && cargo test)"', "nice -n 12 cargo build",
+                        "timeout 30 pnpm build", "poetry run pytest", "uv run python -m pytest",
+                        "xcrun --sdk macosx swift test", "go -C ui build", "if true; then make; fi",
+                        "env -i MODE=test npm run build", "env -u A cargo test", "mvn clean package",
                         "pnpm dlx vitest run", "cat <<EOF\nplain\nEOF\ncargo test",
                         "cat <<< label\nmake test", "npx tsc", "cargo +stable clippy", "cargo bench", "npm run build:prod", "pnpm --filter app build", "pnpm exec vitest run",
                         "yarn workspace web build", "bun run build", "./gradlew assembleDebug",
@@ -132,8 +141,11 @@ if(reply) console.log(JSON.stringify(reply))
                         "npm run "+chr(92)+"\nbuild", "cargo test", "cd client && npm run build", "/usr/bin/swift test",
                         "pytest -q", "cd client && KEY= MODE=dev npx vite build --outDir tmp",
                         "env MODE=test npm run build", "npm --prefix app run build",
-                        "pnpm -C app build", "echo 'unused; note' && pnpm --dir app test"]:
+                        "pnpm -C app build", "echo 'unused; note' && pnpm --dir app test"]):
+                if index and index % 12 == 0:
+                    signal(4)
                 assert "YEOYU" in call(tool,cmd), (tool, cmd)
+            signal(4)
             assert "YEOYU" in call(tool,secret,True)
             assert "YEOYU" in call(tool,"npm test " + secret + " $(touch SHOULD_NOT_RUN)")
             assert not (work / "SHOULD_NOT_RUN").exists()

@@ -12,10 +12,26 @@ extension GuardSource {
         else if (words[i] ~ /^(.*\/)?env$/) {
           i++
           while (i<=n && (words[i]=="-i" || words[i]=="-u")) i+=(words[i]=="-u" ? 2 : 1)
-        } else break
+        } else if (words[i] ~ /^(.*\/)?nice$/) {
+          i++
+          if (words[i]=="-n") i+=2
+          else if (words[i] ~ /^-[0-9]+$/) i++
+        } else if (words[i] ~ /^(.*\/)?(timeout|gtimeout)$/) i+=2
+        else if (words[i] ~ /^(if|then|elif|else|do|!|\{)$/) i++
+        else break
       }
       if (i>n) return 0
       tool=words[i++]; sub(/^.*\//,"",tool)
+      if (tool ~ /^(bash|zsh|sh|dash)$/ && words[i] ~ /^-[ilxeu]*c$/ && i<n && queued<16) {
+        scripts[++queued]=words[i+1]
+        return 0
+      }
+      if (tool ~ /^(uv|poetry)$/ && words[i]=="run") { i++; tool=words[i++] }
+      if (tool=="xcrun") {
+        if (words[i]=="--sdk" || words[i]=="-sdk") i+=2
+        tool=words[i++]
+      }
+      if (tool=="go" && words[i]=="-C") i+=2
       for (j=i;j<=n && words[j]!="--";j++) {
         if (words[j] ~ /^(--help|--version)$/) return 0
         if (tool=="xcodebuild" && words[j] ~ /^-(help|version|list|showsdks|showBuildSettings)$/) return 0
@@ -58,32 +74,48 @@ extension GuardSource {
     }
     function finish(    k) {
       flushWord()
-      if (n && heavy()) { found=1; exit }
+      if (n && heavy()) { found=1; exit 0 }
       for (k in words) delete words[k]
       n=0
     }
+    # Keep outer arguments intact: echo $(date) npm test is still just echo.
+    function pushCommand(    j) {
+      saved[++depth]=q; outerN[depth]=n; outerWord[depth]=word
+      for (j=1;j<=n;j++) outer[depth,j]=words[j]
+      for (j in words) delete words[j]
+      q=""; word=""; started=0; n=0
+    }
+    function popCommand(    j) {
+      finish()
+      n=outerN[depth]; q=saved[depth]; word=outerWord[depth] "?"; started=1
+      for (j=1;j<=n;j++) { words[j]=outer[depth,j]; delete outer[depth,j] }
+      delete outerN[depth]; delete outerWord[depth]; delete saved[depth--]
+    }
     BEGIN { single=sprintf("%c",39) }
-    {
+    function scan(line,    pos,ch,tail) {
       if (delimiter!="") {
-        line=$0
         if (stripTabs) sub(/^\t+/,"",line)
         if (line==delimiter) delimiter=""
-        next
+        return
       }
-      for (pos=1;pos<=length($0);pos++) {
-        ch=substr($0,pos,1)
-        if (ch=="\\" && q!=single) {
-          if (pos==length($0)) next
-          word=word substr($0,++pos,1); started=1
+      for (pos=1;pos<=length(line);pos++) {
+        ch=substr(line,pos,1)
+        if (q!=single && ch=="$" && substr(line,pos+1,1)=="(") {
+          pushCommand(); pos++
+        } else if (ch==")" && q=="" && depth) {
+          popCommand()
+        } else if (ch=="\\" && q!=single) {
+          if (pos==length(line)) return
+          word=word substr(line,++pos,1); started=1
         } else if (q!="") {
           if (ch==q) q=""
           else word=word ch
         } else if (ch=="\"" || ch==single) { q=ch; started=1 }
         else if (ch=="#" && !started) break
-        else if (ch=="<" && substr($0,pos,2)=="<<" && substr($0,pos,3)!="<<<" && (pos==1 || substr($0,pos-1,1)!="<")) {
+        else if (ch=="<" && substr(line,pos,2)=="<<" && substr(line,pos,3)!="<<<" && (pos==1 || substr(line,pos-1,1)!="<")) {
           flushWord()
-          stripTabs=(substr($0,pos+2,1)=="-")
-          tail=substr($0,pos+2+stripTabs)
+          stripTabs=(substr(line,pos+2,1)=="-")
+          tail=substr(line,pos+2+stripTabs)
           sub(/^[[:blank:]]*/,"",tail)
           if (substr(tail,1,1)==single || substr(tail,1,1)=="\"") tail=substr(tail,2)
           if (match(tail,/^[a-zA-Z_][a-zA-Z_0-9]*/)) delimiter=substr(tail,1,RLENGTH)
@@ -96,6 +128,14 @@ extension GuardSource {
       if (q=="") finish()
       else word=word "\n"
     }
-    END { exit !found }
+    { scan($0) }
+    END {
+      for (k=1; !found && k<=queued; k++) {
+        q=""; delimiter=""; depth=0; word=""; started=0; n=0
+        lines=split(scripts[k], nested, "\n")
+        for (r=1;r<=lines;r++) scan(nested[r])
+      }
+      exit !found
+    }
     """#
 }
