@@ -23,10 +23,12 @@ jobs:
           # Drop the hosted runner priority boost for this job only.
           inherited=$(/bin/ps -o nice= -p "$$")
           echo "Inherited nice value $inherited"
+          priority=()
           if (( inherited < 0 )); then
-            exec /usr/bin/nice -n "$((-inherited))" ./verify.sh --release
+            priority=(/usr/bin/nice -n "$((-inherited))")
           fi
-          exec ./verify.sh --release
+          "${priority[@]}" python3 Tests/priority_host.py
+          exec "${priority[@]}" ./verify.sh --release
       - name: Replay all three previous hook formats
         shell: bash
         run: |
