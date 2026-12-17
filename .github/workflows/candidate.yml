@@ -34,3 +34,12 @@ jobs:
           replay 2.18.0 3f69e78ad52d9c2196ed686fcc6b504d7e085887588da5f24d2c02063738e96b claude_upgrade.py
           replay 2.18.1 34e50c77759dfb6ecb93d918cedb7be2479201809676e0a03d0d040719ef82bc hook_migration.py
           replay 2.18.2 b5624403ee6e9385b0f4c247aa3d4081ba866df9bd65d15fed324f3dd6395ea8 hook_migration.py
+      - name: Retain verified universal build for local signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: universal-${{ github.sha }}
+          path: |
+            dist/YEOYU-*.zip
+            dist/YEOYU-*.zip.sha256
+          if-no-files-found: error
+          retention-days: 3
