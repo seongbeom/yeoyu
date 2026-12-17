@@ -86,14 +86,16 @@ struct ProtectionEvidence: View {
 
 extension Monitor {
   func coverage(_ tree: AgentTree) -> String {
-    if !tree.live { return "종료 후 잔류" }
+    if !tree.live { return tr("종료 후 잔류") }
     let active = lowered.intersection(tree.members).count
-    if active > 0 { return "우선순위 낮춤 \(active)개" }
+    if active > 0 { return ui == .ko ? "우선순위 낮춤 \(active)개" : tr("CPU 완화") + " \(active)" }
     if scheduler.enabled, let budget = scheduler.budget(tree.id, now: clock) {
-      return budget.exceeded ? "예산 초과" : budget.tier.title
+      return budget.exceeded ? tr("예산 초과") : budget.tier.title
     }
     let eligible = candidates.intersection(tree.members).count
-    if scheduler.enabled && reliefEnabled && eligible > 0 { return "조절 후보 \(eligible)개" }
-    return "관찰 중"
+    if scheduler.enabled && reliefEnabled && eligible > 0 {
+      return ui == .ko ? "조절 후보 \(eligible)개" : tr("조절 후보") + " \(eligible)"
+    }
+    return tr("관찰 중")
   }
 }

@@ -5,9 +5,11 @@ import SwiftUI
 struct MacOverview: View {
   let samples: [Sample]
   let agents: WatchReport
+  var ui: InterfaceLanguage = .ko
   private var seconds: Int { max(0, Int((samples.last?.time ?? 0) - (samples.first?.time ?? 0))) }
   private var duration: String {
-    if seconds < 1 { return "측정 중" }
+    if seconds < 1 { return ui.text("측정 중") }
+    if ui != .ko { return "\(seconds) s" }
     if seconds < 60 { return "최근 \(seconds)초" }
     return "최근 \(seconds / 60)분 \(seconds % 60)초"
   }
@@ -18,7 +20,7 @@ struct MacOverview: View {
     let free = last.flatMap { $0.spare >= 0 ? decimal($0.spare) : nil }
     VStack(alignment: .leading, spacing: 13) {
       HStack {
-        Text("Mac 사용량").font(.system(size: 16, weight: .semibold))
+        Text(ui.text("Mac 사용량")).font(.system(size: 16, weight: .semibold))
         Spacer()
         Text(duration).foregroundStyle(
           Color.primary.opacity(0.73)
@@ -26,19 +28,19 @@ struct MacOverview: View {
       }
       HStack(spacing: 24) {
         chart(
-          "전체 CPU", cpu, "%", .blue, samples.map { $0.cpu }, floor: 100,
-          detail: total.cpu.map { "AI가 전체 CPU의 \(decimal($0 / Double(max(1,cores))))% 사용" }
-            ?? "열 상태 " + (last?.thermalName ?? "확인 중"))
+          ui.text("전체 CPU"), cpu, "%", .blue, samples.map { $0.cpu }, floor: 100,
+          detail: total.cpu.map { "AI · \(decimal($0 / Double(max(1,cores))))% CPU" }
+            ?? ui.text("열 상태 ") + ui.text(last?.thermalName ?? "확인 중"))
         chart(
-          "여유 메모리", free, "GiB", .teal, samples.map { $0.spare }, floor: 1,
+          ui.text("여유 메모리"), free, "GiB", .teal, samples.map { $0.spare }, floor: 1,
           detail: agents.trees.isEmpty
-            ? "압축 "
+            ? ui.text("압축 ")
               + (last.map { $0.compressed >= 0 ? decimal($0.compressed) + " GiB" : "—" } ?? "—")
-            : "AI 사용량 \(decimal(total.memory / 1024)) GiB")
+            : "AI · \(decimal(total.memory / 1024)) GiB")
       }
       HStack(spacing: 9) {
-        Text("메모리 압력").foregroundStyle(Color.primary.opacity(0.73))
-        Text(last?.memoryName ?? "측정 중").fontWeight(.semibold)
+        Text(ui.text("메모리 압력")).foregroundStyle(Color.primary.opacity(0.73))
+        Text(ui.text(last?.memoryName ?? "측정 중")).fontWeight(.semibold)
         Canvas { ctx, size in
           let width = size.width / CGFloat(max(1, samples.count))
           for (i, sample) in samples.enumerated() {
@@ -53,7 +55,7 @@ struct MacOverview: View {
                   width: max(1, width - 1), height: height), cornerRadius: 1), with: .color(color))
           }
         }.frame(height: 16).accessibilityHidden(true)
-        Text("스왑 " + (last?.delta.map { String(format: "%+.1f MiB/s", $0) } ?? "—"))
+        Text(ui.text("스왑 ") + (last?.delta.map { String(format: "%+.1f MiB/s", $0) } ?? "—"))
           .foregroundStyle(Color.primary.opacity(0.73))
       }.font(.callout)
         .help("오른쪽이 현재입니다. 낮음은 정상, 중간은 주의, 높음은 위험입니다. 압력이 높으면 새 작업을 보류합니다.")
@@ -94,8 +96,11 @@ struct AgentActivity: View {
         LazyVStack(spacing: 2, pinnedViews: [.sectionHeaders]) {
           Section {
             if trees.isEmpty {
-              Text(query.isEmpty ? "감지된 AI가 없습니다. 전체 탭에서 다른 작업을 볼 수 있습니다." : "일치하는 작업이 없습니다.")
-                .foregroundStyle(Color.primary.opacity(0.73)).padding(.vertical, 26)
+              Text(
+                query.isEmpty
+                  ? m.tr("감지된 AI가 없습니다. 전체 탭에서 다른 작업을 볼 수 있습니다.") : m.tr("일치하는 작업이 없습니다.")
+              )
+              .foregroundStyle(Color.primary.opacity(0.73)).padding(.vertical, 26)
             }
             ForEach(trees) { tree in
               Button {
@@ -107,7 +112,7 @@ struct AgentActivity: View {
                       Text(tree.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                       if tree.warning != nil {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                          .accessibilityLabel("주의")
+                          .accessibilityLabel(m.tr("주의"))
                       }
                     }
                     Text(ProjectMap.label(tree.project)).font(.callout).foregroundStyle(
@@ -147,12 +152,12 @@ struct AgentActivity: View {
             }
           } header: {
             HStack(spacing: 10) {
-              SortTitle("에이전트", .title, $order, text: true)
+              SortTitle(m.tr("에이전트"), .title, $order, text: true)
               Spacer()
-              SortTitle("조절 상태", .mode, $order, text: true).frame(width: 108)
-              SortTitle("개수", .count, $order).frame(width: 48)
+              SortTitle(m.tr("조절 상태"), .mode, $order, text: true).frame(width: 108)
+              SortTitle(m.tr("개수"), .count, $order).frame(width: 48)
               SortTitle("CPU", .cpu, $order).frame(width: 84, alignment: .trailing)
-              SortTitle("메모리", .memory, $order).frame(width: 86, alignment: .trailing)
+              SortTitle(m.tr("메모리"), .memory, $order).frame(width: 86, alignment: .trailing)
               Color.clear.frame(width: 10, height: 1)
             }.font(.callout).padding(.horizontal, 10)
               .padding(.bottom, 4)
@@ -160,7 +165,7 @@ struct AgentActivity: View {
           }
         }
       }
-      Text("CPU 100%는 한 코어 · 막대는 열별 최댓값 기준 · 행을 선택하면 오른쪽에 세션 상세 표시")
+      Text(m.tr("CPU 100%는 한 코어 · 막대는 열별 최댓값 기준 · 행을 선택하면 오른쪽에 세션 상세 표시"))
         .font(.caption).foregroundStyle(Color.primary.opacity(0.73)).frame(
           maxWidth: .infinity, alignment: .leading)
     }
@@ -179,40 +184,46 @@ struct LiveControl: View {
       HStack {
         Circle().fill(!state.enabled ? Color.secondary : busy ? .blue : .teal)
           .frame(width: 8, height: 8)
-        Text("자동 조절").font(.system(size: 16, weight: .semibold))
+        Text(m.tr("자동 조절")).font(.system(size: 16, weight: .semibold))
         Spacer()
-        if !state.enabled { Button("연결 설정") { m.connections = true }.disabled(m.capture) }
+        if !state.enabled { Button(m.tr("연결 설정")) { m.connections = true }.disabled(m.capture) }
       }
-      Text(current.phase).font(.system(size: 19, weight: .semibold))
+      Text(m.ui.phase(current)).font(.system(size: 19, weight: .semibold))
       if m.reliefStats.active > 0, let cause = m.reliefStats.lastCause {
-        Text("최근 조절 이유 · " + cause).font(.callout.weight(.medium))
+        Text(m.tr("최근 조절 이유") + " · " + m.ui.status(cause)).font(.callout.weight(.medium))
       }
-      Text(current.detail).font(.callout).fixedSize(horizontal: false, vertical: true)
+      Text(m.ui.detail(current)).font(.callout).fixedSize(horizontal: false, vertical: true)
       HStack(spacing: 12) {
-        metric("CPU 완화", m.reliefStats.active, .blue)
-        metric("시작 대기", state.waiting, .indigo)
-        metric("우선순위 복원", m.reliefStats.restored, .teal)
+        metric(m.tr("CPU 완화"), m.reliefStats.active, .blue)
+        metric(m.tr("시작 대기"), state.waiting, .indigo)
+        metric(m.tr("우선순위 복원"), m.reliefStats.restored, .teal)
       }.help("지금 우선순위를 낮춘 작업, 실제 대기 중인 요청, 앱 실행 후 우선순위를 복원한 횟수입니다. 보류된 요청은 자동 대기열에 들어가지 않습니다.")
       if state.enabled {
         let policy = ResourcePolicy(state, now: clock)
         VStack(alignment: .leading, spacing: 6) {
           HStack {
             Image(systemName: "shield")
-            Text("실행 전 확인").fontWeight(.semibold)
+            Text(m.tr("실행 전 확인")).fontWeight(.semibold)
             Spacer()
-            Button("연결 설정") { m.connections = true }.buttonStyle(.link).disabled(m.capture)
+            Button(m.tr("연결 설정")) { m.connections = true }.buttonStyle(.link).disabled(m.capture)
           }
-          GuardFlowView(flow: GuardFlow(state))
+          GuardFlowView(flow: GuardFlow(state), ui: m.ui)
           if let last = state.decisions?.last(where: { $0.detail.hasPrefix("사전 보호 · ") }) {
-            Text("최근 확인 · " + last.detail.dropFirst("사전 보호 · ".count)).font(.callout)
+            Text(
+              m.tr("최근 확인") + " · " + m.ui.status(String(last.detail.dropFirst("사전 보호 · ".count)))
+            ).font(.callout)
             Text(Date(timeIntervalSince1970: last.timestamp), style: .relative).font(.caption)
 
           }
           if policy.holding {
-            Text("지금 새로 요청하면 보류 · " + policy.reason).font(.callout.weight(.medium))
+            Text(m.tr("지금 새로 요청하면 보류") + " · " + m.ui.status(policy.reason)).font(
+              .callout.weight(.medium))
           }
           Text(
-            "별도 자동 대기 · 연결된 셸 \(state.shellConnections.confirmed)/\(state.shellConnections.sessions)개 확인"
+            m.ui == .ko
+              ? "별도 자동 대기 · 연결된 셸 \(state.shellConnections.confirmed)/\(state.shellConnections.sessions)개 확인"
+              : m.tr("연결된 셸")
+                + " \(state.shellConnections.confirmed)/\(state.shellConnections.sessions)"
           ).font(.caption)
         }.fixedSize(horizontal: false, vertical: true).padding(11)
           .background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
@@ -222,7 +233,7 @@ struct LiveControl: View {
         SessionInspector(m: m, tree: tree)
       }
       if let history, !history.summary.isEmpty {
-        DisclosureGroup("이 Mac의 부하 기록 · 이번 부팅") {
+        DisclosureGroup(m.tr("이 Mac의 부하 기록 · 이번 부팅")) {
           VStack(alignment: .leading, spacing: 5) {
             Text(history.summary)
             ForEach(m.watch.trees.filter { $0.live && ($0.growingRate != nil || $0.possibleLeak) })
@@ -276,9 +287,9 @@ struct SessionInspector: View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
         Text(tree.name).font(.title3.bold()).lineLimit(1)
-        Text(tree.id == m.focusedAgent ? tree.status : "메모리 최다").font(.caption)
+        Text(tree.id == m.focusedAgent ? tree.status : m.tr("메모리 최다")).font(.caption)
         Spacer()
-        Button("트리 전체") {
+        Button(m.tr("트리 전체")) {
           m.focusedAgent = tree.id
           m.page = .agents
         }.controlSize(.small)
@@ -286,23 +297,26 @@ struct SessionInspector: View {
       HStack {
         Text(ProjectMap.label(tree.project)).lineLimit(1).truncationMode(.middle)
         Spacer()
-        Picker("표시 구간", selection: $minutes) {
-          ForEach([1, 5, 15], id: \.self) { Text("\($0)분").tag($0) }
+        Picker(m.tr("표시 구간"), selection: $minutes) {
+          ForEach([1, 5, 15], id: \.self) { Text(m.ui == .ko ? "\($0)분" : "\($0)m").tag($0) }
         }.labelsHidden().pickerStyle(.segmented).controlSize(.small).frame(width: 126)
       }.font(.callout)
       if let issue = tree.warning {
-        Label(issue, systemImage: "exclamationmark.triangle.fill").font(.callout.bold())
-          .foregroundStyle(Color.primary)
+        Label(m.ui.status(issue), systemImage: "exclamationmark.triangle.fill").font(
+          .callout.bold()
+        )
+        .foregroundStyle(Color.primary)
       }
       HStack(spacing: 18) {
         graph("CPU", points.compactMap(\.cpu), Double(m.rules.tree.cpu), "%", .blue)
-        graph("메모리", points.map { $0.memory / 1024 }, Double(m.rules.tree.memory), " GiB", .teal)
+        graph(
+          m.tr("메모리"), points.map { $0.memory / 1024 }, Double(m.rules.tree.memory), " GiB", .teal)
       }
       HStack {
-        Text("프로세스 \(rows.count)개").fontWeight(.medium)
+        Text(m.tr("프로세스") + " \(rows.count)").fontWeight(.medium)
         Spacer()
         Button("CPU" + (byCPU ? " ↓" : "")) { byCPU = true }.frame(width: 68, alignment: .trailing)
-        Button("메모리" + (!byCPU ? " ↓" : "")) { byCPU = false }.frame(
+        Button(m.tr("메모리") + (!byCPU ? " ↓" : "")) { byCPU = false }.frame(
           width: 82, alignment: .trailing)
       }.buttonStyle(.plain).font(.callout)
       ForEach(rows.prefix(3), id: \.key) { row in
@@ -348,7 +362,7 @@ struct SessionInspector: View {
             line, with: .color(.red.opacity(0.8)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
         }
       }
-      Text("주의 기준 \(Int(limit))" + unit).font(.caption)
+      Text(m.tr("주의 기준") + " \(Int(limit))" + unit).font(.caption)
     }
   }
 }

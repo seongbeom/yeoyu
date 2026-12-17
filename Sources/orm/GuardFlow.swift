@@ -43,6 +43,7 @@ struct GuardFlow {
 
 struct GuardFlowView: View {
   let flow: GuardFlow
+  var ui: InterfaceLanguage = .ko
   @State private var selected: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private let allow = Color(nsColor: .systemGreen)
@@ -53,19 +54,19 @@ struct GuardFlowView: View {
     let result = focus?.result ?? flow.total
     let count = result.allows + result.holds
     if flow.rows.isEmpty {
-      Label("이번 부팅 후 확인 요청 0건", systemImage: "tray")
+      Label(ui.text("이번 부팅 후 확인 요청 0건"), systemImage: "tray")
         .font(.callout.weight(.medium))
-      Text("AI가 보여도 요청 기록이 없으면 실행 전 확인 여부를 알 수 없습니다.")
+      Text(ui.text("AI가 보여도 요청 기록이 없으면 실행 전 확인 여부를 알 수 없습니다."))
         .font(.callout)
     } else {
       HStack {
-        Text(focus?.title ?? "모든 도구").fontWeight(.medium)
-        Text("확인 \(count)건")
+        Text(focus?.title ?? ui.text("모든 도구")).fontWeight(.medium)
+        Text(ui == .ko ? "확인 \(count)건" : "× \(count)")
         Spacer()
         if focus != nil {
-          Button("전체 보기") { selected = nil }.buttonStyle(.link)
+          Button(ui.text("전체 보기")) { selected = nil }.buttonStyle(.link)
         } else {
-          Text("이번 부팅 누적").foregroundStyle(.secondary)
+          Text(ui.text("이번 부팅 누적")).foregroundStyle(.secondary)
         }
       }.font(.callout)
       HStack(spacing: 0) {
@@ -113,22 +114,30 @@ struct GuardFlowView: View {
           }
         }.frame(height: max(60, CGFloat(flow.rows.count) * 25)).accessibilityHidden(true)
         VStack(spacing: 0) {
-          outcome("허용", result.allows, allow)
-          outcome("보류", result.holds, hold)
+          outcome(ui.text("허용"), result.allows, allow)
+          outcome(ui.text("보류"), result.holds, hold)
         }
       }.monospacedDigit()
       if focus == nil || focus?.id == "claude" {
         if flow.rechecks.allows + flow.rechecks.holds > 0 {
-          Text("이 중 Claude 자동 재확인 후 허용 \(flow.rechecks.allows)건 · 보류 \(flow.rechecks.holds)건")
-            .font(.caption).monospacedDigit()
+          Text(
+            ui != .ko
+              ? "Claude · \(ui.text("자동 재확인")) · \(ui.text("허용")) \(flow.rechecks.allows) · \(ui.text("보류")) \(flow.rechecks.holds)"
+              : "이 중 Claude 자동 재확인 후 허용 \(flow.rechecks.allows)건 · 보류 \(flow.rechecks.holds)건"
+          )
+          .font(.caption).monospacedDigit()
         }
         if focus?.id == "claude" && flow.repeats > 0 {
-          Text("중복 추정 응답 \(flow.repeats)건은 제외했습니다. 반복되면 Claude Code를 다시 여세요.")
-            .font(.caption).fixedSize(horizontal: false, vertical: true)
+          Text(
+            ui != .ko
+              ? "\(flow.repeats) · " + ui.text("중복 제외 · 반복되면 Claude Code를 다시 여세요.")
+              : "중복 추정 응답 \(flow.repeats)건은 제외했습니다. 반복되면 Claude Code를 다시 여세요."
+          )
+          .font(.caption).fixedSize(horizontal: false, vertical: true)
         }
       }
       if result.holds > 0 {
-        Text("보류된 요청은 도구가 다시 시도해야 합니다.").font(.caption)
+        Text(ui.text("보류된 요청은 도구가 다시 시도해야 합니다.")).font(.caption)
       }
     }
   }
@@ -139,6 +148,6 @@ struct GuardFlowView: View {
       Text(title).font(.callout)
       Spacer(minLength: 0)
       Text("\(value)").font(.system(size: 15, weight: .semibold, design: .rounded))
-    }.frame(width: 72, height: 30)
+    }.frame(width: ui == .ko ? 72 : 92, height: 30)
   }
 }

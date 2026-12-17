@@ -10,6 +10,9 @@ private let surface = Color(nsColor: .textBackgroundColor)
 enum DashboardPage { case live, agents, analysis, disk }
 
 final class Monitor: ObservableObject {
+  @Published var languageChoice: InterfaceLanguage = .system
+  @Published var systemLanguage: InterfaceLanguage = .ko
+  var languageChanged: (() -> Void)?
   @Published var scheduler = Scheduler()
   @Published var trend = [Sample]()
   @Published var groups = [Group]()
@@ -429,38 +432,40 @@ struct Dashboard: View {
       HStack(spacing: 12) {
         Text("YEOYU").font(.system(size: 17, weight: .bold)).tracking(0.6)
           .accessibilityLabel("YEOYU, 여유").padding(.trailing, 8)
-        tab("메인", .live)
-        tab("에이전트", .agents)
-        tab("배정 분석", .analysis)
-        if m.page == .disk { tab("디스크", .disk) }
+        tab(m.tr("메인"), .live)
+        tab(m.tr("에이전트"), .agents)
+        tab(m.tr("배정 분석"), .analysis)
+        if m.page == .disk { tab(m.tr("디스크"), .disk) }
         Spacer(minLength: 0)
-        Button("빌드 · 테스트") { if !m.capture { ProjectBuild.choose(selection: m.selection) } }
+        Button(m.tr("빌드 · 테스트")) { if !m.capture { ProjectBuild.choose(selection: m.selection) } }
           .buttonStyle(.plain)
         Button {
           m.guide = true
         } label: {
-          Label("도구 실행", systemImage: "plus")
+          Label(m.tr("도구 실행"), systemImage: "plus")
         }
         .buttonStyle(.plain)
         Button {
           m.showConnections()
         } label: {
-          Label("AI 도구 연결", systemImage: "link")
+          Label(m.tr("AI 도구 연결"), systemImage: "link")
         }
         .buttonStyle(.borderedProminent)
-        .help("평소 쓰는 터미널과 IDE에서 새 빌드·테스트를 시작하기 전에 여유를 확인합니다.")
+        .help(m.tr("평소 쓰는 터미널과 IDE에서 새 빌드·테스트를 시작하기 전에 여유를 확인합니다."))
         Divider().frame(height: 18)
         Toggle(
-          "자동 조절", isOn: Binding(get: { state.enabled }, set: { m.refresh(enabled: $0) })
+          m.tr("자동 조절"), isOn: Binding(get: { state.enabled }, set: { m.refresh(enabled: $0) })
         ).toggleStyle(.switch).controlSize(.small).tint(.blue)
-          .help("연결한 작업의 시작과 다음 묶음을 조절합니다. 바쁜 AI 하위 작업은 우선순위를 낮췄다가 복원합니다.")
+          .help(m.tr("연결한 작업의 시작과 다음 묶음을 조절합니다. 바쁜 AI 하위 작업은 우선순위를 낮췄다가 복원합니다."))
         Button {
           m.showSettings()
         } label: {
           Image(systemName: "gearshape").font(.title3)
         }
-        .buttonStyle(.plain).accessibilityLabel("설정").keyboardShortcut(",", modifiers: .command)
-        .help("설정 · 보호, 연결, 알림 및 정리")
+        .buttonStyle(.plain).accessibilityLabel(m.tr("설정")).keyboardShortcut(
+          ",", modifiers: .command
+        )
+        .help(m.tr("설정 · 보호, 연결, 알림 및 정리"))
         QuickMenuButton(monitor: m).frame(width: 27, height: 24)
       }.padding(.horizontal, 22).frame(height: 58)
       Divider()
@@ -480,6 +485,7 @@ struct Dashboard: View {
         resources
       }
     }.monospacedDigit().foregroundStyle(ink).background(surface)
+      .environment(\.locale, Locale(identifier: m.ui.rawValue))
       .sheet(isPresented: $m.connections) { ConnectionPane(m: m) }
       .sheet(
         item: $m.settings,
@@ -525,7 +531,7 @@ struct Dashboard: View {
       Divider()
       HStack(spacing: 22) {
         Metric(
-          name: "Mac 전체 CPU", value: s.cpu < 0 ? "측정 중" : decimal(s.cpu),
+          name: "Mac 전체 CPU", value: s.cpu < 0 ? m.tr("측정 중") : decimal(s.cpu),
           unit: s.cpu < 0 ? "" : "%", detail: "열 상태  " + s.thermalName, tint: accent,
           data: m.trend.map(\.cpu).filter { $0 >= 0 }, base: 100)
         Divider()
@@ -550,7 +556,7 @@ struct Dashboard: View {
     } else {
       HStack(spacing: 0) {
         VStack(spacing: 18) {
-          MacOverview(samples: m.trend, agents: m.watch)
+          MacOverview(samples: m.trend, agents: m.watch, ui: m.ui)
           Divider()
           consumers
         }.padding(.horizontal, 24).padding(.vertical, 19).frame(maxWidth: .infinity)
@@ -568,12 +574,16 @@ struct Dashboard: View {
     }
     Divider()
     HStack {
-      Text("\(cores)코어 · \(Int(Double(ProcessInfo.processInfo.physicalMemory)/bytesPerGiB)) GiB")
+      Text(
+        "\(cores)\(m.ui == .ko ? "코어" : " cores") · \(Int(Double(ProcessInfo.processInfo.physicalMemory)/bytesPerGiB)) GiB"
+      )
       Divider().frame(height: 12)
       Text(m.updated, style: .time)
-      Text("갱신 · \(m.trend.count)회 측정")
+      Text(m.ui == .ko ? "갱신 · \(m.trend.count)회 측정" : "× \(m.trend.count)")
       Spacer()
-      Button("디스크 I/O  " + (s.read == nil ? "—" : decimal(s.io) + " MiB/s") + "  ·  저장 공간 보기") {
+      Button(
+        m.tr("디스크 I/O  ") + (s.read == nil ? "—" : decimal(s.io) + " MiB/s") + m.tr("  ·  저장 공간 보기")
+      ) {
         m.page = .disk
       }.buttonStyle(.link).help("읽기 \(decimal(s.read ?? 0)) · 쓰기 \(decimal(s.write ?? 0)) MiB/s")
     }.foregroundStyle(muted).font(.caption).padding(.horizontal, 20).padding(.vertical, 9)
@@ -585,35 +595,36 @@ struct Dashboard: View {
     let maxMemory = max(1, visible.map(\.displayMemory).max() ?? 1)
     return VStack(spacing: 10) {
       HStack {
-        Picker("표시 대상", selection: Binding(get: { scope }, set: { selection = $0 })) {
+        Picker(m.tr("표시 대상"), selection: Binding(get: { scope }, set: { selection = $0 })) {
           Text("AI \(m.watch.trees.count)").tag(3)
-          Text("개발 작업").tag(0)
-          Text("프로젝트").tag(1)
-          Text("전체").tag(2)
+          Text(m.tr("개발 작업")).tag(0)
+          Text(m.tr("프로젝트")).tag(1)
+          Text(m.tr("전체")).tag(2)
         }.labelsHidden().pickerStyle(.segmented).frame(width: 297)
-        TextField("이름 · 프로젝트 · PID", text: $query).textFieldStyle(.roundedBorder)
-          .help("프로젝트 이름, 프로세스 이름 또는 PID로 검색")
+        TextField(m.tr("이름 · 프로젝트 · PID"), text: $query).textFieldStyle(.roundedBorder)
+          .help(m.tr("프로젝트 이름, 프로세스 이름 또는 PID로 검색"))
         if !query.isEmpty {
-          Button("검색 지우기") { query = "" }.buttonStyle(.link)
+          Button(m.tr("검색 지우기")) { query = "" }.buttonStyle(.link)
         }
       }
       if scope == 3 {
         AgentActivity(m: m, query: query)
       } else {
         UsageSummary(
-          groups: visible, title: !query.isEmpty ? "검색 결과" : scope == 2 ? "현재 계정 전체" : "개발 작업 합계")
+          groups: visible,
+          title: !query.isEmpty ? m.tr("검색 결과") : scope == 2 ? m.tr("현재 계정 전체") : m.tr("개발 작업 합계"))
         HStack {
-          SortTitle("프로젝트 / 프로세스", .name, $order, text: true)
+          SortTitle(m.tr("프로젝트 / 프로세스"), .name, $order, text: true)
           Spacer()
-          SortTitle("조절 방식", .mode, $order, text: true).frame(width: 76)
-          SortTitle("개수", .count, $order).frame(width: 54)
+          SortTitle(m.tr("조절 방식"), .mode, $order, text: true).frame(width: 76)
+          SortTitle(m.tr("개수"), .count, $order).frame(width: 54)
           SortTitle("CPU", .cpu, $order).frame(width: 66, alignment: .trailing)
-          SortTitle("메모리", .memory, $order).frame(width: 77, alignment: .trailing)
+          SortTitle(m.tr("메모리"), .memory, $order).frame(width: 77, alignment: .trailing)
         }.font(.caption).foregroundStyle(muted)
         ScrollView {
           LazyVStack(spacing: 0) {
             if visible.isEmpty {
-              Text(query.isEmpty ? "실행 중인 작업이 없습니다." : "검색 결과가 없습니다.")
+              Text(query.isEmpty ? m.tr("실행 중인 작업이 없습니다.") : m.tr("검색 결과가 없습니다."))
                 .foregroundStyle(muted).padding(.vertical, 24)
             }
             ForEach(visible) { g in
@@ -735,7 +746,7 @@ struct Dashboard: View {
       }
       if let mem = leaders.memory {
         leader(
-          mem, metric: "메모리",
+          mem, metric: m.tr("메모리"),
           value: mem.displayMemory >= 1024
             ? decimal(mem.displayMemory / 1024) + " GiB" : decimal(mem.displayMemory) + " MiB")
       }
@@ -760,7 +771,7 @@ struct Dashboard: View {
                 Text(
                   job.started == nil
                     ? "대기 \((order.firstIndex(of: job.id) ?? 0) + 1)순위 · \(Int(max(0,clock-job.queued)))초"
-                    : (job.detached || !state.enabled ? "관찰만" : "실행 \(job.granted)개")
+                    : (job.detached || !state.enabled ? m.tr("관찰만") : "실행 \(job.granted)개")
                 ).foregroundStyle(job.started == nil ? ink : accent)
               }
               Text(job.orphan ? "부모 종료 · 남은 자식 관찰 중" : job.reason).foregroundStyle(muted)
@@ -819,24 +830,24 @@ struct MenuSummary: View {
       HStack {
         Text("YEOYU").font(.system(size: 15, weight: .bold))
         Text("AI \(m.watch.live)").fontWeight(.medium)
-        if m.watch.warnings > 0 { Text("주의 \(m.watch.warnings)").foregroundStyle(.red) }
+        if m.watch.warnings > 0 { Text(m.tr("주의") + " \(m.watch.warnings)").foregroundStyle(.red) }
         Spacer()
         Circle().fill(Color.blue).frame(width: 8, height: 8)
-        Text("실행 \(current.active)건").fontWeight(.medium)
+        Text(m.tr("실행") + " \(current.active)").fontWeight(.medium)
         Circle().fill(Color.orange).frame(width: 8, height: 8)
-        Text("대기 \(state.waiting)건").fontWeight(.medium)
+        Text(m.tr("대기") + " \(state.waiting)").fontWeight(.medium)
       }
       HStack {
         Label(
-          m.failure == nil ? current.phase : "상태 확인 실패",
+          m.failure == nil ? m.ui.phase(current) : m.tr("상태 확인 실패"),
           systemImage: m.failure == nil ? current.icon : "exclamationmark.triangle.fill"
         )
         .font(.system(size: 14, weight: .semibold))
         Spacer()
-        Text(state.enabled ? "자동 조절 켜짐" : "관찰만")
+        Text(state.enabled ? m.tr("자동 조절 켜짐") : m.tr("관찰만"))
       }
       ActivityMeter(state: state)
-      Text(m.failure ?? current.detail).lineLimit(3)
+      Text(m.failure ?? m.ui.detail(current)).lineLimit(3)
         .fixedSize(horizontal: false, vertical: true)
       Text(m.reliefStats.active > 0 || state.jobs.isEmpty ? m.reliefStats.summary : current.effect)
         .font(.callout).lineLimit(1).minimumScaleFactor(0.85)
@@ -854,9 +865,9 @@ struct MenuSummary: View {
       HStack {
         Text(sample.cpu < 0 ? "CPU 측정 중" : "CPU \(Int(sample.cpu))%")
         Spacer()
-        Text("메모리 \(sample.memoryName)")
+        Text(m.tr("메모리") + " " + m.tr(sample.memoryName))
         Spacer()
-        Text("여유 \(decimal(sample.spare)) GiB")
+        Text(m.tr("여유") + " \(decimal(sample.spare)) GiB")
       }.font(.system(size: 13, weight: .medium))
     }.foregroundStyle(Color(nsColor: .labelColor)).font(.system(size: 13))
       .monospacedDigit().padding(16).frame(width: 360, height: 232, alignment: .leading)

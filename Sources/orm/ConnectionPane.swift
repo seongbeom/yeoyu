@@ -103,16 +103,16 @@ struct ConnectionPane: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text("AI 도구 연결").font(.title2.bold())
+        Text(m.tr("AI 도구 연결")).font(.title2.bold())
         Spacer()
-        Button("새로고침") { reload() }.disabled(loading)
-        Button("닫기") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(m.tr("새로고침")) { reload() }.disabled(loading)
+        Button(m.tr("닫기")) { dismiss() }.keyboardShortcut(.cancelAction)
       }
-      Picker("작업", selection: $mode) {
-        Text("모든 프로젝트").tag(Mode.user)
-        Text("새 세션").tag(Mode.session)
-        Text("프로젝트 추가").tag(Mode.add)
-        Text("프로젝트 해제").tag(Mode.remove)
+      Picker(m.tr("작업"), selection: $mode) {
+        Text(m.tr("모든 프로젝트")).tag(Mode.user)
+        Text(m.tr("새 세션")).tag(Mode.session)
+        Text(m.tr("프로젝트 추가")).tag(Mode.add)
+        Text(m.tr("프로젝트 해제")).tag(Mode.remove)
       }.pickerStyle(.segmented).labelsHidden().onChange(of: mode) { _ in reload() }
       if mode == .user {
         UserGuardPane(m: m, refresh: refresh)
@@ -181,7 +181,7 @@ struct ConnectionPane: View {
           Text("허용 \(m.scheduler.guardAllows ?? 0)회 · 보류 \(m.scheduler.guardHolds ?? 0)회").font(
             .headline)
           Spacer()
-          Button("선택한 \(chosen.count)곳 \(disable ? "해제" : "연결")…") { confirm = true }
+          Button("선택한 \(chosen.count)곳 \(disable ? m.tr("해제") : "연결")…") { confirm = true }
             .buttonStyle(.borderedProminent).disabled(
               chosen.isEmpty || loading || (!disable && !m.scheduler.enabled))
         }
@@ -197,7 +197,7 @@ struct ConnectionPane: View {
       reload()
     }
     .alert(disable ? "선택한 프로젝트 보호를 해제할까요?" : "선택한 Git 프로젝트에 보호 설정을 추가할까요?", isPresented: $confirm) {
-      Button("취소", role: .cancel) {}
+      Button(m.tr("취소"), role: .cancel) {}
       Button(disable ? "백업 후 해제" : "검토한 파일만 생성") {
         guard disable || m.scheduler.enabled else { return }
         guard !m.capture else { return }

@@ -4,6 +4,38 @@ import XCTest
 @testable import orm
 
 final class DisplayTests: XCTestCase {
+  @MainActor
+  func testLanguageFollowsMacUntilExplicitOverride() throws {
+    let suite = UUID().uuidString
+    let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { preferences.removePersistentDomain(forName: suite) }
+    XCTAssertEqual(InterfaceLanguage.resolve(["fr-FR", "ko-KR"]), .ko)
+    XCTAssertEqual(InterfaceLanguage.resolve(["zh_Hans_CN"]), .zh)
+    XCTAssertEqual(InterfaceLanguage.resolve(["fr"]), .en)
+    let m = Monitor(Broker(), useOrca: false)
+    m.loadLanguage(preferences, preferred: ["ja-JP"])
+    XCTAssertEqual(m.tr("설정"), "設定")
+    var changed = false
+    m.languageChanged = { changed = true }
+    m.selectLanguage(.zh, defaults: preferences)
+    XCTAssertTrue(changed)
+    let restarted = Monitor(Broker(), useOrca: false)
+    restarted.loadLanguage(preferences, preferred: ["en-US"])
+    XCTAssertEqual(restarted.tr("설정"), "设置")
+    restarted.selectLanguage(.system, defaults: preferences)
+    m.loadLanguage(preferences, preferred: ["en-GB"])
+    XCTAssertEqual(m.tr("설정"), "Settings")
+    XCTAssertEqual(m.tr("custom label"), "custom label")
+    for language in [InterfaceLanguage.en, .zh, .ja] {
+      for tab in SettingsPage.allCases {
+        XCTAssertNotEqual(language.text(tab.rawValue), tab.rawValue)
+      }
+      for (key, _) in InterfaceLanguage.catalog {
+        XCTAssertFalse(language.text(key).isEmpty)
+      }
+    }
+  }
+
   func testGuardFlowShowsOnlyRecordedDecisionsAndPreservesUnattributedTotals() {
     var state = Scheduler()
     XCTAssertTrue(GuardFlow(state).rows.isEmpty)
@@ -391,6 +423,17 @@ final class DisplayTests: XCTestCase {
       eligibleWorkers: 3, eligibleSessions: 3, agents: m.watch.live, active: 2, lowered: 4,
       restored: 1, ended: 1, lastCause: "CPU 91% · 메모리 주의", seconds: 78)
     m.lowered = [Identity(3211, 2), Identity(3221, 2)]
+    for language in [InterfaceLanguage.en, .ja, .zh] {
+      m.languageChoice = language
+      m.settingsPage = .protection
+      try render(
+        SettingsPanel(m: m, selection: m.selection, care: m.care, growth: m.growth),
+        size: NSSize(width: 600, height: 554), name: "settings-" + language.rawValue, dark: false)
+      try render(
+        Dashboard(m: m), size: NSSize(width: 980, height: 690),
+        name: "overview-" + language.rawValue, dark: false)
+    }
+    m.languageChoice = .system
     for (n, page) in SettingsPage.allCases.enumerated() {
       m.settingsPage = page
       try render(

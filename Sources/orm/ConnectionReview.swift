@@ -45,16 +45,16 @@ struct ConnectionReview: Equatable {
     return "새 검사 방식이 있습니다. 해당 도구의 규칙만 한 번 갱신하면 됩니다."
   }
 
-  func confirmation(_ source: GuardSource) -> String {
+  func confirmation(_ source: GuardSource, ui: InterfaceLanguage = .ko) -> String {
     var lines = ["~/" + source.userFile]
     if statuses[source] == "moved" {
-      lines.append("이전 앱 대신 다음 경로로 연결합니다.\n" + UserGuard.registrationPath(binaryPath))
+      lines.append(ui.text("이전 앱 대신 다음 경로로 연결합니다.") + "\n" + UserGuard.registrationPath(binaryPath))
     }
-    lines.append("YEOYU가 등록한 부분만 교체합니다. 도구 안에서 빌드와 테스트를 선별합니다.")
+    lines.append(ui.text("YEOYU가 등록한 부분만 교체합니다. 도구 안에서 빌드와 테스트를 선별합니다."))
     if source == .claude {
-      lines.append("시작 예약이나 메모리 회복 중에는 최대 10초간 다시 확인합니다.")
+      lines.append(ui.text("시작 예약이나 메모리 회복 중에는 최대 10초간 다시 확인합니다."))
     }
-    lines.append("설정 후 도구를 다시 여세요.")
+    lines.append(ui.text("설정 후 도구를 다시 여세요."))
     return lines.joined(separator: "\n\n")
   }
 }
@@ -68,11 +68,11 @@ struct ConnectionBanner: View {
       HStack(spacing: 12) {
         Image(systemName: "link").font(.title2)
         VStack(alignment: .leading, spacing: 3) {
-          Text(review.title).font(.headline)
-          Text(review.detail).font(.callout)
+          Text(m.ui.status(review.title)).font(.headline)
+          Text(m.tr(review.detail)).font(.callout)
         }
         Spacer()
-        Button("연결 확인…") { m.showConnections() }.buttonStyle(.borderedProminent)
+        Button(m.tr("연결 확인…")) { m.showConnections() }.buttonStyle(.borderedProminent)
       }.padding(.horizontal, 22).padding(.vertical, 10)
         .background(Color.accentColor.opacity(0.08))
       Divider()

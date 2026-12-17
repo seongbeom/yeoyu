@@ -12,6 +12,8 @@ Claude Code를 이미 연결했다면 **AI 도구 연결 → 모든 프로젝트
 
 **사용 설명서와 아키텍처** · [한국어](https://seongbeom.github.io/yeoyu/manual.html) · [English](https://seongbeom.github.io/yeoyu/manual.en.html) · [日本語](https://seongbeom.github.io/yeoyu/manual.ja.html) · [简体中文](https://seongbeom.github.io/yeoyu/manual.zh-CN.html)
 
+**개발 버전의 언어 설정** — 메인 화면 오른쪽 위 톱니바퀴 → **언어**에서 한국어, 영어, 일본어, 중국어 간체 중 하나를 고릅니다. 기본값 **macOS · Auto**는 앱 시작 시 시스템의 선호 언어 순서를 따릅니다. 메뉴, 메인 화면, 설정, 연결 안내에 적용되며 일부 상세 진단과 CLI 출력은 한국어입니다. 공개 버전 2.18.2에는 이 선택기가 없습니다.
+
 ## Homebrew · 설치
 
 Homebrew와 Xcode 15 이상이 필요합니다. 이 Mac에서 소스를 빌드한 뒤 메뉴 막대 앱을 엽니다.

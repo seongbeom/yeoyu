@@ -31,7 +31,7 @@ plutil -lint Info.plist
 install -m 644 Info.plist "$app/Contents/Info.plist"
 # Finder localizes the display name separately from the existing Yeoyu.app path.
 plutil -lint Packaging/InfoPlist.strings
-for localeName in en ko; do
+for localeName in en ko ja zh-Hans; do
   mkdir -p "$app/Contents/Resources/$localeName.lproj"
   install -m 644 Packaging/InfoPlist.strings "$app/Contents/Resources/$localeName.lproj/"
 done

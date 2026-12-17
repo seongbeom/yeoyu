@@ -12,6 +12,11 @@ final class AppController: NSObject, NSApplicationDelegate {
   var monitor: Monitor
   var item: NSStatusItem?
   private let quickMenu = NSMenu()
+  private var menuLabels = [(NSMenuItem, String)]()
+  private func translateMenu() {
+    for (item, original) in menuLabels { item.title = monitor.tr(original) }
+  }
+
   var automation: NSMenuItem?
   var connectionItem: NSMenuItem?
   var priorityItem: NSMenuItem?
@@ -29,6 +34,7 @@ final class AppController: NSObject, NSApplicationDelegate {
   }
   func applicationDidFinishLaunching(_ notification: Notification) {
     if capture == nil {
+      monitor.loadLanguage()
       item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
       item?.button?.image = Self.menuIcon
       item?.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
@@ -65,6 +71,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         ("YEOYU 종료", #selector(quit), "q"),
       ] {
         let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+        menuLabels.append((entry, title))
         entry.target = self
         if action == #selector(openManual(_:)) {
           let languages = NSMenu()
@@ -94,6 +101,7 @@ final class AppController: NSObject, NSApplicationDelegate {
       #if canImport(Sparkle)
         let install = NSMenuItem(
           title: "자동 다운로드 및 설치", action: #selector(toggleInstall), keyEquivalent: "")
+        menuLabels.append((install, install.title))
         install.target = self
         menu.insertItem(install, at: menu.numberOfItems - 1)
         installer.start(item: install)
@@ -109,7 +117,9 @@ final class AppController: NSObject, NSApplicationDelegate {
           if let entry { self?.toggleUpdates(entry) }
         }
       }
-      if let check = menu.item(withTitle: "업데이트 확인…") { updates.attach(check) }
+      monitor.languageChanged = { [weak self] in self?.translateMenu() }
+      translateMenu()
+      if let check = menu.item(withTitle: monitor.tr("업데이트 확인…")) { updates.attach(check) }
     }
     monitor.capture = capture != nil
     let host = NSHostingView(
@@ -154,29 +164,33 @@ final class AppController: NSObject, NSApplicationDelegate {
       let current = ControlStatus(state: state, relief: self.monitor.reliefStats)
       let auto = self.monitor.guidance.automatic.enabled
       self.automation?.title =
-        auto ? "Orca 자동 안내 끄기" : state.enabled ? "Orca 자동 안내 켜기…" : "자동 조절을 먼저 켜세요"
+        self.monitor.tr(auto ? "Orca 자동 안내 끄기" : state.enabled ? "Orca 자동 안내 켜기…" : "자동 조절을 먼저 켜세요")
       self.priorityItem?.state = self.monitor.reliefEnabled ? .on : .off
       let watch = self.monitor.watch
       let cleanup = self.monitor.care.cleanup
       self.cancelCleanup?.isHidden = cleanup.armed.isEmpty
-      self.pauseCleanup?.title = self.monitor.care.paused ? "유휴 작업 자동 종료 재개" : "유휴 작업 자동 종료 일시 정지"
+      self.pauseCleanup?.title = self.monitor.tr(
+        self.monitor.care.paused ? "유휴 작업 자동 종료 재개" : "유휴 작업 자동 종료 일시 정지")
       self.pauseCleanup?.isHidden = cleanup.armed.isEmpty && !self.monitor.care.paused
-      let timer = cleanup.soonest.map { "종료 \($0)초" }
+      let timer = cleanup.soonest.map { self.monitor.tr("종료") + " \($0)s" }
       let review = self.monitor.connectionReview
       self.connectionItem?.title =
-        review.pending.isEmpty ? "AI 도구 연결…" : "AI 도구 연결 · 확인할 도구 \(review.pending.count)개…"
+        review.pending.isEmpty
+        ? self.monitor.tr("AI 도구 연결…") : self.monitor.tr("AI 도구 연결") + " · \(review.pending.count)…"
       let badge = signal == nil ? "" : " ↑"
       self.item?.button?.title =
-        badge + " " + (timer ?? current.menuTitle(self.monitor.guidance))
+        badge + " " + (timer ?? current.menuTitle(self.monitor.guidance, ui: self.monitor.ui))
         + (watch.warnings > 0
-          ? " · !\(watch.warnings)" : watch.leftovers > 0 ? " · 잔류 \(watch.leftovers)" : "")
+          ? " · !\(watch.warnings)"
+          : watch.leftovers > 0 ? " · " + self.monitor.tr("잔류") + " \(watch.leftovers)" : "")
 
       self.item?.button?.toolTip =
-        "YEOYU · 클릭하면 메인 화면 열기 · 우클릭하면 메뉴 열기\n" + current.phase
+        "YEOYU · " + self.monitor.tr("클릭하면 메인 화면 열기 · 우클릭하면 메뉴 열기") + "\n"
+        + self.monitor.ui.phase(current)
         + (review.pending.isEmpty ? "" : "\n" + review.title)
         + (signal.map { "\n" + $0.title } ?? "")
       self.item?.button?.setAccessibilityLabel(
-        "YEOYU · " + current.menuTitle(self.monitor.guidance)
+        "YEOYU · " + current.menuTitle(self.monitor.guidance, ui: self.monitor.ui)
           + (signal.map { " · " + $0.title } ?? ""))
     }
     if capture == nil {
@@ -396,8 +410,9 @@ enum Manual: String, CaseIterable {
     }
   }
 
-  static var picker: some View {
-    Menu("사용 설명서") {
+  static var picker: some View { picker(for: .ko) }
+  static func picker(for ui: InterfaceLanguage) -> some View {
+    Menu(ui.text("사용 설명서")) {
       ForEach(allCases, id: \.self) { edition in
         Button(edition.rawValue) { edition.open() }
       }

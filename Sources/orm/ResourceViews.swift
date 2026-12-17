@@ -24,18 +24,18 @@ struct ControlStatus {
   var active: Int {
     state.jobs.filter { $0.started != nil && $0.granted > 0 && !$0.detached }.count
   }
-  func menuTitle(_ g: Guidance) -> String {
-    if !state.enabled { return "꺼짐" }
+  func menuTitle(_ g: Guidance, ui: InterfaceLanguage = .ko) -> String {
+    if !state.enabled { return ui.text("꺼짐") }
     if state.memoryHold && state.shellConnections.sessions == 0 && state.waiting == 0 {
-      return "메모리 주의"
+      return ui.text("메모리 주의")
     }
-    if state.waiting > 0 { return "대기 \(state.waiting)" }
-    if let count = relief?.active, count > 0 { return "조절 \(count)" }
-    if g.busy != nil { return "전송" }
-    if g.cycles.values.contains(where: { $0.pausedAt != nil }) { return "보류 요청" }
-    if active > 0 { return "실행 \(active)" }
+    if state.waiting > 0 { return ui.text("대기") + " \(state.waiting)" }
+    if let count = relief?.active, count > 0 { return ui.text("조절") + " \(count)" }
+    if g.busy != nil { return ui.text("전송") }
+    if g.cycles.values.contains(where: { $0.pausedAt != nil }) { return ui.text("보류 요청") }
+    if active > 0 { return ui.text("실행") + " \(active)" }
     if state.latest.cpu >= 0 { return "CPU \(Int(state.latest.cpu))%" }
-    return "관찰"
+    return ui.text("관찰")
   }
   var effect: String {
     if let job = state.jobs.filter({ $0.started == nil }).min(by: { $0.queued < $1.queued }) {

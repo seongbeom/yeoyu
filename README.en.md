@@ -10,6 +10,8 @@ macOS 13+ · Apple Silicon & Intel · MIT · [Website](https://seongbeom.github.
 
 If Claude Code was connected previously, approve **규칙 갱신** under **AI 도구 연결 → 모든 프로젝트** if shown, then reopen Claude Code. The updater does not edit your settings. Claude Code rechecks temporary start reservations and memory recovery for up to 10 seconds.
 
+**Development build** — Open the gear on Home → **Language**. Choose Korean, English, Japanese or Simplified Chinese. **macOS · Auto** follows preferred languages at launch. This covers menus, Home, settings and connection guidance. Some diagnostics and CLI output remain in Korean. The picker is unavailable in 2.18.2.
+
 ## Homebrew · Install
 
 Requires Homebrew and Xcode 15+. Compile locally and open the menu bar app.
