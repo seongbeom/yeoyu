@@ -18,7 +18,13 @@ assert digest == Path(str(archive) + ".sha256").read_text().split()[0]
 with zipfile.ZipFile(archive) as zipped:
     files = [item.filename for item in zipped.infolist() if not item.is_dir()]
     framework = "Yeoyu/Yeoyu.app/Contents/Frameworks/Sparkle.framework/"
-    assert len([name for name in files if not name.startswith(framework)]) == 22
+    resources = "Yeoyu/Yeoyu.app/Contents/Resources/"
+    localizations = {resources + lang + ".lproj/InfoPlist.strings"
+                     for lang in ("en", "ko", "ja", "zh-Hans")}
+    assert {name for name in files if ".lproj/" in name and not name.startswith(framework)} == localizations
+    for name in localizations:
+        assert zipped.read(name) == (root / "Packaging/InfoPlist.strings").read_bytes()
+    assert len([name for name in files if not name.startswith(framework) and name not in localizations]) == 20
     assert framework + "Versions/B/Sparkle" in files
     assert zipped.read("Yeoyu/Yeoyu.app/Contents/Resources/Sparkle-LICENSE.txt") == (
         root / "Packaging/Sparkle-LICENSE.txt").read_bytes()

@@ -1,5 +1,7 @@
 """Build a portable local Homebrew tap from a small allowlist. No git history or network."""
 from pathlib import Path
+import argparse
+import re
 import gzip
 import hashlib
 import plistlib
@@ -7,6 +9,9 @@ import subprocess
 import tarfile
 import tempfile
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--release", action="store_true", help="write release source, checksum and public formula")
+args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 version = plistlib.loads((root / "Info.plist").read_bytes())["CFBundleShortVersionString"]
 target = root / "dist" / "yeoyu-team.bundle"
@@ -32,6 +37,19 @@ with tempfile.TemporaryDirectory(dir=target.parent) as temp:
                 with path.open("rb") as handle:
                     archive.addfile(item, handle)
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    if args.release:
+        public = root / "Formula/yeoyu.rb"
+        text = public.read_text()
+        url = f"https://github.com/seongbeom/yeoyu/releases/download/v{version}/{source.name}"
+        for key, value in (("url", url), ("version", version), ("sha256", digest)):
+            text, count = re.subn(rf'^  {key} "[^"]+"$', f'  {key} "{value}"', text, flags=re.M)
+            if count != 1:
+                raise SystemExit(f"Expected one {key} in formula")
+        source.replace(target.parent / source.name)
+        (target.parent / (source.name + ".sha256")).write_text(f"{digest}  {source.name}\n")
+        public.write_text(text)
+        print(digest, source.name)
+        raise SystemExit(0)
     formula = work / "Formula/yeoyu.rb"
     formula.parent.mkdir()
     formula.write_text(f'''class Yeoyu < Formula

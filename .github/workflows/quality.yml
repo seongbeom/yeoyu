@@ -17,3 +17,16 @@ jobs:
         with:
           persist-credentials: false
       - run: ./verify.sh
+  published:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare shipped app, Homebrew, update feed and public assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Packaging/release.py audit

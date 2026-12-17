@@ -9,6 +9,8 @@
 
 ## 한국어
 
+[커밋과 배포 절차](Packaging/RELEASE.md)에서 버전 변경, 검증, 공개 파일과 업데이트 피드 전환 순서를 확인하세요.
+
 소개 페이지를 고쳤다면 `python3 Tests/docs.py`와 [오프라인 브라우저 검사](docs/verification.md)를 실행하세요. 공개 시 GitHub의 About 설명과 홈페이지도 함께 확인합니다. 아래 값은 배포 준비용 제안입니다.
 
 - **Description** · YEOYU (여유) — Open-source macOS menu bar app for monitoring AI coding agents, adjusting build CPU priority and checking new tasks in Claude Code, Codex CLI, Antigravity and omp.
