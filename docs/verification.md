@@ -1,12 +1,16 @@
-# YEOYU 2.18.1 검증
+# YEOYU 2.18.2 검증
 
 macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습니다. 저장소 루트에서 실행하세요.
 
 선택형 [장기 관찰 도구와 지표](../Tools/README.md)로 보류 응답과 누락을 기록할 수 있습니다. 배포 앱에 이 도구를 자동 설치하지 않습니다.
 
-### 개발 빌드의 반복 응답 처리
+### 2.18.2 · 빌드 31
 
-두 버전의 ZIP을 각기 다른 경로에 풀고 `python3 Tests/claude_upgrade.py 이전폴더/yeoyu 후보폴더/yeoyu`를 실행하세요. 이전 버전은 2.18.0, 후보는 2.18.1 이후 소스로 만든 개발 빌드입니다. 2.18.1 공개 바이너리에는 반복 보류 통계 분리가 포함되지 않았습니다.
+Claude 사용자 규칙의 독립적인 두 요청은 한 자리에서 순차 통과합니다. 회복이 지연되면 최대 10초 재확인 후 한 번 보류하고, 위험 단계로 바뀌면 즉시 보류합니다. 로컬 모의 서버와 설치된 Claude Code로 검증하려면 `python3 Tests/claude_offline.py --debug-cli --user-guard --reserved`를 사용하세요.
+
+### 이전 세션의 반복 응답 처리
+
+두 버전의 ZIP을 각기 다른 경로에 풀고 `python3 Tests/claude_upgrade.py 이전폴더/yeoyu 후보폴더/yeoyu`를 실행하세요. 이전 버전은 2.18.0, 후보는 2.18.2입니다. 2.18.1 공개 바이너리에는 반복 보류 통계 분리가 포함되지 않았습니다.
 
 임시 홈에서 이전 Claude 훅 32개가 메모리 위험 표본을 동시에 확인했을 때 실행 거절 응답 32개, 보류 집계 1건과 별도 반복 집계 31건을 확인했습니다. 서로 다른 요청이 0.4초 안에 겹쳐도 한 건으로 표시될 수 있습니다. 동일한 호스트 프로세스, 보류 사유와 시작 시각을 이용한 추정입니다. 개별 응답은 매번 현재 정책을 평가합니다.
 
@@ -467,7 +471,7 @@ macOS의 `proc_pidinfo`로 별도 확인한 에이전트 하위 작업의 우선
 ```sh
 swift test -j 2
 ./build.sh
-(cd dist && shasum -a 256 -c YEOYU-2.18.1.zip.sha256)
+(cd dist && shasum -a 256 -c YEOYU-2.18.2.zip.sha256)
 python3 Tests/distribution.py
 python3 Tests/agents.py
 python3 Tests/builds.py

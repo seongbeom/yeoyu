@@ -2,11 +2,18 @@
 
 [한국어 안내](README.md) · [English](#english) · [공개 버전 목록](https://github.com/seongbeom/yeoyu/releases)
 
-## 다음 버전 준비 중
+## 2.18.2 · Claude Code 빌드 대기와 메모리 회복 개선
 
-- 한국어·영어·일본어·중국어 간체로 된 웹 매뉴얼과 PDF를 제공합니다. 개발 빌드에서는 앱의 사용 설명서 메뉴에서도 언어를 선택할 수 있습니다.
+- 메모리 주의 상태에서 순간적인 CPU 상승 때문에 빌드가 계속 보류되는 문제를 완화했습니다.
+- Claude Code는 시작 예약과 메모리 회복 중 최대 10초간 자동으로 다시 확인합니다. 위험 상태에서는 계속 보류합니다.
+- 기존 사용자는 AI 도구 연결 → 모든 프로젝트 → 규칙 갱신을 승인하고 도구를 다시 여세요. 앱 업데이트만으로 사용자 설정이 바뀌지 않습니다.
+- 환경 변수와 프로젝트 옵션이 붙은 빌드 감지, 인용문·주석 구분, 시작 예약 중 업데이트 대기와 상태 파일 검사를 개선했습니다.
+
+- 한국어·영어·일본어·중국어 간체로 된 웹 매뉴얼과 PDF를 제공합니다. 앱의 사용 설명서 메뉴에서도 언어를 선택할 수 있습니다.
 - 기존 Claude 세션에서 같은 시작 요청의 보류가 반복되면, 각 검사에 현재의 판단을 돌려주고 추정 중복 응답은 별도로 집계합니다. 도구에 명령을 다시 보내거나 위험한 작업을 자동 허용하지 않습니다.
 - [선택형 로컬 관찰 도구](Tools/README.md)를 추가했습니다. 앱을 설치해도 이 도구는 자동으로 실행되지 않습니다.
+
+**English** · Claude Code rechecks temporary start reservations and memory recovery for up to 10 seconds. Existing users should approve **규칙 갱신** under **AI 도구 연결 → 모든 프로젝트**, then reopen the tool. Critical pressure still blocks heavy work.
 
 ## 2.18.1 · Claude Code의 반복 거절 수정
 

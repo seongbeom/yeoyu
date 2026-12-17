@@ -5,19 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>YEOYU</title>
     <sparkle:bundleIdentifier>local.yeoyu.monitor</sparkle:bundleIdentifier>
     <item>
-      <title>YEOYU 2.18.1</title>
-      <sparkle:version>30</sparkle:version>
-      <sparkle:shortVersionString>2.18.1</sparkle:shortVersionString>
+      <title>YEOYU 2.18.2</title>
+      <sparkle:version>31</sparkle:version>
+      <sparkle:shortVersionString>2.18.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <description sparkle:format="plain-text">Claude Code가 같은 빌드를 여러 번 검사해 반복 거절하는 문제를 수정했습니다.
+      <description sparkle:format="plain-text">메모리 주의 상태에서 순간적인 CPU 상승 때문에 빌드가 계속 보류되는 문제를 완화했습니다.
 
-Claude Code를 이미 연결했다면 AI 도구 연결 → 모든 프로젝트 → 중복 검사 수정이 표시되는지 확인하세요. 표시되면 수정을 승인하고 Claude Code를 다시 여세요. 다른 사용자 설정은 유지합니다.
+Claude Code는 시작 예약과 메모리 회복 중 최대 10초간 자동으로 다시 확인합니다. 위험 상태에서는 계속 보류합니다.
 
-이미 거절된 빌드나 테스트는 직접 다시 요청하세요.</description>
-      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.18.1/YEOYU-2.18.1-update.zip" length="4319552" type="application/octet-stream" sparkle:edSignature="L5qz3sGstUJZam+1swQjjothNFJSoHINp9/YYm66uT/CU4pnRGKI5LefPnJyPjnPaiKQTt542xi1nBG/funTAg=="></enclosure>
+기존 사용자는 AI 도구 연결 → 모든 프로젝트 → 규칙 갱신을 승인하고 도구를 다시 여세요. 앱 업데이트만으로 사용자 설정이 바뀌지 않습니다.</description>
+      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.18.2/YEOYU-2.18.2-update.zip" length="5891662" type="application/octet-stream" sparkle:edSignature="IiYQBdrkrSp1an8ZKFmcJYNrz06vNg1QQO/jRhY39OWkerDB8rjOC3R3mlz+57MwiLPhE4q2DSdXGt453koMCA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 1QPNL4roxOB/8q8DMKhaaIPI5TkEWhnsuuO+9mphDqw0mmY+WK23eCbUM6VBWnZMfRfhvKeRLrDq9vHWMRHSDw==
-length: 1526
+edSignature: nunmUYWPKpx8/Cl5daBEIt0r9B6Gb1VUDsyKceVPy8lqwJTgz2YlaINxgiTTambrmVEUOdHrNWzWtMTLTObdDQ==
+length: 1569
 -->
