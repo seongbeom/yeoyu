@@ -10,6 +10,8 @@ macOS 13+ · Apple Silicon & Intel · MIT · [제품 소개](https://seongbeom.g
 
 Claude Code를 이미 연결했다면 **AI 도구 연결 → 모든 프로젝트 → 중복 검사 수정**이 표시되는지 확인하세요. 표시되면 수정을 승인하고 Claude Code를 다시 여세요. 다른 사용자 설정은 유지합니다.
 
+**사용 설명서와 아키텍처** · [한국어](https://seongbeom.github.io/yeoyu/manual.html) · [English](https://seongbeom.github.io/yeoyu/manual.en.html) · [日本語](https://seongbeom.github.io/yeoyu/manual.ja.html) · [简体中文](https://seongbeom.github.io/yeoyu/manual.zh-CN.html)
+
 ## Homebrew · 설치
 
 Homebrew와 Xcode 15 이상이 필요합니다. 이 Mac에서 소스를 빌드한 뒤 메뉴 막대 앱을 엽니다.

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YEOYU · 여유 使用手册与系统架构</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 13V8M8 13V3M14 13V6' stroke='%23155bea' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@page {size:A4;margin:0}
+*{box-sizing:border-box}
+:root{--ink:#1b1c20;--accent:#315981;--sub:#434750;--line:#e2e4e8;--pale:#f4f6f8}
+body{background:#f2f3f5;margin:0;color:var(--ink);font:15px/1.58 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;letter-spacing:-.2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+article{position:relative;background:white;max-width:210mm;min-height:296mm;margin:24px auto;padding:42px 54px 88px;break-after:page}
+article:last-child{break-after:auto}
+header,footer{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--sub)}
+header{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:27px}
+header b{font-size:20px;letter-spacing:-.8px;color:var(--ink)}
+header span,footer b{margin-left:auto;letter-spacing:.7px}
+footer{position:absolute;bottom:34px;left:54px;right:54px;padding-top:12px;border-top:1px solid var(--line)}
+footer b,.eyebrow,h3{color:var(--accent)}
+.eyebrow{font:600 13px/1.5 -apple-system,sans-serif;letter-spacing:1px}
+h1,h2,h3,p{margin:0}
+h1{font-size:34px;line-height:1.25;letter-spacing:-1.4px;margin:5px 0 12px}
+h2{font-size:20px;line-height:1.4;letter-spacing:-.6px;margin:24px 0 7px}
+h3{font-size:16px;margin:14px 0 4px}
+p{color:var(--sub)}
+strong{color:var(--ink)}
+.lead{font-size:16px}
+pre,code{font-family:Menlo,monospace;letter-spacing:0;font-size:13px}
+pre{background:#22252b;color:#f5f6f7;padding:14px 18px;border-radius:11px;white-space:pre-wrap;line-height:1.65;margin:10px 0}
+code{color:#294f75;overflow-wrap:anywhere}
+aside{padding:14px 18px;background:var(--pale);border-left:3px solid var(--accent);margin-top:18px;color:#313942;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:9px;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 9px 9px 0;vertical-align:top;text-align:left}
+th{width:147px;color:var(--accent);font-weight:650}
+td{color:var(--sub)}
+.menu{display:grid;grid-template-columns:1fr 1.18fr;align-items:center;gap:24px;margin:20px 0}
+.example{background:#e6e8eb;padding:0 0 19px;border-radius:14px;overflow:hidden}
+.bar{background:#f5f5f7;display:flex;justify-content:flex-end;align-items:center;padding:0 18px;height:34px;gap:16px;font-size:14px}
+.bar b{background:#dadce1;display:flex;gap:7px;align-items:center;padding:0 9px;height:100%}
+.dropdown{background:#ffffff;margin:4px auto 0;width:207px;border-radius:9px;padding:7px 13px;font-size:14px;line-height:1.85;box-shadow:0 4px 12px #1d1e2030}
+.dropdown span{float:right;color:#567}
+figcaption{font-size:13px;color:var(--sub);margin:5px 0}
+.menu p{margin-bottom:8px}
+.flow{display:block;background:#f5f6f7;border-radius:15px;width:100%;margin:18px 0 6px}
+.flow text{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;text-anchor:middle;fill:var(--ink);font-weight:650;font-size:16px}
+.flow .sub{font-size:13.5px;fill:var(--sub);font-weight:450}
+.flow .light{fill:white}
+.flow .mint{fill:#d0e4f8;font-size:14px;font-weight:500}
+.flow .edge{stroke:#375d81;stroke-width:1.8;fill:none;marker-end:url(#end)}
+.flow .tag{font-size:13px;fill:var(--accent);font-weight:600}
+@media print{
+  article{margin:0;padding:35px 50px 80px}
+  body{background:white;font-size:14.4px;line-height:1.51}
+  header{margin-bottom:20px;padding-bottom:9px}
+  h1{font-size:32px;margin-bottom:9px}
+  h2{margin-top:17px}
+  h3{margin-top:10px}
+  pre{padding:11px 16px;margin:8px 0}
+  .menu{margin:16px 0}
+  .lead{font-size:15px}
+  aside{margin-top:14px;padding:11px 16px}
+  footer{left:50px;right:50px;bottom:29px}
+  article:nth-of-type(n+4) h2{margin-top:14px}
+  article:nth-of-type(n+4) h3{margin-top:8px}
+  article:nth-of-type(n+4) pre{padding:9px 16px;margin:6px 0}
+  article:nth-of-type(n+4) td{line-height:1.44}
+  th,td{padding:8px 8px 8px 0;font-size:14px}
+}
+@media screen and (max-width:650px){article{min-height:0;padding:24px 20px 68px}.menu{grid-template-columns:1fr}footer{left:20px;right:20px;bottom:15px}pre{overflow-wrap:anywhere}th{width:104px}}
+</style>
+<link rel="alternate" hreflang="ko" href="manual.html">
+<link rel="alternate" hreflang="en" href="manual.en.html">
+<link rel="alternate" hreflang="ja" href="manual.ja.html">
+<link rel="alternate" hreflang="zh-CN" href="manual.zh-CN.html">
+<style>
+nav{max-width:210mm;margin:22px auto 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 20px;font-size:14px}
+nav a{color:#315981;text-decoration:none;padding:5px 0}nav a:hover{text-decoration:underline}
+nav [aria-current]{color:#141d2a;font-weight:700;border-bottom:2px solid #315981}nav .pdf{margin-left:auto}
+article{overflow-wrap:anywhere}pre{overflow-wrap:anywhere}p+p{margin-top:10px}
+.diagram{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:10px;margin:24px 0}
+.diagram div{display:grid;align-content:center;gap:4px;text-align:center;border:1px solid #cfd9e6;border-radius:12px;padding:17px 6px;font-size:14px}
+.diagram b{color:var(--accent)}.diagram small{color:#4d5666}.diagram span{align-self:center;color:#446990}
+.diagram div:nth-of-type(2){background:#ebf1fa}
+.diagram div:last-child{grid-column:3;grid-row:3;padding:12px 2px}
+.diagram span:last-of-type{grid-column:3;grid-row:2;text-align:center}
+@media screen and (max-width:650px){nav{gap:9px;margin-top:6px}nav .pdf{margin-left:0}h1{font-size:27px}footer{font-size:11px}.diagram{display:flex;flex-direction:column;gap:4px}.diagram span{transform:rotate(90deg)}.diagram span:last-of-type{transform:none}.diagram div{padding:9px}pre{font-size:12px}}
+@media print{nav{display:none}.diagram{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<body>
+<nav aria-label="Language"><a lang="ko" hreflang="ko" href="manual.html">한국어</a><a lang="en" hreflang="en" href="manual.en.html">English</a><a lang="ja" hreflang="ja" href="manual.ja.html">日本語</a><a lang="zh-CN" hreflang="zh-CN" href="manual.zh-CN.html" aria-current="page">简体中文</a><a class="pdf" href="https://github.com/seongbeom/yeoyu/raw/refs/heads/main/output/pdf/Yeoyu-Manual-zh-CN.pdf">PDF ↓</a></nav>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">01　/　10</div>
+<h1>从菜单栏开始</h1>
+<p>单击柱状图打开主面板。右键单击图标或选择 ••• 可进入设置或退出。应用界面目前为韩语，手册会标明对应的按钮名称。</p>
+<h2>使用 Homebrew 安装</h2>
+<p>支持 Apple Silicon 和 Intel，要求 macOS 13 或更高版本。Homebrew 在本机编译，需要 Xcode 15 或更高版本。</p>
+<pre>brew tap seongbeom/yeoyu https://github.com/seongbeom/yeoyu.git &amp;&amp;
+brew install --formula seongbeom/yeoyu/yeoyu &amp;&amp;
+open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
+<h2>通过 ZIP 安装</h2>
+<p>从 <a href="https://github.com/seongbeom/yeoyu/releases/latest">GitHub Releases</a> 下载普通 ZIP 和对应校验文件，在下载目录执行下面的命令。显示 OK 后解压，移动整个 Yeoyu 文件夹并打开 Yeoyu.app。</p>
+<pre>shasum -a 256 -c YEOYU-2.18.1.zip.sha256</pre>
+<aside>ZIP 使用临时签名，未经 Apple 公证。如果系统阻止启动，请保留安全设置并使用 Homebrew。更新专用 ZIP 仅供更新程序使用。</aside>
+<h2>首次检查</h2>
+<p>打开图表即可查看 CPU 和内存。要在新任务启动前检查资源，请打开 AI 도구 연결 → 모든 프로젝트 并参阅第 7 章。Codex CLI 审批见第 10 章。</p>
+<footer>YEOYU　/　使用手册与系统架构<b>01　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">02　/　10</div>
+<h1>了解面板的控制范围</h1>
+<p>进程表中的 CPU 100% 代表一个核心，顶部概览的 100% 代表整台 Mac。单击列标题排序，再次单击反向排序。</p>
+<h2>查看会话</h2>
+<p>选择会话查看子进程。应用按识别出的项目根目录分组，内存优先显示实际物理占用，无法获得时用 RSS 估算。紫线表示目标并发数。</p>
+<h2>单条命令与串行任务</h2>
+<p>可使用 Terminal、iTerm 或 IDE 终端。ZIP 用户进入 Yeoyu 目录后设置 yeoyu="$PWD/yeoyu"，Homebrew 用户设置 yeoyu=yeoyu。ZIP 也兼容旧名称 orm。</p>
+<pre>"$yeoyu" run -- /bin/sleep 3
+"$yeoyu" chain -- swift build ::: swift test</pre>
+<p>run 等待可用资源。chain 只在上一步成功后请求下一步。已运行的普通命令会维持自身并行度。</p>
+<h2>拆分独立任务</h2>
+<pre>"$yeoyu" batch --max 2 -- /bin/echo A ::: /bin/echo B ::: /bin/echo C
+"$yeoyu" run jest -- a.test.js ::: b.test.js
+"$yeoyu" run playwright -- a.spec.ts ::: b.spec.ts</pre>
+<aside>用 ::: 分隔任务。每组结束时释放预留资源。Jest 和 Playwright 使用项目内的可执行文件。Ctrl+C 会取消等待和后续批次，也可能中断前台命令。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>02　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">03　/　10</div>
+<h1>资源分配架构</h1>
+<p>菜单栏应用和 CLI 共享本机调度器和每位用户独立的记录文件。调度无需账户或网络服务。</p>
+<section class="diagram"><div><b>macOS 采样</b><small>Mach · IOKit</small></div><span>→</span><div><b>本机调度器</b><small>Broker · Scheduler</small></div><span>→</span><div><b>已连接任务</b><small>CLI · Hooks</small></div><span>↕</span><div><b>用户记录</b><small>ledger-v1.json</small></div></section>
+<h2>1. 采样</h2>
+<p>应用约每 3 秒采样一次，CLI 复用 2.8 秒内的数据。短时加锁可避免多个客户端重复分配同一份资源。</p>
+<h2>2. 预测与预留</h2>
+<p>调度器考虑 CPU、内存、交换空间变化、发热及内存压力。它根据峰值 RSS 的移动平均值和近期高值估算需求，再扣除已预留的资源，结合优先级和等待时间分配。</p>
+<h2>3. 执行与释放</h2>
+<p>CLI 先解锁再执行，退出后释放预留资源。钩子只在启动时预留最多 4 秒的资源，无法确认完成情况。</p>
+<aside>即使目标从 3 降到 1 再到 0，正在运行的任务也会继续。连续 3 次采样稳定后，目标可以逐步回升。应用不会强制限制内存上限。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>03　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">04　/　10</div>
+<h1>连接与卸载</h1>
+<p>添加钩子前需要确认。本地过滤器检查事件，只向应用传递固定任务类别。钩子不会把命令原文或对话发送给 YEOYU。</p>
+<h2>选择一个作用范围</h2>
+<p>日常使用可选择所有项目。只为某个可信 Git 根目录设置时，请先核对文件。Codex 使用 .codex/hooks.json，agy 使用 .agents/hooks.json。避免同时启用多个范围。</p>
+<p>启动提示只是建议。Claude 会话提示或可选的 Orca 消息都不能强制等待。请只启用需要的连接。</p>
+<h2>移动或卸载前断开连接</h2>
+<p>结束工作后打开 AI 도구 연결，逐一选择 해제 并重启对应工具。文件有变动时应用不会覆盖它。不要将本地钩子备份提交到 Git。</p>
+<p>退出 YEOYU。ZIP 版将整个安装目录移入废纸篓，Homebrew 版使用下方命令卸载。若只是移动应用，请在新位置重新连接。</p>
+<pre>brew uninstall --formula seongbeom/yeoyu/yeoyu
+brew untap seongbeom/yeoyu</pre>
+<aside>历史保留在 ~/Library/Application Support/Yeoyu。旧版本可能共用 OrcaResources，请勿删除共享数据。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>04　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">05　/　10</div>
+<h1>启动前查看分配计划</h1>
+<p>打开 배정 분석 或在终端使用 plan。计划只是当前时刻的预测，不会执行命令或预留资源。请使用第 2 章的终端变量。</p>
+<pre>"$yeoyu" plan batch --max 4
+"$yeoyu" plan job --memory-mib 2048 -- swift build -j 2
+"$yeoyu" plan playwright --max 3</pre>
+<h2>解读输出</h2>
+<p>wouldGrant — 当前可以启动的任务单元数。0 表示需要等待。</p>
+<p>estimateMiB — 每个单元的预计峰值内存。有历史记录时会用于估算。</p>
+<p>availableMiB — 扣除预留与预计增长后的可用预算，可能低于空闲内存。</p>
+<h2>设置等待上限</h2>
+<pre>"$yeoyu" run job --memory-mib 2048 --timeout 90 -- swift build -j 2</pre>
+<aside>重试前先看原因。预留需要释放或到期，内存压力和交换空间变化需要重新采样。钩子拒绝的请求需要再次发起。用 익명 요약 복사 复制摘要，核对后再分享。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>05　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">06　/　10</div>
+<h1>磁盘占用与软件更新</h1>
+<p>打开 디스크 사용량 → 작업 분석，按磁盘实际分配大小比较项目和已注册的 Git 工作树。没有运行任务时也可以选择本地文件夹检查。</p>
+<pre>"$yeoyu" disk .
+"$yeoyu" disk --worktrees .</pre>
+<h2>如何理解统计值</h2>
+<p>查看文件夹详情，对比构建产物、依赖、缓存、测试和 Git 文件。完整扫描相同范围两次后可查看变化。多个会话可能共享缓存，未关联的目录也可能正在使用。</p>
+<h2>检查更新</h2>
+<p>在 설정 → 업데이트 中手动检查或开启通知。有新版本时，菜单栏会出现向上箭头，主面板也会显示提示。</p>
+<p>兼容的 ZIP 版可以选择自动安装签名更新。更新程序会等待受跟踪的任务完成，且窗口闲置 10 秒后再安装并重启。手动更新时请先退出，再原位替换整个文件夹。</p>
+<h2>更新 Homebrew 版</h2>
+<pre>brew update &amp;&amp; brew upgrade seongbeom/yeoyu/yeoyu</pre>
+<aside>更新应用不会改写已有钩子。请查看 AI 도구 연결 是否提示修复。移动应用后需要重新连接。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>06　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">07　/　10</div>
+<h1>连接常用 AI 工具</h1>
+<p>看到会话表示检测到了进程。启动前检查需要单独连接。按照以下步骤为支持的本地终端和 IDE 终端开启检查。</p>
+<h2>1. 选择工具</h2>
+<p>打开 AI 도구 연결 → 모든 프로젝트，选择 Claude Code、Codex CLI、Antigravity (agy) 或 omp。点击 선택한 도구 연결，核对文件后点击 연결하기 确认，再重启工具。Codex 用户还需查看第 10 章。</p>
+<h2>2. 验证实际检查</h2>
+<p>설정 완료 表示配置已保存。확인한 작업 0건 表示尚未检查到任务。下次发起支持的请求时，观察 실행 허용 和 보류 的计数变化。</p>
+<pre>"$yeoyu" connect status
+"$yeoyu" effect</pre>
+<h2>3. 修复 Claude 重复检查</h2>
+<p>如果显示 중복 검사 수정，请确认替换并重新打开 Claude Code。也可使用以下命令。应用不会覆盖已修改的配置。之前被拒绝的请求请先确认原因再重试。</p>
+<pre>"$yeoyu" connect repair claude --confirm</pre>
+<aside>计数表示检查响应次数。允许启动不保证执行成功。别名、脚本、自定义配置和远程会话可能不经过这些规则。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>07　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">08　/　10</div>
+<h1>多个智能体同时工作时</h1>
+<p>在受管理的会话中，指定构建可以等待空余资源。工具的启动前钩子如果收到拒绝，则需要工具重新发起请求。</p>
+<pre>"$yeoyu" supervise --builds-only -- codex
+"$yeoyu" agent codex --workers --guard-builds</pre>
+<h2>请求处理流程</h2>
+<p>1. Bash 和 Zsh 在本地筛选命令。保护全部终端操作时，查询也可能等待。仅保护构建时，普通查询直接执行。</p>
+<p>2. 调度器检查 CPU、交换空间、内存突增和持续增长。持续两分钟以上的增长可能是泄漏，也可能是缓存增长。</p>
+<p>3. 已连接的终端最多等待 120 秒，结束后释放预留。只读环境可以检查资源，但无法预留。读不到状态时会直接执行。</p>
+<h2>设置会话预算</h2>
+<p>打开 세션 예산，选择优先、默认或后台。后台会话一次只启动一个已连接的终端，连续两次超出预算后可暂缓启动新任务。</p>
+<aside>降低符合条件的进程的 CPU 优先级不会释放已占用的内存。系统会在保持任务运行的同时逐步恢复优先级。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>08　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">09　/　10</div>
+<h1>设置与清理</h1>
+<p>单击右上角 설정，或在活动窗口按 ⌘,。右键单击菜单栏图标可打开快捷菜单。</p>
+<h2>自动调节与提醒</h2>
+<p>자동 조절 区分已检测的智能体、已降低优先级的任务和等待启动的请求。关闭后，排队中的任务可能会启动。修改提醒阈值不会改变资源分配策略。</p>
+<h2>检查进程树</h2>
+<p>展开智能体检查子进程。对单个进程选择 ⓧ，对整棵树选择 트리 종료 요청，核对后再确认。仅向已确认归属的进程发送正常退出请求，程序可能拒绝。</p>
+<p>每个会话都需单独启用闲置清理。父进程退出后，符合条件的任务若 10 分钟几乎没有活动，系统会提前 60 秒提示。监听中的服务器及前台终端除外。可在智能体视图或快捷菜单取消。</p>
+<h2>清理前核对文件</h2>
+<p>打开 정리 후보 查看被 Git 忽略的缓存和过期工作树记录。逐一核对路径。移入废纸篓的文件在清空前可从 Finder 恢复。</p>
+<aside>请求退出前先保存工作。缓存目录也可能包含需要保留的文件，不确定的项目请勿操作。</aside>
+<footer>YEOYU　/　使用手册与系统架构<b>09　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">10　/　10</div>
+<span id="codex-cli"></span><h1>在哪里输入 Codex CLI 的 /hooks</h1>
+<p>以下操作仅适用于终端版 Codex CLI。IDE 内置聊天、桌面聊天以及不使用这台 Mac 配置的远程终端无需执行。</p>
+<h2>1. 在终端启动 Codex</h2>
+<pre>codex</pre>
+<p>如果显示 Hooks need review，选择 Review hooks。否则等 Codex CLI 启动后在对话输入框输入 /hooks，按回车，再选择 PreToolUse。</p>
+<h2>2. 逐项核对</h2>
+<p>条目可能名为 Unnamed hook。使用所有项目连接时请核对来源文件及可执行文件。这两项需要分别检查。</p>
+<pre>~/.codex/hooks.json
+Yeoyu.app/Contents/MacOS/orm
+
+Agent / spawn_agent  →  protect codex-agent
+Bash                 →  protect codex-build</pre>
+<aside>仅批准核实过的条目。Trust all 也会批准其他规则。已获批准的条目无需重复批准。</aside>
+<h2>3. 验证实际响应</h2>
+<p>重新打开 Codex CLI。下次请求支持的构建或子智能体时，查看 AI 도구 연결 → Codex CLI 的计数是否增加。计数变化表明请求已到达 YEOYU，仅凭 0 次不能断定缺少审批。</p>
+<footer>YEOYU　/　使用手册与系统架构<b>10　/　10</b></footer>
+</article>
+</body></html>

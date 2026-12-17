@@ -18,7 +18,7 @@ assert digest == Path(str(archive) + ".sha256").read_text().split()[0]
 with zipfile.ZipFile(archive) as zipped:
     files = [item.filename for item in zipped.infolist() if not item.is_dir()]
     framework = "Yeoyu/Yeoyu.app/Contents/Frameworks/Sparkle.framework/"
-    assert len([name for name in files if not name.startswith(framework)]) == 16
+    assert len([name for name in files if not name.startswith(framework)]) == 22
     assert framework + "Versions/B/Sparkle" in files
     assert zipped.read("Yeoyu/Yeoyu.app/Contents/Resources/Sparkle-LICENSE.txt") == (
         root / "Packaging/Sparkle-LICENSE.txt").read_bytes()
@@ -47,6 +47,10 @@ assert (plugin / "hooks/hooks.json").read_bytes() == subprocess.check_output([cl
 assert manual.resolve() == app / "Contents/Resources/Yeoyu-Manual.pdf"
 assert manual.read_bytes() == (root / "output/pdf/Yeoyu-Manual.pdf").read_bytes()
 assert manual.read_bytes().startswith(b"%PDF-")
+for language in ("en", "ja", "zh-CN"):
+    translated = folder / ("Yeoyu-Manual-" + language + ".pdf")
+    assert translated.resolve() == app / "Contents/Resources" / translated.name
+    assert translated.read_bytes() == (root / "output/pdf" / translated.name).read_bytes()
 assert (app / "Contents/Resources/AppIcon.icns").read_bytes().startswith(b"icns")
 assert (folder / "orm").resolve() == exe
 assert cli.is_symlink() and cli.resolve() == exe

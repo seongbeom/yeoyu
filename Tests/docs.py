@@ -92,8 +92,9 @@ for name in ["CHANGELOG.md", "README.md", "README.en.md", "README.ja.md", "READM
 # The project lives below a GitHub Pages subpath. Verify discovery URLs offline.
 public = "https://seongbeom.github.io/yeoyu/"
 repo = "https://github.com/seongbeom/yeoyu"
+editions = {"ko": "manual.html", "en": "manual.en.html", "ja": "manual.ja.html", "zh-CN": "manual.zh-CN.html"}
 locations = {node.text for node in ET.parse(ROOT / "docs/sitemap.xml").iterfind(".//{*}loc")}
-require(locations == {public, public + "en.html", public + "manual.html"}, "Sitemap URL mismatch")
+require(locations == {public, public + "en.html", *(public + name for name in editions.values())}, "Sitemap URL mismatch")
 for lang, filename in [("ko", "index.html"), ("en", "en.html")]:
     source = (ROOT / "docs" / filename).read_text()
     url = public + (filename if lang == "en" else "")
@@ -117,19 +118,29 @@ require(1 <= len(notice["notes"]) <= 4, "Expected 1–4 release highlights")
 for note in notice["notes"]:
     require(1 <= len(note) <= 120 and note.isprintable(), f"Invalid release highlight: {note}")
 
-manual = (ROOT / "docs/manual.html").read_text()
-require('id="codex-cli"' in manual, "Missing Codex CLI manual section")
-pages = manual.count("<article>")
-for page in range(1, pages + 1):
-    require(f"{page:02}　/　{pages:02}" in manual, f"manual: footer {page}")
-pdf = ROOT / "output/pdf/Yeoyu-Manual.pdf"
+pdfs = []
+for locale, page in editions.items():
+    manual = (ROOT / "docs" / page).read_text()
+    require(f'<html lang="{locale}">' in manual and version in manual, f"{locale}: manual version or locale")
+    require('id="codex-cli"' in manual, f"{locale}: missing Codex CLI section")
+    for language, filename in editions.items():
+        require(f'hreflang="{language}" href="{filename}"' in manual, f"{locale}: missing {language} switch")
+    pages = manual.count("<article>")
+    require(pages == 10, f"{locale}: expected ten chapters")
+    for n in range(1, pages + 1):
+        require(f"<b>{n:02}　/　{pages:02}</b>" in manual, f"{locale}: footer {n}")
+    pdf = "Yeoyu-Manual" + ("" if locale == "ko" else "-" + locale) + ".pdf"
+    require("/output/pdf/" + pdf in manual, f"{locale}: missing PDF")
+    pdfs.append(str(ROOT / "output/pdf" / pdf))
 subprocess.run(["/usr/bin/swift", "-e", """
 import PDFKit
-guard let pdf = PDFDocument(url: URL(fileURLWithPath: CommandLine.arguments[1])),
-  pdf.pageCount == Int(CommandLine.arguments[2]),
-  (0..<pdf.pageCount).allSatisfy({ pdf.page(at: $0)?.string?.contains(CommandLine.arguments[3]) == true })
-else { print("PDF page count or version mismatch"); exit(1) }
-""", str(pdf), str(pages), version], check=True)
+for path in CommandLine.arguments.dropFirst(3) {
+    guard let pdf = PDFDocument(url: URL(fileURLWithPath: path)),
+      pdf.pageCount == Int(CommandLine.arguments[1]),
+      (0..<pdf.pageCount).allSatisfy({ pdf.page(at: $0)?.string?.contains(CommandLine.arguments[2]) == true })
+    else { print("PDF page count or version mismatch", path); exit(1) }
+}
+""", str(pages), version, *pdfs], check=True)
 if errors:
     raise SystemExit("\n".join(errors))
-print(f"Docs OK · {version} · 4 languages · {pages} manual pages · local links")
+print(f"Docs OK · {version} · 4 languages · {pages} pages each · local links")

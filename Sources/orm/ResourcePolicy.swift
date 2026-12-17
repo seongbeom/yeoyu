@@ -26,6 +26,15 @@ struct LegacyClaudeStart: Codable {
   }
 }
 
+// This affects counting only. Never reuse a denial to decide if work can start.
+struct LegacyClaudeHold: Codable {
+  let host: Identity
+  let time: Double
+  let requested: Double
+  let reason: String
+  var remaining: Int
+}
+
 // The host chooses the event. No parsing of tool input, command or environment.
 // A live dashboard owns the lock and refreshes the ledger every three seconds.
 enum GuardSource: String, CaseIterable {
@@ -379,6 +388,11 @@ extension Scheduler {
   mutating func expireGuards(now: Double) {
     let valid: (Double) -> Bool = { (0..<4).contains(now - $0) }
     guardStarts = enabled ? guardStarts?.filter(valid) : nil
+    legacyClaudeHolds =
+      enabled
+      ? legacyClaudeHolds?.filter {
+        valid($0.time) && $0.remaining > 0
+      } : nil
     let starts = guardStarts ?? []
     legacyClaudeStarts = legacyClaudeStarts?.filter {
       $0.remaining > 0 && starts.contains($0.time)
@@ -434,6 +448,20 @@ extension Scheduler {
     }
     let policy = ResourcePolicy(self, now: now, root: root ?? host)
     guard policy.mode != "off" else { return policy }
+    if let caller, policy.holding {
+      let started = requested ?? now
+      if let index = legacyClaudeHolds?.firstIndex(where: {
+        $0.host == caller && $0.reason == policy.reason && abs(started - $0.requested) < 0.4
+      }) {
+        legacyClaudeHolds?[index].remaining -= 1
+        repeatedClaudeHolds = (repeatedClaudeHolds ?? 0) + 1
+        return policy
+      }
+      let hold = LegacyClaudeHold(
+        host: caller, time: now, requested: started,
+        reason: policy.reason, remaining: 31)
+      legacyClaudeHolds = Array((legacyClaudeHolds ?? []).suffix(63)) + [hold]
+    }
     if let source {
       var results = guardResults ?? [:]
       var record = results[source.rawValue] ?? GuardRecord()

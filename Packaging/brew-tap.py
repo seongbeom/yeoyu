@@ -13,7 +13,8 @@ target = root / "dist" / "yeoyu-team.bundle"
 target.parent.mkdir(exist_ok=True)
 files = ["Info.plist", "Package.swift", "build.sh", "LICENSE", "Packaging/Icon.swift",
          "Packaging/InfoPlist.strings", "Packaging/START-KO.txt", "Packaging/OPEN-SOURCE.txt",
-         "output/pdf/Yeoyu-Manual.pdf"]
+         "output/pdf/Yeoyu-Manual.pdf", "output/pdf/Yeoyu-Manual-en.pdf",
+         "output/pdf/Yeoyu-Manual-ja.pdf", "output/pdf/Yeoyu-Manual-zh-CN.pdf"]
 files += [str(path.relative_to(root)) for base in ("Sources", "Tests/ManagerTests")
           for path in sorted((root / base).rglob("*")) if path.suffix in {".swift", ".h", ".c"}]
 

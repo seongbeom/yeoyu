@@ -6,7 +6,7 @@
 
 YEOYU 是一款免费开源的 Mac 菜单栏应用，适用于 Claude Code、Codex CLI、Antigravity (agy) 和 omp。按会话查看 CPU 和内存占用，持续高负载时自动调低部分构建和测试的 CPU 优先级。
 
-macOS 13+ · Apple Silicon & Intel · MIT · [产品介绍](https://seongbeom.github.io/yeoyu/en.html) · [更新说明](CHANGELOG.md) · [ZIP 2.18.1](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.1)
+macOS 13+ · Apple Silicon & Intel · MIT · [产品介绍](https://seongbeom.github.io/yeoyu/en.html) · [更新说明](CHANGELOG.md) · [ZIP 2.18.1](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.1) · [使用手册](https://seongbeom.github.io/yeoyu/manual.zh-CN.html) · [PDF](output/pdf/Yeoyu-Manual-zh-CN.pdf)
 
 如果已连接 Claude Code，在 **AI 도구 연결 → 모든 프로젝트** 中看到 **중복 검사 수정** 时，请确认修复并重新打开 Claude Code。应用更新不会自动改写用户设置。
 

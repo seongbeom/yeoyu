@@ -101,6 +101,8 @@ struct Scheduler: Codable {
   var guardResults: [String: GuardRecord]?
   var guardStarts: [Double]?
   var legacyClaudeStarts: [LegacyClaudeStart]?
+  var legacyClaudeHolds: [LegacyClaudeHold]?
+  var repeatedClaudeHolds: Int?
   var guardAllows: Int?
   var guardHolds: Int?
   var impact: WorkImpact?

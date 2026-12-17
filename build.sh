@@ -35,8 +35,10 @@ for localeName in en ko; do
   mkdir -p "$app/Contents/Resources/$localeName.lproj"
   install -m 644 Packaging/InfoPlist.strings "$app/Contents/Resources/$localeName.lproj/"
 done
-install -m 644 output/pdf/Yeoyu-Manual.pdf "$app/Contents/Resources/"
-ln -s "$folder.app/Contents/Resources/Yeoyu-Manual.pdf" "$stage/$folder/Yeoyu-Manual.pdf"
+for manual in Yeoyu-Manual{,-en,-ja,-zh-CN}.pdf; do
+  install -m 644 "output/pdf/$manual" "$app/Contents/Resources/"
+  ln -s "$folder.app/Contents/Resources/$manual" "$stage/$folder/$manual"
+done
 install -m 644 LICENSE Packaging/{OPEN-SOURCE,START-KO}.txt "$stage/$folder/"
 xcrun swiftc -parse-as-library Packaging/Icon.swift -o "$stage/draw-icon"
 "$stage/draw-icon" "$stage/AppIcon.iconset"

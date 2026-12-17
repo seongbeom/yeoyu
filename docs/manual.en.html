@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YEOYU · 여유 User guide and architecture</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 13V8M8 13V3M14 13V6' stroke='%23155bea' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@page {size:A4;margin:0}
+*{box-sizing:border-box}
+:root{--ink:#1b1c20;--accent:#315981;--sub:#434750;--line:#e2e4e8;--pale:#f4f6f8}
+body{background:#f2f3f5;margin:0;color:var(--ink);font:15px/1.58 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;letter-spacing:-.2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+article{position:relative;background:white;max-width:210mm;min-height:296mm;margin:24px auto;padding:42px 54px 88px;break-after:page}
+article:last-child{break-after:auto}
+header,footer{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--sub)}
+header{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:27px}
+header b{font-size:20px;letter-spacing:-.8px;color:var(--ink)}
+header span,footer b{margin-left:auto;letter-spacing:.7px}
+footer{position:absolute;bottom:34px;left:54px;right:54px;padding-top:12px;border-top:1px solid var(--line)}
+footer b,.eyebrow,h3{color:var(--accent)}
+.eyebrow{font:600 13px/1.5 -apple-system,sans-serif;letter-spacing:1px}
+h1,h2,h3,p{margin:0}
+h1{font-size:34px;line-height:1.25;letter-spacing:-1.4px;margin:5px 0 12px}
+h2{font-size:20px;line-height:1.4;letter-spacing:-.6px;margin:24px 0 7px}
+h3{font-size:16px;margin:14px 0 4px}
+p{color:var(--sub)}
+strong{color:var(--ink)}
+.lead{font-size:16px}
+pre,code{font-family:Menlo,monospace;letter-spacing:0;font-size:13px}
+pre{background:#22252b;color:#f5f6f7;padding:14px 18px;border-radius:11px;white-space:pre-wrap;line-height:1.65;margin:10px 0}
+code{color:#294f75;overflow-wrap:anywhere}
+aside{padding:14px 18px;background:var(--pale);border-left:3px solid var(--accent);margin-top:18px;color:#313942;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:9px;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 9px 9px 0;vertical-align:top;text-align:left}
+th{width:147px;color:var(--accent);font-weight:650}
+td{color:var(--sub)}
+.menu{display:grid;grid-template-columns:1fr 1.18fr;align-items:center;gap:24px;margin:20px 0}
+.example{background:#e6e8eb;padding:0 0 19px;border-radius:14px;overflow:hidden}
+.bar{background:#f5f5f7;display:flex;justify-content:flex-end;align-items:center;padding:0 18px;height:34px;gap:16px;font-size:14px}
+.bar b{background:#dadce1;display:flex;gap:7px;align-items:center;padding:0 9px;height:100%}
+.dropdown{background:#ffffff;margin:4px auto 0;width:207px;border-radius:9px;padding:7px 13px;font-size:14px;line-height:1.85;box-shadow:0 4px 12px #1d1e2030}
+.dropdown span{float:right;color:#567}
+figcaption{font-size:13px;color:var(--sub);margin:5px 0}
+.menu p{margin-bottom:8px}
+.flow{display:block;background:#f5f6f7;border-radius:15px;width:100%;margin:18px 0 6px}
+.flow text{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;text-anchor:middle;fill:var(--ink);font-weight:650;font-size:16px}
+.flow .sub{font-size:13.5px;fill:var(--sub);font-weight:450}
+.flow .light{fill:white}
+.flow .mint{fill:#d0e4f8;font-size:14px;font-weight:500}
+.flow .edge{stroke:#375d81;stroke-width:1.8;fill:none;marker-end:url(#end)}
+.flow .tag{font-size:13px;fill:var(--accent);font-weight:600}
+@media print{
+  article{margin:0;padding:35px 50px 80px}
+  body{background:white;font-size:14.4px;line-height:1.51}
+  header{margin-bottom:20px;padding-bottom:9px}
+  h1{font-size:32px;margin-bottom:9px}
+  h2{margin-top:17px}
+  h3{margin-top:10px}
+  pre{padding:11px 16px;margin:8px 0}
+  .menu{margin:16px 0}
+  .lead{font-size:15px}
+  aside{margin-top:14px;padding:11px 16px}
+  footer{left:50px;right:50px;bottom:29px}
+  article:nth-of-type(n+4) h2{margin-top:14px}
+  article:nth-of-type(n+4) h3{margin-top:8px}
+  article:nth-of-type(n+4) pre{padding:9px 16px;margin:6px 0}
+  article:nth-of-type(n+4) td{line-height:1.44}
+  th,td{padding:8px 8px 8px 0;font-size:14px}
+}
+@media screen and (max-width:650px){article{min-height:0;padding:24px 20px 68px}.menu{grid-template-columns:1fr}footer{left:20px;right:20px;bottom:15px}pre{overflow-wrap:anywhere}th{width:104px}}
+</style>
+<link rel="alternate" hreflang="ko" href="manual.html">
+<link rel="alternate" hreflang="en" href="manual.en.html">
+<link rel="alternate" hreflang="ja" href="manual.ja.html">
+<link rel="alternate" hreflang="zh-CN" href="manual.zh-CN.html">
+<style>
+nav{max-width:210mm;margin:22px auto 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 20px;font-size:14px}
+nav a{color:#315981;text-decoration:none;padding:5px 0}nav a:hover{text-decoration:underline}
+nav [aria-current]{color:#141d2a;font-weight:700;border-bottom:2px solid #315981}nav .pdf{margin-left:auto}
+article{overflow-wrap:anywhere}pre{overflow-wrap:anywhere}p+p{margin-top:10px}
+.diagram{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:10px;margin:24px 0}
+.diagram div{display:grid;align-content:center;gap:4px;text-align:center;border:1px solid #cfd9e6;border-radius:12px;padding:17px 6px;font-size:14px}
+.diagram b{color:var(--accent)}.diagram small{color:#4d5666}.diagram span{align-self:center;color:#446990}
+.diagram div:nth-of-type(2){background:#ebf1fa}
+.diagram div:last-child{grid-column:3;grid-row:3;padding:12px 2px}
+.diagram span:last-of-type{grid-column:3;grid-row:2;text-align:center}
+@media screen and (max-width:650px){nav{gap:9px;margin-top:6px}nav .pdf{margin-left:0}h1{font-size:27px}footer{font-size:11px}.diagram{display:flex;flex-direction:column;gap:4px}.diagram span{transform:rotate(90deg)}.diagram span:last-of-type{transform:none}.diagram div{padding:9px}pre{font-size:12px}}
+@media print{nav{display:none}.diagram{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<body>
+<nav aria-label="Language"><a lang="ko" hreflang="ko" href="manual.html">한국어</a><a lang="en" hreflang="en" href="manual.en.html" aria-current="page">English</a><a lang="ja" hreflang="ja" href="manual.ja.html">日本語</a><a lang="zh-CN" hreflang="zh-CN" href="manual.zh-CN.html">简体中文</a><a class="pdf" href="https://github.com/seongbeom/yeoyu/raw/refs/heads/main/output/pdf/Yeoyu-Manual-en.pdf">PDF ↓</a></nav>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">01　/　10</div>
+<h1>Start from the menu bar</h1>
+<p>Click the graph once to open the dashboard. Right-click it or use ••• to reach settings and Quit. The app interface is in Korean. This guide shows the labels you will see.</p>
+<h2>Install with Homebrew</h2>
+<p>Use macOS 13 or later on Apple Silicon or Intel. Homebrew builds locally and requires Xcode 15 or later.</p>
+<pre>brew tap seongbeom/yeoyu https://github.com/seongbeom/yeoyu.git &amp;&amp;
+brew install --formula seongbeom/yeoyu/yeoyu &amp;&amp;
+open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
+<h2>Install the ZIP</h2>
+<p>Download the regular ZIP and its checksum from <a href="https://github.com/seongbeom/yeoyu/releases/latest">GitHub Releases</a>. Run the command below in the download folder. After you see OK, extract the archive, move the whole Yeoyu folder and open Yeoyu.app.</p>
+<pre>shasum -a 256 -c YEOYU-2.18.1.zip.sha256</pre>
+<aside>The ZIP has an ad hoc signature and no Apple notarization. If macOS blocks it, leave security settings intact and use Homebrew. The update ZIP is for the updater only.</aside>
+<h2>First check</h2>
+<p>Open the graph to see CPU and memory. To check new work before it starts, choose AI 도구 연결 → 모든 프로젝트 and follow chapter 7. Codex CLI approval is in chapter 10.</p>
+<footer>YEOYU　/　User guide and architecture<b>01　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">02　/　10</div>
+<h1>What the dashboard controls</h1>
+<p>CPU at 100% represents one core in the process table and the whole Mac on the summary card. Click a column heading to sort. Click again to reverse the order.</p>
+<h2>Read a session</h2>
+<p>Select a session to inspect its children. Project groups use the detected project root. Memory uses the physical footprint where available and RSS as a fallback. The purple line shows the target concurrency.</p>
+<h2>Run one command or a chain</h2>
+<p>Use Terminal, iTerm or an IDE shell. For the ZIP, change to the Yeoyu folder and set yeoyu="$PWD/yeoyu". For Homebrew, set yeoyu=yeoyu. The older name orm also works in the ZIP.</p>
+<pre>"$yeoyu" run -- /bin/sleep 3
+"$yeoyu" chain -- swift build ::: swift test</pre>
+<p>run waits for permission to start. chain requests the next step only after success. An ordinary running command keeps its own parallelism.</p>
+<h2>Split independent work</h2>
+<pre>"$yeoyu" batch --max 2 -- /bin/echo A ::: /bin/echo B ::: /bin/echo C
+"$yeoyu" run jest -- a.test.js ::: b.test.js
+"$yeoyu" run playwright -- a.spec.ts ::: b.spec.ts</pre>
+<aside>Separate units with :::. Each group returns its reservation on completion. Jest and Playwright use local project executables. Ctrl+C cancels waiting and later groups and may interrupt the foreground command.</aside>
+<footer>YEOYU　/　User guide and architecture<b>02　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">03　/　10</div>
+<h1>How resource allocation works</h1>
+<p>The menu bar app and CLI share a local scheduler and a per-user ledger. This path requires no account or network service.</p>
+<section class="diagram"><div><b>macOS sensors</b><small>Mach · IOKit</small></div><span>→</span><div><b>Local scheduler</b><small>Broker · Scheduler</small></div><span>→</span><div><b>Connected tasks</b><small>CLI · Hooks</small></div><span>↕</span><div><b>User ledger</b><small>ledger-v1.json</small></div></section>
+<h2>1. Measure</h2>
+<p>The app samples macOS about every three seconds. The CLI reuses samples younger than 2.8 seconds. A short lock prevents two clients from spending the same capacity.</p>
+<h2>2. Estimate and reserve</h2>
+<p>The scheduler considers CPU, RAM, swap changes, heat and memory pressure. It estimates demand from the moving average of peak RSS and recent high values, subtracts reservations and considers priority and wait time.</p>
+<h2>3. Run and release</h2>
+<p>The CLI unlocks before running a command and returns its reservation after exit. A hook only reserves a start for up to four seconds. It cannot confirm completion.</p>
+<aside>If the target falls from 3 to 1 to 0, running work continues. After three stable readings the target can rise one step at a time. There is no hard memory limit.</aside>
+<footer>YEOYU　/　User guide and architecture<b>03　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">04　/　10</div>
+<h1>Connections and removal</h1>
+<p>YEOYU asks before adding hooks. The local filter checks the event and passes a fixed work category to the app. The hook sends no command text or conversation to YEOYU.</p>
+<h2>Choose one scope</h2>
+<p>Choose all projects for the usual workflow. For a single trusted Git root, review the project files before enabling a connection. Codex uses .codex/hooks.json and agy uses .agents/hooks.json. Avoid overlapping scopes.</p>
+<p>A startup message only advises the agent. An optional Claude session hint or Orca message cannot guarantee that work will wait. Only use a connection you understand.</p>
+<h2>Disconnect before moving or removing</h2>
+<p>Finish work, open AI 도구 연결, choose 해제 for each connected tool and reopen those tools. If a file has changed, YEOYU refuses to overwrite it. Keep local hook backups out of Git.</p>
+<p>Quit YEOYU. Move the ZIP installation folder to Trash or remove the Homebrew formula below. To move the app, reconnect from its new location.</p>
+<pre>brew uninstall --formula seongbeom/yeoyu/yeoyu
+brew untap seongbeom/yeoyu</pre>
+<aside>History stays in ~/Library/Application Support/Yeoyu. Older installations may share OrcaResources. Do not delete shared data.</aside>
+<footer>YEOYU　/　User guide and architecture<b>04　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">05　/　10</div>
+<h1>Check a plan before launching</h1>
+<p>Open 배정 분석 or use plan in a terminal. A plan is a snapshot. It does not start a command or reserve a slot. Use the shell variable from chapter 2.</p>
+<pre>"$yeoyu" plan batch --max 4
+"$yeoyu" plan job --memory-mib 2048 -- swift build -j 2
+"$yeoyu" plan playwright --max 3</pre>
+<h2>Understand the output</h2>
+<p>wouldGrant — How many units could start now. A value of zero means the policy would wait.</p>
+<p>estimateMiB — Estimated peak memory per unit, using previous measurements when available.</p>
+<p>availableMiB — Current budget after reservations and expected memory growth. It can be smaller than free RAM.</p>
+<h2>Set a wait limit</h2>
+<pre>"$yeoyu" run job --memory-mib 2048 --timeout 90 -- swift build -j 2</pre>
+<aside>Check the reason before retrying. Active reservations expire or return. Memory pressure and swap growth need new readings. A denied hook needs a new request. Copy 익명 요약 복사 to share a summary after reviewing it.</aside>
+<footer>YEOYU　/　User guide and architecture<b>05　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">06　/　10</div>
+<h1>Storage and software updates</h1>
+<p>Open 디스크 사용량 → 작업 분석. Compare detected projects and registered Git worktrees by allocated size. Select a local folder to inspect a project that has no active tasks.</p>
+<pre>"$yeoyu" disk .
+"$yeoyu" disk --worktrees .</pre>
+<h2>Interpret the totals</h2>
+<p>Open folder details to compare builds, dependencies, caches, tests and Git files. Scan the same set twice to see changes. A shared cache can serve many sessions. An unlinked folder may still be in use.</p>
+<h2>Check for updates</h2>
+<p>In 설정 → 업데이트 choose a manual check or enable notices. An upward arrow in the menu bar and a banner show when a new version is available.</p>
+<p>Compatible ZIP installs can opt into signed automatic updates. The updater waits for tracked work to finish and the window to be idle for ten seconds before relaunching. For a manual replacement, quit first and replace the whole folder at its original path.</p>
+<h2>Update Homebrew installations</h2>
+<pre>brew update &amp;&amp; brew upgrade seongbeom/yeoyu/yeoyu</pre>
+<aside>Updating the app does not rewrite your hooks. Check AI 도구 연결 for any required repair. If you moved the application, reconnect your tools.</aside>
+<footer>YEOYU　/　User guide and architecture<b>06　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">07　/　10</div>
+<h1>Connect an existing AI workflow</h1>
+<p>A visible session means that YEOYU detected a process. A preflight request is a separate signal. Follow these steps to enable checks in supported local terminals and IDE shells.</p>
+<h2>1. Choose the tools</h2>
+<p>Open AI 도구 연결 → 모든 프로젝트. Choose Claude Code, Codex CLI, Antigravity (agy) or omp. Click 선택한 도구 연결, review the files and approve with 연결하기. Reopen the tool. Codex users should also check chapter 10.</p>
+<h2>2. Verify actual checks</h2>
+<p>설정 완료 means the configuration was saved. 확인한 작업 0건 means no work has been checked yet. Look for changes in 실행 허용 and 보류 on the next supported request.</p>
+<pre>"$yeoyu" connect status
+"$yeoyu" effect</pre>
+<h2>3. Repair duplicate Claude checks</h2>
+<p>If you see 중복 검사 수정, approve the replacement and reopen Claude Code. The CLI equivalent is below. An edited configuration is left untouched. Reissue a previously denied command only after checking the reason.</p>
+<pre>"$yeoyu" connect repair claude --confirm</pre>
+<aside>Checks are counted as responses. An allowed request can still fail. Aliases, scripts, custom profiles and remote sessions may bypass these rules.</aside>
+<footer>YEOYU　/　User guide and architecture<b>07　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">08　/　10</div>
+<h1>When several agents start work</h1>
+<p>For selected builds in a supervised session, the shell can wait for capacity. A preflight denial sent to a tool instead requires that tool to request the work again.</p>
+<pre>"$yeoyu" supervise --builds-only -- codex
+"$yeoyu" agent codex --workers --guard-builds</pre>
+<h2>Follow a request</h2>
+<p>1. Bash and Zsh filter selected commands locally. With all-shell protection, even a lookup can wait. The builds-only mode leaves ordinary lookups alone.</p>
+<p>2. The scheduler checks CPU, swap and sudden or sustained memory growth. Growth over two minutes can indicate a leak or a growing cache.</p>
+<p>3. A connected shell can wait up to 120 seconds. Completion returns the reservation. In a read-only environment it can check capacity but cannot reserve it. If state cannot be read, the shell proceeds.</p>
+<h2>Choose a session budget</h2>
+<p>Open 세션 예산 and select priority, default or background. Background sessions start one connected shell at a time. Two consecutive over-budget readings can postpone new starts.</p>
+<aside>Lowering CPU priority for eligible workers does not reclaim their current RAM. Recovery restores priorities gradually and leaves ongoing work running.</aside>
+<footer>YEOYU　/　User guide and architecture<b>08　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">09　/　10</div>
+<h1>Settings and cleanup</h1>
+<p>Open 설정 at the top right or press ⌘, in the active window. Right-click the menu bar icon for quick actions.</p>
+<h2>Automatic control and alerts</h2>
+<p>자동 조절 separates detected agents, lowered priorities and new starts on hold. Turning it off can release queued work. Changing an alert threshold only changes warnings. It does not change the resource policy.</p>
+<h2>Review a process tree</h2>
+<p>Expand an agent to review its children. For one process use ⓧ. For the tree use 트리 종료 요청. Review the selection before confirming. Only identified members receive a normal termination request. They may decline.</p>
+<p>Idle cleanup is opt-in per session. After a parent exits, supported tasks with minimal activity for ten minutes get a 60-second warning. Listening servers and foreground terminals are excluded. Cancel from the agent view or quick menu.</p>
+<h2>Review files before cleanup</h2>
+<p>Open 정리 후보 to review ignored caches and stale worktree entries. Check every path. Files moved to Trash can be restored in Finder before emptying it.</p>
+<aside>Save work before requesting an exit. A cache directory can contain files you need. Leave any uncertain selection untouched.</aside>
+<footer>YEOYU　/　User guide and architecture<b>09　/　10</b></footer>
+</article>
+<article>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.1</span></header>
+<div class="eyebrow">10　/　10</div>
+<span id="codex-cli"></span><h1>Where to enter /hooks in Codex CLI</h1>
+<p>Use these steps only in the terminal version of Codex CLI. Skip them in IDE chat, desktop chat or a remote shell that does not use this Mac’s settings.</p>
+<h2>1. Open Codex in Terminal</h2>
+<pre>codex</pre>
+<p>If Hooks need review appears, choose Review hooks. Otherwise type /hooks in the Codex CLI input after it opens, then press Enter. Select PreToolUse.</p>
+<h2>2. Verify each entry</h2>
+<p>An entry may appear as Unnamed hook. For an all-project connection, check the source and the executable. The two actions are separate.</p>
+<pre>~/.codex/hooks.json
+Yeoyu.app/Contents/MacOS/orm
+
+Agent / spawn_agent  →  protect codex-agent
+Bash                 →  protect codex-build</pre>
+<aside>Approve only entries you verified. Trust all can also approve unrelated rules. Already approved entries do not need a second approval.</aside>
+<h2>3. Confirm a real response</h2>
+<p>Reopen Codex CLI. When you next request a supported build or subagent, watch AI 도구 연결 → Codex CLI. A change in the response counts confirms that the check reached YEOYU. A zero count alone cannot diagnose missing approval.</p>
+<footer>YEOYU　/　User guide and architecture<b>10　/　10</b></footer>
+</article>
+</body></html>

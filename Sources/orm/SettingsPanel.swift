@@ -21,7 +21,7 @@ struct SettingsPanel: View {
       HStack {
         Text("YEOYU 설정").font(.title2.bold())
         Spacer()
-        Button("사용 설명서") { Manual.open() }
+        Manual.picker
       }
       Picker("설정 항목", selection: $m.settingsPage) {
         ForEach(SettingsPage.allCases) { page in Text(page.rawValue).tag(page) }

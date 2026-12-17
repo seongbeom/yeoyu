@@ -56,7 +56,8 @@ with zipfile.ZipFile(release / archive) as package:
 subprocess.run(["python3", "Packaging/brew-tap.py"], cwd=root, check=True)
 payload = {name: (release / name).read_bytes() for name in [archive, archive + ".sha256"]}
 payload["yeoyu-team.bundle"] = (dist / "yeoyu-team.bundle").read_bytes()
-payload["Yeoyu-Manual.pdf"] = (root / "output/pdf/Yeoyu-Manual.pdf").read_bytes()
+for manual in ("Yeoyu-Manual.pdf", "Yeoyu-Manual-en.pdf", "Yeoyu-Manual-ja.pdf", "Yeoyu-Manual-zh-CN.pdf"):
+    payload[manual] = (root / "output/pdf" / manual).read_bytes()
 guide = (root / "Packaging/TEAM.md").read_text().replace("[English](../README.en.md)", "English · site/en.html")
 payload["START-KO.txt"] = guide.encode()
 payload["README.html"] = ("""<!doctype html><html lang="ko"><meta charset="utf-8">
@@ -76,7 +77,7 @@ payload["LICENSE"] = (root / "LICENSE").read_bytes()
 payload["OPEN-SOURCE.txt"] = (root / "Packaging/OPEN-SOURCE.txt").read_bytes()
 for lang, filename in [("ko", "index.html"), ("en", "en.html")]:
     payload["site/" + filename] = team_page(lang).encode()
-for filename in ["manual.html", "site.css", "site.js", "sitemap.xml"]:
+for filename in ["manual.html", "manual.en.html", "manual.ja.html", "manual.zh-CN.html", "site.css", "site.js", "sitemap.xml"]:
     payload["site/" + filename] = (docs / filename).read_bytes()
 for filename, data in list(payload.items()):
     if filename.startswith("site/") and filename.endswith(".html"):

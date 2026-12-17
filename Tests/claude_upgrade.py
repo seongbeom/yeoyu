@@ -43,7 +43,7 @@ with TemporaryDirectory() as temp:
         data["state"].update(memoryRecovery=0, critical=0, streak=0, calm=5, capacity=3, memoryBudget=4096)
         ledger.write_text(json.dumps(data))
 
-    def fire(label, hooks, expected, command="cd client && KEY= MODE=dev npx vite build --outDir tmp"):
+    def fire(label, hooks, expected, command="cd client && KEY= MODE=dev npx vite build --outDir tmp", *, denials=None):
         payload = json.dumps({"tool_input": {"command": command}}).encode()
         # Start all shells together, then let them invoke the fixed hooks.
         jobs = []
@@ -68,7 +68,7 @@ with TemporaryDirectory() as temp:
         actual = (counters.get("allows", 0), counters.get("holds", 0))
         print(label, "hooks", len(hooks), "elapsed", round(time.monotonic()-start, 3),
               "allowed/held", actual, "denials", sum(map(bool, replies)))
-        assert actual == expected and sum(map(bool, replies)) == expected[1]
+        assert actual == expected and sum(map(bool, replies)) == (expected[1] if denials is None else denials)
         assert b"KEY=" not in ledger.read_bytes() and b"vite build" not in ledger.read_bytes()
 
     install(old)
@@ -91,5 +91,8 @@ with TemporaryDirectory() as temp:
         fire("repaired Vite", after, (1, 0))
         reset(4)
         fire("critical memory", after, (0, 1))
+        reset(4)
+        fire("cached critical", before, (0, 1), denials=32)
+        assert json.loads(ledger.read_bytes())["state"]["repeatedClaudeHolds"] == 31
         reset(4)
         fire("light query", after, (0, 0), "pwd")

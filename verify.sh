@@ -14,6 +14,7 @@ mkdir -p .integration
 YEOYU_TEST_SCREENSHOTS="$PWD/.integration" swift test -j "${YEOYU_BUILD_JOBS:-2}" -Xswiftc -warnings-as-errors
 python3 Tests/selective.py --debug
 python3 Tests/user_guard.py --debug
+python3 -IB Tests/field_watch.py
 python3 Tests/docs.py
 python3 Tests/verify_feed.py
 shasum -a 256 -c Packaging/manual.sha256
@@ -28,7 +29,7 @@ version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
 zipname="YEOYU-$version.zip"
 mkdir -p "$stage/output/pdf"
 cp -R Package.swift Info.plist LICENSE Sources Tests Packaging build.sh "$stage/"
-cp output/pdf/Yeoyu-Manual.pdf "$stage/output/pdf/"
+cp output/pdf/Yeoyu-Manual{,-en,-ja,-zh-CN}.pdf "$stage/output/pdf/"
 (
   export YEOYU_SPARKLE_CACHE="$PWD/.build/sparkle"
   cd "$stage"

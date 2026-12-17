@@ -58,13 +58,24 @@ final class AppController: NSObject, NSApplicationDelegate {
         ("Orca 자동 안내 켜기…", #selector(automaticAdvice), ""),
         ("유휴 작업 종료 예약 취소", #selector(cancelIdle), ""),
         ("유휴 작업 자동 종료 일시 정지", #selector(pauseIdle), ""),
-        ("사용 설명서", #selector(openManual), "?"),
+        ("사용 설명서", #selector(openManual(_:)), ""),
         ("업데이트 확인…", #selector(checkUpdates), ""),
         ("새 버전 알림만 받기", #selector(toggleUpdates(_:)), ""),
         ("YEOYU 종료", #selector(quit), "q"),
       ] {
         let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         entry.target = self
+        if action == #selector(openManual(_:)) {
+          let languages = NSMenu()
+          for edition in Manual.allCases {
+            let item = languages.addItem(
+              withTitle: edition.rawValue, action: action,
+              keyEquivalent: edition == .ko ? "?" : "")
+            item.target = self
+            item.representedObject = edition.rawValue
+          }
+          entry.submenu = languages
+        }
         if action == #selector(toggleRelief(_:)) {
           priorityItem = entry
           entry.state = monitor.reliefEnabled ? .on : .off
@@ -299,7 +310,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     monitor.notifyUpdates = updates.enabled
     sender.state = updates.enabled ? .on : .off
   }
-  @objc func openManual() { Manual.open() }
+  @objc func openManual(_ sender: NSMenuItem) {
+    if let name = sender.representedObject as? String { Manual(rawValue: name)?.open() }
+  }
   func applicationWillTerminate(_ notification: Notification) {
     timer?.invalidate()
     monitor.shutdown()
@@ -360,14 +373,36 @@ func launch(
   withExtendedLifetime(controller) { app.run() }
 }
 
-enum Manual {
-  static func open() {
-    guard let url = Bundle.main.url(forResource: "Yeoyu-Manual", withExtension: "pdf"),
+enum Manual: String, CaseIterable {
+  case ko = "한국어"
+  case en = "English"
+  case ja = "日本語"
+  case zh = "简体中文"
+
+  var filename: String {
+    switch self {
+    case .ko: return "Yeoyu-Manual"
+    case .en: return "Yeoyu-Manual-en"
+    case .ja: return "Yeoyu-Manual-ja"
+    case .zh: return "Yeoyu-Manual-zh-CN"
+    }
+  }
+
+  static var picker: some View {
+    Menu("사용 설명서") {
+      ForEach(allCases, id: \.self) { edition in
+        Button(edition.rawValue) { edition.open() }
+      }
+    }.fixedSize()
+  }
+
+  func open() {
+    guard let url = Bundle.main.url(forResource: filename, withExtension: "pdf"),
       NSWorkspace.shared.open(url)
     else {
       let error = NSAlert()
       error.messageText = "사용 설명서를 열 수 없습니다."
-      error.informativeText = "배포 폴더에서 Yeoyu-Manual.pdf를 열어 주세요."
+      error.informativeText = "배포 폴더에서 \(filename).pdf를 열어 주세요."
       error.runModal()
       return
     }

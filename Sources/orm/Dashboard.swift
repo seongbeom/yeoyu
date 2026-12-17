@@ -381,7 +381,7 @@ struct Guide: View {
       HStack {
         Text("YEOYU · 도구 실행").font(.title2.weight(.semibold))
         Spacer()
-        Button("사용 설명서") { Manual.open() }
+        Manual.picker
       }
       Picker("", selection: $page) {
         Text("에이전트").tag(-1)

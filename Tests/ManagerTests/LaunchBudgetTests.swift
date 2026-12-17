@@ -163,6 +163,36 @@ final class LaunchBudgetTests: XCTestCase {
     XCTAssertEqual(s.guardAllows, 2)
   }
 
+  func testCachedClaudeDuplicateHoldsAreCountedOnceButEveryCallerGetsTheCurrentDecision() {
+    var s = baseline(1, 4096)
+    let host = Identity(43, 11)
+    XCTAssertFalse(s.admitGuard("build", now: 10, source: .claude, legacy: host).holding)
+    for i in 0..<32 {
+      let reply = s.admitGuard(
+        "build", now: 11.3 + Double(i) * 0.03, source: .claude,
+        legacy: host, requested: 11.3 + Double(i) * 0.003)
+      XCTAssertTrue(reply.holding)
+      XCTAssertNotNil(reply.response)
+    }
+    XCTAssertEqual(s.guardHolds, 1)
+    XCTAssertEqual(s.guardResults?["claude"]?.holds, 1)
+    XCTAssertEqual(s.repeatedClaudeHolds, 31)
+    XCTAssertEqual(s.decisions?.count, 2)
+    XCTAssertEqual(s.guardStarts, [10])
+    XCTAssertTrue(s.admitGuard("build", now: 12.4, source: .claude, legacy: host).holding)
+    XCTAssertTrue(
+      s.admitGuard("build", now: 12.41, source: .claude, legacy: Identity(43, 12)).holding)
+    s.memoryRecovery = 2
+    let change = s.admitGuard("build", now: 12.42, source: .claude, legacy: host)
+    XCTAssertEqual(change.reason, s.holdReason)
+    XCTAssertTrue(s.admitGuard("build", now: 12.43, source: .claude).holding)
+    XCTAssertEqual(s.guardHolds, 5)
+    s.memoryRecovery = 0
+    XCTAssertFalse(s.admitGuard("build", now: 14, source: .claude, legacy: host).holding)
+    s.expireGuards(now: 17)
+    XCTAssertTrue(s.legacyClaudeHolds?.isEmpty == true)
+  }
+
   func testOnlyCachedCallerCanShareWhilePressureStaysSafe() {
     var s = baseline(1, 4096)
     let caller = Identity(22, 70)
