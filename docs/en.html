@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Free, open-source macOS menu bar app for Claude Code, Codex CLI, Antigravity and omp. Track CPU and memory, lower build priority and check new tasks before launch.">
+  <meta name="theme-color" content="#101d32">
+  <title>YEOYU — AI agent CPU and memory monitor for macOS</title>
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:site_name" content="YEOYU">
+  <meta property="og:locale:alternate" content="ko_KR">
+  <meta name="twitter:image" content="https://seongbeom.github.io/yeoyu/flow-en.png">
+  <meta name="twitter:image:alt" content="YEOYU demo showing a running build, a refused test request and a waiting shell job">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://seongbeom.github.io/yeoyu/en.html#page",
+      "url": "https://seongbeom.github.io/yeoyu/en.html",
+      "name": "YEOYU — AI agent CPU and memory monitor for macOS",
+      "description": "Free, open-source macOS menu bar app for Claude Code, Codex CLI, Antigravity and omp. Track CPU and memory, lower build priority and check new tasks before launch.",
+      "inLanguage": "en",
+      "mainEntity": {
+        "@id": "https://seongbeom.github.io/yeoyu/#app"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://seongbeom.github.io/yeoyu/#app",
+      "name": "YEOYU",
+      "alternateName": "여유",
+      "url": "https://seongbeom.github.io/yeoyu/",
+      "description": "Free, open-source macOS menu bar app for Claude Code, Codex CLI, Antigravity and omp. Track CPU and memory, lower build priority and check new tasks before launch.",
+      "operatingSystem": "macOS 13+",
+      "applicationCategory": "DeveloperApplication",
+      "softwareVersion": "2.18.0",
+      "downloadUrl": "https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0",
+      "isAccessibleForFree": true,
+      "license": "https://github.com/seongbeom/yeoyu/blob/main/LICENSE",
+      "sameAs": "https://github.com/seongbeom/yeoyu",
+      "screenshot": "https://seongbeom.github.io/yeoyu/sessions-dark.png",
+      "offers": {
+        "@type": "Offer",
+        "price": 0,
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://github.com/seongbeom/yeoyu#code",
+      "name": "YEOYU",
+      "codeRepository": "https://github.com/seongbeom/yeoyu",
+      "programmingLanguage": "Swift",
+      "license": "https://github.com/seongbeom/yeoyu/blob/main/LICENSE",
+      "targetProduct": {
+        "@id": "https://seongbeom.github.io/yeoyu/#app"
+      }
+    }
+  ]
+}
+  </script>
+  <link rel="canonical" href="https://seongbeom.github.io/yeoyu/en.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://seongbeom.github.io/yeoyu/en.html">
+  <meta property="og:title" content="YEOYU — AI agent CPU and memory monitor for macOS">
+  <meta property="og:description" content="Free, open-source macOS menu bar app for Claude Code, Codex CLI, Antigravity and omp. Track CPU and memory, lower build priority and check new tasks before launch.">
+  <meta property="og:image" content="https://seongbeom.github.io/yeoyu/flow-en.png">
+  <meta property="og:image:alt" content="YEOYU demo showing a running build, a refused test request and a waiting shell job">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 13V8M8 13V3M14 13V6' stroke='%23155bea' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="alternate" hreflang="ko" href="https://seongbeom.github.io/yeoyu/">
+  <link rel="alternate" hreflang="en" href="https://seongbeom.github.io/yeoyu/en.html">
+  <link rel="alternate" hreflang="x-default" href="https://seongbeom.github.io/yeoyu/">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <nav class="wrap" aria-label="Main navigation">
+      <a class="word" href="#top">YEOYU</a>
+      <a class="wide" href="#how">How it works</a>
+      <a href="#connect">Connect</a>
+      <a class="wide" href="#evidence">Results</a>
+      <a class="wide" href="#faq">FAQ</a>
+      <a class="wide" href="#release">Release notes</a>
+      <a class="language" href="index.html" hreflang="ko" lang="ko">한국어</a>
+      <a href="https://github.com/seongbeom/yeoyu">GitHub ↗</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero" id="tour">
+      <div class="wrap split">
+        <div class="pitch">
+          <a class="preview" href="#release">2.18.0 <span>→</span></a>
+          <h1>More agents.<br><em>Room to work.</em></h1>
+          <p>YEOYU is a free, open-source macOS menu bar app. See which AI agents use CPU and memory. Lower build priority automatically and connect tools to check new work before it starts.</p>
+          <div class="actions">
+            <a class="primary" href="#start">Install with Homebrew</a>
+            <a href="https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0">Download ZIP ↗</a>
+          </div>
+          <small>macOS 13+ · Apple Silicon and Intel · MIT</small>
+          <p class="supported">Claude Code · Codex CLI · Antigravity · omp</p>
+        </div>
+        <div class="demo" data-state="1">
+          <div class="topbar">
+            <b>Task replay · simulation</b>
+            <button id="play" type="button">▶ Play</button>
+          </div>
+          <div class="demo-body">
+            <div class="chart-title">
+              <div>Available <strong id="memory">0.6 GB</strong></div>
+              <div>CPU <strong id="cpu">96%</strong></div>
+              <strong id="capacity">1 deferred</strong>
+            </div>
+            <div class="scope">
+              <svg id="chart" viewBox="0 0 450 84" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".31"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+                <path d="M0 14H450M0 42H450M0 70H450" stroke="#d1dcec" stroke-dasharray="3 5" fill="none"/>
+                <path id="area" fill="url(#fade)"/><path id="curve" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.4"/>
+              </svg>
+              <div class="marker" aria-hidden="true"><b id="elapsed">00:09</b></div>
+            </div>
+            <div id="jobs">
+              <div class="job"><b>Claude Code<code>orbit-ios · swift build</code></b><span>CPU priority ↓</span>
+                <div class="rail" aria-hidden="true"><i></i><i></i><i></i><em></em></div>
+              </div>
+              <div class="job"><b>Codex CLI<code>storefront · npm test</code></b><span>Deferred</span>
+                <div class="rail" aria-hidden="true"><i></i><i></i><i></i><em></em></div>
+              </div>
+              <div class="job"><b>Zsh<code>orders-api · pytest</code></b><span>Waiting</span>
+                <div class="rail" aria-hidden="true"><i></i><i></i><i></i><em></em></div>
+              </div>
+            </div>
+            <div class="switch" role="group" aria-label="Jump to a stage"><button aria-pressed="false">Normal<small>00:00</small></button><button aria-pressed="true">Pressure<small>00:09</small></button><button aria-pressed="false">Recovery<small>00:32</small></button><button aria-pressed="false">Retry<small>00:45</small></button></div>
+            <p id="note" aria-live="polite">The build continues. Codex must retry. The shell waits for capacity.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="wrap how" id="how">
+      <div>
+        <div class="eyebrow">Automatic control</div>
+        <h2>When builds overlap</h2>
+        <dl>
+          <dt>Open the app</dt>
+          <dd>Under sustained load, YEOYU lowers CPU priority for eligible build and test workers started by agents. It restores priority gradually as load falls.</dd>
+          <dt>Connect your tools</dt>
+          <dd>Memory growth, swap activity and CPU load can trigger a refusal for selected builds, tests and subagent requests. Your tool must retry.</dd>
+          <dt>Open a session with automatic waiting</dt>
+          <dd>Supported Bash and Zsh jobs wait up to 120 seconds. They start when capacity returns or time out without running.</dd>
+        </dl>
+      </div>
+        <figure>
+          <a id="full" href="sessions-dark.png" target="_blank" rel="noopener" aria-label="Open the full screenshot in a new tab">
+            <img id="screen" src="sessions-dark.png" alt="Dashboard showing CPU, memory and interventions by session" fetchpriority="high">
+          </a>
+          <div class="selector" role="group" aria-label="Choose an app screenshot">
+            <button aria-pressed="true" data-image="sessions-dark" data-caption="Inspect CPU, memory and priority changes by session.">Dashboard</button>
+            <button aria-pressed="false" data-image="user-guard" data-caption="Review the tools and files before approving changes.">Connect</button>
+            <button aria-pressed="false" data-image="agents-dark" data-caption="Find child processes, listening ports and leftover workers.">Agents</button>
+            <button aria-pressed="false" data-image="analysis" data-caption="See concurrency estimates and why jobs wait.">Forecast</button>
+            <button aria-pressed="false" data-image="settings" data-caption="Manage automatic control, integrations, alerts and updates.">Settings</button>
+            <button aria-pressed="false" data-image="update-available" data-caption="Example only. Version 2.19.0 shows where to review a new release.">Updates</button>
+          </div>
+          <figcaption aria-live="polite"><span id="caption">Inspect CPU, memory and priority changes by session.</span> <span>· Sample data</span></figcaption>
+        </figure>
+    </section>
+    <section class="walk" id="connect">
+      <div class="wrap">
+        <div class="eyebrow">One-time setup</div>
+        <h2>Keep working in your terminal.</h2>
+        <p>Open YEOYU to manage CPU priority. Connect your tools to check new requests before they start. The app UI is in Korean.</p>
+        <div class="guide">
+          <div class="steps" role="group" aria-label="Show a setup step">
+            <button aria-pressed="true" data-image="sessions-dark" data-spot="toolbar">
+              <b>Open AI 도구 연결</b>
+              Right-click the menu bar graph and choose AI 도구 연결… (Connect AI tools). You can also use the link button at the top of the dashboard.
+            </button>
+            <button aria-pressed="false" data-image="user-guard" data-spot="tools">
+              <b>Choose tools and confirm</b>
+              Click 설치된 도구 선택 (Select installed tools). Keep the tools you want, click 선택한 도구 연결…, review the files and confirm with 연결하기.
+            </button>
+            <button aria-pressed="false" data-image="sessions-dark" data-spot="reply">
+              <b>Restart your tool and verify</b>
+              Reopen your tool and request a supported task. Check whether its allowed or deferred count increases under 실행 전 확인 on the right.
+            </button>
+          </div>
+          <figure class="guide-picture">
+            <a href="sessions-dark.png" data-spot="toolbar" id="zoom" target="_blank" rel="noopener">
+              <img src="sessions-dark.png" alt="Open AI 도구 연결" id="stepImage">
+            </a>
+            <figcaption>Choose a step to highlight the control. Open the image for a closer look.</figcaption>
+          </figure>
+        </div>
+        <details id="files">
+          <summary>Which files will change?</summary>
+          <p>Disconnect existing project hooks first to avoid duplicate checks. Only approved tools receive a hook or extension.</p>
+          <dl class="paths">
+            <dt>Codex</dt><dd><code>~/.codex/hooks.json</code></dd>
+            <dt>Claude Code</dt><dd><code>~/.claude/settings.json</code></dd>
+            <dt>Antigravity (agy)</dt><dd><code>~/.gemini/config/hooks.json</code></dd>
+            <dt>omp</dt><dd><code>~/.omp/agent/extensions/yeoyu-guard.ts</code></dd>
+          </dl>
+          <p>Your tool classifies the command locally. YEOYU receives the tool and event type. Before moving or removing the app, click 해제… (Disconnect) in AI 도구 연결. YEOYU refuses to overwrite files edited after setup.</p>
+        </details>
+      </div>
+    </section>
+    <section id="evidence">
+      <div class="wrap comparison">
+        <div>
+          <div class="eyebrow">Two jobs on one Mac</div>
+          <h2>Less peak memory.<br>More time to finish.</h2>
+          <p>We ran two small jobs allocating 24 MiB each, first together and then one at a time. Running them in sequence reduced peak memory and added 0.44 seconds.</p>
+          <p class="fine">The chart measures the two test processes’ combined RSS. Results for real agents and total system memory will vary.</p>
+        </div>
+        <div class="readings">
+          <h3>Peak memory</h3>
+          <div>Together <span><i style="width:100%"></i></span><b>93.7 MiB</b></div>
+          <div>In sequence <span><i style="width:50.59%"></i></span><b>47.4 MiB</b></div>
+          <h3>Elapsed time</h3>
+          <div>Together <span><i style="width:65.63%"></i></span><b>0.84 s</b></div>
+          <div>In sequence <span><i style="width:100%"></i></span><b>1.28 s</b></div>
+        </div>
+      </div>
+    </section>
+    <section class="wrap answers" id="faq">
+      <div>
+        <div class="eyebrow">Field guide</div>
+        <h2>What can I control?</h2>
+        <a href="manual.html" class="link">Manual and architecture (Korean) →</a>
+      </div>
+      <div>
+        <details>
+          <summary>How do I know when an update is ready?</summary>
+          <p>In Settings → Updates, enable notices. A new release appears in the menu bar (↑) and at the top of the dashboard. ZIP users can opt into automatic installation after connected jobs finish and the window is inactive for ten seconds. Homebrew builds use brew upgrade. The screenshots show a simulated version. <a class="link" href="update-ready.png">View example</a></p>
+        </details>
+        <details>
+          <summary>Does YEOYU limit every AI process automatically?</summary>
+          <p>No. Opening YEOYU monitors CPU and memory and adjusts CPU priority for selected workers. For checks before launch, connect Claude Code, Codex CLI, Antigravity (agy) or omp. The tool must send a request. A saved setting alone does not confirm an IDE chat is covered.</p>
+          <p>Open the main window and look for that tool under 실행 전 확인. Its allowed or deferred count should increase. These are decisions, not proof that a command ran. YEOYU does not impose a hard RAM limit.</p>
+        </details>
+        <details>
+          <summary>Where do I enter /hooks for Codex?</summary>
+          <p>Run <code>codex</code> in a terminal. Choose <b>Review hooks</b> at startup or enter <code>/hooks</code> inside Codex CLI. Select <b>PreToolUse</b>. Skip this step if you only use built-in IDE chat. Approving a CLI hook does not confirm that your IDE sends requests.</p>
+          <p>Entries may appear as <b>Unnamed hook</b>. For all projects, check that <code>~/.codex/hooks.json</code> calls your installed <code>Yeoyu.app/Contents/MacOS/orm</code> with <code>protect codex-agent</code> for subagents or <code>protect codex-build</code> for builds and tests. Approve verified entries individually.</p>
+        </details>
+        <details open>
+          <summary>Can I prioritize a project?</summary>
+          <p>Choose a session in 에이전트 → 세션 예산 (Agents → Session budget). Pick Priority, Default or Background. Background sessions start connected shell jobs one at a time. Check 이 프로젝트의 다음 세션에도 적용 to remember the choice for the project.</p>
+        </details>
+        <details>
+          <summary>Why is an agent visible without a response?</summary>
+          <p>A listed process is being monitored. 설정 완료 means setup is complete. 확인한 작업 0건 means no requests have been checked for that tool since boot. <a class="link" href="guard-status.png">See an example ↗</a> Keep the app and automatic control on, check tool permissions and restart the tool. Simple queries can skip checks. Remote sessions, containers and custom profiles may ignore local settings.</p>
+        </details>
+        <details>
+          <summary>Do rejected requests restart automatically?</summary>
+          <p>No. The tool needs to retry. To wait automatically, choose AI 도구 연결 → 새 세션 → 자동 대기로 열기 (Open with automatic waiting). Supported Bash and Zsh requests wait for up to 120 seconds and do not run after timeout.</p>
+        </details>
+        <details>
+          <summary>Can YEOYU reclaim memory?</summary>
+          <p>No. YEOYU watches memory growth and swap changes to limit new starts. Sort by memory under 메인 → AI, then select a session to inspect its busiest processes. Existing jobs have no hard memory cap.</p>
+        </details>
+        <details>
+          <summary>Can I schedule my own commands?</summary>
+          <p>Choose 빌드 · 테스트 (Build & Test) or use the included CLI from the installed folder. YEOYU schedules when a command starts and can also adjust worker counts for supported build tools.</p>
+          <pre class="terminal">./yeoyu check
+./yeoyu run -- /bin/echo hello
+./yeoyu effect</pre>
+        </details>
+      </div>
+    </section>
+    <section id="start">
+      <div class="wrap setup">
+        <div>
+          <div class="eyebrow">YEOYU 2.18.0 · macOS 13+</div>
+          <h2>Install with Homebrew</h2>
+          <p>Build for this Mac with Homebrew and Xcode 15 or later. Run in Terminal to open YEOYU.</p>
+          <div class="terminal">
+            <div>Terminal<button id="copy">Copy commands</button></div>
+            <pre id="commands">brew tap seongbeom/yeoyu https://github.com/seongbeom/yeoyu.git &amp;&amp;
+brew install --formula seongbeom/yeoyu/yeoyu &amp;&amp;
+open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
+          </div>
+          <p class="fine">Homebrew update<br><code>brew update &amp;&amp; brew upgrade seongbeom/yeoyu/yeoyu</code></p>
+          <a class="link" href="https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0">Download ZIP &amp; SHA-256 ↗</a>
+          <p class="fine">The prebuilt ZIP is ad hoc signed and not notarized by Apple. macOS may block it. Keep your security settings intact.</p>
+        </div>
+        <ol>
+          <li><h3>Open YEOYU</h3>
+            <p>Choose one installation method. To use the ZIP instead, verify its checksum and move the entire Yeoyu folder before opening Yeoyu.app.</p></li>
+          <li><h3>Click the menu bar graph</h3>
+            <p>See CPU, memory and priority changes in the dashboard. When you close the window, the app stays in the menu bar.</p></li>
+          <li><h3>To check new requests</h3>
+            <p>Use <a href="#connect">Connect AI tools</a> and choose the tools you use. Settings change only after approval.</p></li>
+        </ol>
+      </div>
+    </section>
+    <section class="wrap release" id="release">
+      <div>
+        <div class="eyebrow">Release notes</div>
+        <h2>YEOYU 2.18.0</h2>
+        <p>Highlights since the 2.9.0 public release.</p>
+        <a class="link" href="#evidence">See the memory test ↑</a>
+      </div>
+      <div>
+        <h3>Connect from the menu bar</h3>
+        <p>Right-click the graph to set up your tools. Check which processes were detected, which settings were saved and whether a tool has received a response.</p>
+        <h3>When memory runs low</h3>
+        <p>YEOYU accounts for a growing session even when another frees memory. See usage trends and top processes for the selected session.</p>
+        <details>
+          <summary>What was tested?</summary>
+          <p>On one Mac over five minutes, YEOYU lowered CPU priority 37 times and restored it 32 times. No new AI checks arrived. In a separate CLI test, a queued job timed out after six seconds without starting, while a lightweight job ran immediately.</p>
+          <p>In an isolated test we ran four CLIs with Zsh startup scripts from Terminal, iTerm2, IntelliJ IDEA and Android Studio. All 16 combinations rejected a test npm request under simulated pressure. Full IDE and remote sessions were outside this test.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a class="word" href="#top">YEOYU</a><a class="language" href="index.html" hreflang="ko">한국어</a><a href="https://github.com/seongbeom/yeoyu">GitHub ↗</a><a href="https://github.com/seongbeom/yeoyu/blob/main/LICENSE">MIT License</a></footer>
+</body>
+</html>

@@ -53,7 +53,7 @@ struct DiskRoots {
 
   // Only the small .git and gitdir pointer records are read. Reject devices,
   // FIFOs and symlinks, including intermediate links in an untrusted checkout.
-  private func pointer(_ url: URL, prefix: String = "") -> URL? {
+  func pointer(_ url: URL, prefix: String = "") -> URL? {
     let fd = open(diskPath(url.path), O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
     guard fd >= 0 else { return nil }
     defer { close(fd) }

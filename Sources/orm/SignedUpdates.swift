@@ -12,6 +12,28 @@ struct InstallWindow {
   }
 }
 
+enum UpdateSignal: Equatable {
+  case available(String)
+  case ready(String, paused: Bool)
+
+  var title: String {
+    switch self {
+    case .available(let version): return "새 버전 \(version)이 있습니다"
+    case .ready(let version, let paused):
+      return "업데이트 \(version) 준비 완료" + (paused ? " · 자동 설치 꺼짐" : "")
+    }
+  }
+
+  func detail(jobs: Int) -> String {
+    switch self {
+    case .available: return "변경 사항과 설치 방법을 확인하세요."
+    case .ready(_, true): return "이미 받은 업데이트는 앱 종료 시 설치될 수 있습니다."
+    case .ready where jobs > 0: return "연결된 작업 \(jobs)건이 끝나면 설치를 진행합니다."
+    case .ready: return "다른 앱으로 전환하세요. 작업과 창 사용이 10초간 없으면 다시 열립니다."
+    }
+  }
+}
+
 #if canImport(Sparkle)
   import AppKit
   import Sparkle
@@ -27,6 +49,21 @@ struct InstallWindow {
     private weak var item: NSMenuItem?
     private var resume: (() -> Void)?
     private var automatic = false
+    private var foundVersion: String?
+    private var readyVersion: String?
+    var signal: UpdateSignal? {
+      if let readyVersion { return .ready(readyVersion, paused: automatic && !enabled) }
+      return foundVersion.map(UpdateSignal.available)
+    }
+
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+      foundVersion = item.displayVersionString
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater) { foundVersion = nil }
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+      if resume == nil { foundVersion = nil }
+    }
 
     var enabled: Bool {
       updater.automaticallyChecksForUpdates && updater.automaticallyDownloadsUpdates
@@ -45,6 +82,7 @@ struct InstallWindow {
 
     func toggle() {
       if enabled {
+        window = InstallWindow()
         updater.automaticallyDownloadsUpdates = false
         updater.automaticallyChecksForUpdates = false
       } else {
@@ -63,7 +101,7 @@ struct InstallWindow {
 
     private func refresh() {
       item?.state = enabled ? .on : .off
-      item?.title = resume == nil ? "자동 다운로드 및 설치" : "업데이트 준비됨 · 작업 종료 대기"
+      item?.title = "자동 다운로드 및 설치"
     }
 
     // Only advance on a fresh successful broker sample. Running CLI builds
@@ -72,6 +110,8 @@ struct InstallWindow {
       guard let install = resume, !automatic || enabled else { return }
       if window.ready(jobs: scheduler.jobs.count, interacting: interacting, now: clock) {
         resume = nil
+        readyVersion = nil
+        foundVersion = nil
         refresh()
         install()
       }
@@ -84,6 +124,7 @@ struct InstallWindow {
       guard enabled else { return false }
       window = InstallWindow()
       resume = handler
+      readyVersion = item.displayVersionString
       automatic = true
       refresh()
       return true
@@ -95,6 +136,7 @@ struct InstallWindow {
     ) -> Bool {
       window = InstallWindow()
       resume = handler
+      readyVersion = item.displayVersionString
       automatic = false
       refresh()
       return true

@@ -70,6 +70,13 @@ struct TaskRow {
   var ns: UInt64
   var rss: Double
   var footprint: Double?
+  var bytesRead: Int64 = -1
+  var bytesWritten: Int64 = -1
+  var launchedAgent: AgentTool?
+  var versionedPython: Bool {
+    name.hasPrefix("python3.") && name.count > 8
+      && name.dropFirst(8).allSatisfy { $0.isASCII && $0.isNumber }
+  }
   func cpu(since previous: Forest?, interval: Double) -> Double? {
     guard interval > 0, let old = previous?.index[key.pid], old.key == key,
       key.stamp != 0, ns >= old.ns
@@ -77,6 +84,7 @@ struct TaskRow {
     return Double(ns - old.ns) / 1e7 / interval
   }
   var label: String? {
+    if let launchedAgent { return launchedAgent.title }
     switch name {
     case "claude", "Claude": return "Claude"
     case "codex", "Codex": return "Codex"
@@ -86,6 +94,10 @@ struct TaskRow {
     case "copilot": return "GitHub Copilot"
     case "cursor-agent": return "Cursor Agent"
     case "aider": return "Aider"
+    case "goose": return "Goose"
+    case "amp": return "Amp"
+    case "omp": return "omp"
+    case "ollama", "Ollama": return "Ollama"
     case "Orca": return "Orca"
     default: return nil
     }
@@ -97,6 +109,7 @@ struct TaskRow {
   }
   // Arbitrary process names never reach the UI.
   var safeName: String {
+    if let launchedAgent { return launchedAgent.title }
     if shell || tool { return name }
     return label
       ?? ([
@@ -123,7 +136,11 @@ struct Group: Identifiable {
   var projectKey: String?
   var rootCount = 0
   var managedCount = 0
+  var deprioritized = 0
+  var candidateCount = 0
   var mode: String {
+    if deprioritized > 0 { return "우선순위 ↓ \(deprioritized)" }
+    if !managed && candidateCount > 0 { return "조절 후보 \(candidateCount)" }
     if rootCount > 0 && managedCount > 0 { return "연결 \(managedCount)" }
     return managed ? (resizable ? "다음 배정" : "시작 조절") : "관찰만"
   }
@@ -180,7 +197,28 @@ struct Forest {
       index[r.pid] = TaskRow(
         key: Identity(r.pid, r.birth), parent: r.parent, name: name, ns: r.ns,
         rss: Double(r.rss) / bytesPerMiB,
-        footprint: r.footprint > 0 ? Double(r.footprint) / bytesPerMiB : nil)
+        footprint: r.footprint > 0 ? Double(r.footprint) / bytesPerMiB : nil,
+        bytesRead: r.readBytes, bytesWritten: r.writeBytes)
+    }
+  }
+  // Only join explicit launcher leases. A process name, working directory or
+  // port alone cannot distinguish a CLI from an ordinary development server.
+  mutating func recognizeWrappers(_ jobs: [Lease]) {
+    for job in jobs where job.kind == .job && job.started != nil && !job.orphan {
+      guard let tool = job.agent, job.children.count == 1, let child = job.children.first,
+        job.owner.stamp > 0, child.stamp >= job.owner.stamp,
+        let owner = index[job.owner.pid], owner.key == job.owner,
+        ["orm", "yeoyu"].contains(owner.name),
+        let row = index[child.pid], row.key == child, row.parent == owner.key.pid,
+        ["node", "python", "python3", "Python"].contains(row.name) || row.versionedPython
+      else { continue }
+      // Some JS launchers delegate to a native CLI. Keep a single root.
+      if index.values.contains(where: {
+        $0.parent == child.pid && $0.key.stamp >= child.stamp && $0.name == tool.rawValue
+      }) {
+        continue
+      }
+      index[child.pid]?.launchedAgent = tool
     }
   }
   // Assign a PID exactly once, to its nearest explicit root. A reused parent

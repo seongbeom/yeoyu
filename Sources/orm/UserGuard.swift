@@ -1,0 +1,332 @@
+import CryptoKit
+import Foundation
+
+// Host-side selection. Only the fixed event reaches the app. Never interpolate
+// a tool argument into a shell command, process argument or file.
+extension GuardSource {
+  var userFile: String {
+    switch self {
+    case .claude: return ".claude/settings.json"
+    case .codex: return ".codex/hooks.json"
+    case .agy: return ".gemini/config/hooks.json"
+    case .omp: return ".omp/agent/extensions/yeoyu-guard.ts"
+    }
+  }
+
+  static let builds = [
+    "swift build", "swift test", "cargo build", "cargo test", "cargo check",
+    "npm test", "npm run build", "npm run test", "npm ci", "pnpm test", "pnpm build",
+    "pnpm run build", "yarn build", "yarn test", "bun test", "go test", "go build",
+    "xcodebuild", "docker build", "docker compose build", "pytest", "python -m pytest",
+    "python3 -m pytest", "make", "cmake --build", "gradle build", "gradlew test",
+    "mvn test", "mvn package", "npx jest", "npx playwright test", "npx vitest",
+  ]
+  static var pattern: String {
+    let choices = builds.map { $0.replacingOccurrences(of: " ", with: "[[:blank:]]+") }
+      .joined(separator: "|")
+    return #"(^|[;&|])[[:blank:]]*([^[:space:];&|]*/)?("# + choices + #")([[:space:];&|]|$)"#
+  }
+
+  func registration(binary: String) throws -> Data {
+    if self == .omp {
+      let path = String(decoding: try JSONEncoder().encode(binary), as: UTF8.self)
+      let pattern = Self.pattern.replacingOccurrences(of: "[:blank:]", with: " " + #"\t"#)
+        .replacingOccurrences(of: "[:space:]", with: #"\s"#)
+        .replacingOccurrences(of: "/", with: #"\/"#)
+      return Data(
+        """
+        import { execFileSync } from 'node:child_process'
+        export default function yeoyu(pi) {
+          pi.on('tool_call', event => {
+            const shell = event.toolName === 'bash'
+            if (shell && !/\(pattern)/m.test(event.input?.command ?? '')) return
+            if (!shell && event.toolName !== 'task') return
+            try {
+              const reply = execFileSync(\(path), ['protect', shell ? 'omp-shell' : 'omp'], {
+                stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000, encoding: 'utf8'
+              })
+              if (reply) return JSON.parse(reply)
+            } catch {}
+          })
+        }
+
+        """.utf8)
+    }
+    let path = quote(binary)
+    func handler(_ event: String, field: String? = nil) -> [String: Any] {
+      var test = "[ -x " + path + " ]"
+      if let field {
+        // plutil and grep run inside the host's hook, without passing the
+        // payload to YEOYU. A missing field or malformed event passes through.
+        test +=
+          " && /usr/bin/plutil -extract " + field + " raw -o - - 2>/dev/null"
+          + " | LC_ALL=C /usr/bin/grep -Eq " + quote(Self.pattern)
+      }
+      let command = "if " + test + "; then " + path + " protect " + event + " </dev/null; fi"
+      return ["type": "command", "command": command, "timeout": 3]
+    }
+    let agent =
+      self == .agy
+      ? "^invoke_subagent$" : self == .codex ? "^(Agent|spawn_agent)$" : "^(Agent|Task)$"
+    var shell: [[String: Any]]
+    if self == .claude {
+      shell = Self.builds.map { build in
+        var rule = handler("claude-build")
+        rule["if"] = "Bash(" + build + " *)"
+        return rule
+      }
+    } else {
+      shell = [
+        self == .agy
+          ? handler("agy-shell", field: "toolCall.args.CommandLine")
+          : handler("codex-build", field: "tool_input.command")
+      ]
+    }
+    let events: [[String: Any]] = [
+      ["matcher": agent, "hooks": [handler(self == .agy ? "agy" : rawValue + "-agent")]],
+      ["matcher": self == .agy ? "^run_command$" : "^Bash$", "hooks": shell],
+    ]
+    return try JSONSerialization.data(
+      withJSONObject: events, options: [.sortedKeys, .withoutEscapingSlashes])
+  }
+}
+
+// Locate only the direct members of an already validated JSON object. Inserting
+// bytes instead of re-encoding settings preserves indentation, numbers and secrets.
+private struct SettingsInsertion {
+  let bytes: [UInt8]
+  let invalid = Problem("표준 JSON 설정이 아니거나 키가 중복되어 원본을 유지했습니다.")
+
+  func member(_ name: String, at start: Int) throws -> Int? {
+    guard bytes.indices.contains(start), bytes[start] == 123 else { throw invalid }
+    var depth = 0
+    var i = start
+    var result: Int?
+    while i < bytes.count {
+      let c = bytes[i]
+      if c == 123 || c == 91 { depth += 1 }
+      if c == 125 || c == 93 {
+        depth -= 1
+        if depth == 0 { return result }
+      }
+      if c == 34 {
+        let begin = i
+        i += 1
+        while i < bytes.count && bytes[i] != 34 {
+          i += bytes[i] == 92 ? 2 : 1
+        }
+        guard i < bytes.count else { throw invalid }
+        let colon = skip(i + 1)
+        if depth == 1, colon < bytes.count, bytes[colon] == 58,
+          try JSONDecoder().decode(String.self, from: Data(bytes[begin...i])) == name
+        {
+          guard result == nil else { throw invalid }
+          result = skip(colon + 1)
+        }
+      }
+      i += 1
+    }
+    throw invalid
+  }
+
+  func skip(_ offset: Int) -> Int {
+    var i = offset
+    while i < bytes.count && [9, 10, 13, 32].contains(bytes[i]) { i += 1 }
+    return i
+  }
+
+  func insert(_ events: Data, agy: Bool) throws -> (Int, Data) {
+    let root = skip(0)
+    let key = agy ? "yeoyu" : "hooks"
+    let list = String(decoding: events, as: UTF8.self)
+    var target = root
+    var addition: String
+    if let hooks = try member(key, at: root) {
+      guard !agy else { throw Problem("기존 yeoyu 설정을 유지했습니다.") }
+      target = hooks
+      if let array = try member("PreToolUse", at: hooks) {
+        guard bytes.indices.contains(array), bytes[array] == 91 else { throw invalid }
+        target = array
+        addition = String(list.dropFirst().dropLast())
+      } else {
+        addition = "\"PreToolUse\":" + list
+      }
+    } else {
+      addition = "\"" + key + "\":{\"PreToolUse\":" + list + "}"
+    }
+    guard bytes.indices.contains(skip(target + 1)) else { throw invalid }
+    if ![125, 93].contains(bytes[skip(target + 1)]) { addition += "," }
+    return (target + 1, Data(addition.utf8))
+  }
+}
+
+struct UserGuard {
+  let source: GuardSource
+  var home = Broker.home
+  var binary = binaryPath
+  private var name: String { (source.userFile as NSString).lastPathComponent }
+  private var receipt: String { ".yeoyu-" + source.rawValue + "-v1.json" }
+  private let conflict = Problem("설정이 변경되었거나 안전하게 열 수 없습니다. 원본을 유지했습니다.")
+  private struct Receipt: Codable {
+    let before: String?
+    let after: String
+    let offset: Int
+    let count: Int
+    let executable: String
+  }
+  private func digest(_ data: Data) -> String {
+    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+  }
+
+  private func directory(create: Bool) throws -> Int32? {
+    var fd = open(home.path, O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+    guard fd >= 0 else { throw conflict }
+    var info = stat()
+    guard fstat(fd, &info) == 0, info.st_uid == getuid() else {
+      close(fd)
+      throw conflict
+    }
+    for part in source.userFile.split(separator: "/").dropLast().map(String.init) {
+      if create && mkdirat(fd, part, 0o700) != 0 && errno != EEXIST {
+        close(fd)
+        throw conflict
+      }
+      let next = openat(fd, part, O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+      let missing = next < 0 && errno == ENOENT
+      close(fd)
+      if missing && !create { return nil }
+      guard next >= 0 else { throw conflict }
+      guard fstat(next, &info) == 0, info.st_uid == getuid(), info.st_mode & 0o022 == 0
+      else {
+        close(next)
+        throw conflict
+      }
+      fd = next
+    }
+    return fd
+  }
+
+  private func read(_ dir: Int32, _ file: String) throws -> Data? {
+    let fd = openat(dir, file, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+    if fd < 0 && errno == ENOENT { return nil }
+    guard fd >= 0 else { throw conflict }
+    let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    var info = stat()
+    guard fstat(fd, &info) == 0, info.st_uid == getuid(), info.st_mode & S_IFMT == S_IFREG,
+      info.st_nlink == 1, info.st_mode & 0o022 == 0, info.st_size <= 1_048_576,
+      let data = try handle.read(upToCount: Int(info.st_size) + 1), data.count == info.st_size
+    else { throw conflict }
+    return data
+  }
+
+  // Stage next to the destination and verify the displaced object before
+  // discarding it. Never follow links, overwrite concurrent edits or save a
+  // second persistent copy of the user's configuration.
+  private func replace(_ dir: Int32, _ file: String, old: Data?, new: Data?) throws {
+    let tmp = ".yeoyu-" + UUID().uuidString
+    if let new {
+      let fd = openat(dir, tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+      guard fd >= 0 else { throw conflict }
+      let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+      do {
+        var info = stat()
+        if old != nil {
+          guard fstatat(dir, file, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & 0o200 != 0,
+            fchmod(fd, info.st_mode & 0o666) == 0
+          else { throw conflict }
+        }
+        try handle.write(contentsOf: new)
+        try handle.synchronize()
+        try handle.close()
+        guard renameatx_np(dir, tmp, dir, file, UInt32(old == nil ? RENAME_EXCL : RENAME_SWAP)) == 0
+        else { throw conflict }
+      } catch {
+        unlinkat(dir, tmp, 0)
+        throw error
+      }
+    } else if renameatx_np(dir, file, dir, tmp, UInt32(RENAME_EXCL)) != 0 {
+      throw conflict
+    }
+    if let old {
+      guard (try? read(dir, tmp)) == old else {
+        _ = renameatx_np(dir, tmp, dir, file, UInt32(new == nil ? RENAME_EXCL : RENAME_SWAP))
+        throw conflict
+      }
+      unlinkat(dir, tmp, 0)
+    }
+  }
+
+  func status() -> String {
+    do {
+      guard let dir = try directory(create: false) else { return "off" }
+      defer { close(dir) }
+      guard let data = try read(dir, receipt) else { return "off" }
+      let meta = try JSONDecoder().decode(Receipt.self, from: data)
+      guard let current = try read(dir, name), digest(current) == meta.after else {
+        return "changed"
+      }
+      return meta.executable == digest(Data(binary.utf8)) ? "installed" : "moved"
+    } catch { return "changed" }
+  }
+
+  func apply(enable: Bool) throws {
+    // A mistyped temporary HOME must not fall back to the login account.
+    if let requested = getenv("HOME"), home == Broker.home {
+      guard let raw = String(validatingUTF8: requested), raw.hasPrefix("/"),
+        URL(fileURLWithPath: raw, isDirectory: true).standardizedFileURL.path
+          == home.standardizedFileURL.path
+      else { throw conflict }
+    }
+    guard let dir = try directory(create: enable) else { throw conflict }
+    defer { close(dir) }
+    guard flock(dir, LOCK_EX | LOCK_NB) == 0 else { throw conflict }
+    let old = try read(dir, name)
+    let stamp = try read(dir, receipt)
+    if !enable {
+      guard let old, let stamp else { throw conflict }
+      let meta = try JSONDecoder().decode(Receipt.self, from: stamp)
+      guard digest(old) == meta.after, meta.offset >= 0, meta.offset <= old.count,
+        meta.count > 0, meta.count <= old.count - meta.offset
+      else { throw conflict }
+      var original = old
+      original.removeSubrange(meta.offset..<(meta.offset + meta.count))
+      guard meta.before == nil ? original.isEmpty : digest(original) == meta.before else {
+        throw conflict
+      }
+      try replace(dir, name, old: old, new: meta.before == nil ? nil : original)
+      try replace(dir, receipt, old: stamp, new: nil)
+      return
+    }
+    guard stamp == nil, binary.hasPrefix("/"),
+      !binary.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
+    else { throw conflict }
+    let events = try source.registration(binary: binary)
+    var bytes = old ?? Data()
+    let offset: Int
+    let insertion: Data
+    if source == .omp {
+      guard old == nil else { throw conflict }
+      (offset, insertion) = (0, events)
+    } else {
+      if old == nil { bytes = Data("{}".utf8) }
+      guard (try? JSONSerialization.jsonObject(with: bytes)) is [String: Any],
+        bytes.range(of: Data(" protect ".utf8)) == nil
+      else { throw conflict }
+      (offset, insertion) = try SettingsInsertion(bytes: Array(bytes)).insert(
+        events, agy: source == .agy)
+    }
+    bytes.insert(contentsOf: insertion, at: offset)
+    guard bytes.count <= 1_048_576,
+      source == .omp || (try? JSONSerialization.jsonObject(with: bytes)) is [String: Any]
+    else { throw conflict }
+    let meta = Receipt(
+      before: old.map(digest), after: digest(bytes), offset: old == nil ? 0 : offset,
+      count: old == nil ? bytes.count : insertion.count, executable: digest(Data(binary.utf8)))
+    let encoded = try JSONEncoder().encode(meta)
+    try replace(dir, receipt, old: nil, new: encoded)
+    do { try replace(dir, name, old: old, new: bytes) } catch {
+      try? replace(dir, receipt, old: encoded, new: nil)
+      throw error
+    }
+  }
+}

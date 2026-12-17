@@ -1,0 +1,143 @@
+import Telemetry
+import XCTest
+
+@testable import orm
+
+final class LaunchBudgetTests: XCTestCase {
+  func baseline(_ slots: Int = 2, _ budget: Double = 1536) -> Scheduler {
+    var s = Scheduler()
+    s.samples = [Sample(time: 10, cpu: 20, pressure: 1, spare: 8, disk: 30)]
+    s.capacity = slots
+    s.calm = 4
+    s.memoryBudget = budget
+    return s
+  }
+  func job(_ pid: Int32 = 87777) -> Lease {
+    Lease(owner: Identity(pid, 1), kind: .job, limit: 1, priority: 0, queued: 10, touched: 10)
+  }
+
+  func testReadOnlyPressureUsesRealHostButNeverGrantsOrEditsLedger() {
+    var s = baseline(1, 1024)
+    let host = Identity(getpid())
+    let owner = Identity(85551, 10)
+    let item = Lease(
+      owner: host, kind: .job, limit: 1, priority: 0, queued: 9, touched: 10,
+      shellHost: true, granted: 1, started: 9, charge: 600)
+    s.jobs = [item]
+    func wait(_ now: Double = 10, hostID: UUID? = nil, parents: Set<Identity>? = nil) -> Bool? {
+      s.shellPressure(
+        host: hostID ?? item.id, owner: owner, lineage: parents ?? [owner, host], id: UUID(),
+        now: now)
+    }
+    XCTAssertNil(wait(9))
+    XCTAssertNil(wait(22))
+    XCTAssertNil(wait(hostID: UUID()))
+    XCTAssertNil(wait(parents: [owner]))
+    XCTAssertEqual(wait(), false)
+    s.memoryRecovery = 2
+    XCTAssertEqual(wait(), true)
+    s.memoryRecovery = 0
+    s.streak = 2
+    XCTAssertEqual(wait(), true)
+    s.streak = 0
+    s.memoryBudget = 500
+    XCTAssertEqual(wait(), true)
+    s.memoryBudget = 1024
+    XCTAssertEqual(wait(), false)
+    XCTAssertEqual(s.reserved, 1)
+    XCTAssertEqual(s.jobs.count, 1)
+    XCTAssertNil(s.jobs[0].shellChecks)
+    XCTAssertFalse(s.jobs[0].detached)
+    XCTAssertEqual(s.jobs[0].charge, 600)
+    XCTAssertNil(s.shellStarted)
+    XCTAssertNil(s.shellDelayed)
+    s.jobs[0].orphan = true
+    XCTAssertNil(wait())
+    s.enabled = false
+    XCTAssertEqual(wait(), false)
+  }
+
+  func testGuardAndCLISpendSameCapacityInEitherOrder() {
+    for (capacity, budget) in [(1, 4096.0), (4, 1024.0)] {
+      var s = baseline(capacity, budget)
+      XCTAssertFalse(s.admitGuard("agent", now: 10, source: .codex).holding)
+      XCTAssertEqual(s.guardMiB, 768)
+      XCTAssertEqual(s.forecast(job(), now: 10.2).wouldGrant, 0)
+      XCTAssertEqual(s.forecast(job(), now: 14.1).wouldGrant, 1)
+      XCTAssertEqual(s.guardSlots, 1)
+      s.jobs = [job()]
+      s.allocate(now: 11)
+      XCTAssertNil(s.jobs[0].started)
+      s.allocate(now: 14)
+      XCTAssertEqual(s.jobs[0].granted, 1)
+      XCTAssertTrue(s.admitGuard("build", now: 14.1, source: .claude).holding)
+      XCTAssertEqual(s.guardSlots, 0)
+    }
+  }
+
+  func testConsumesOnlyMatchingShellApprovalAndRechecksPressure() {
+    var s = baseline(1, 1024)
+    var host = job()
+    host.shellHost = true
+    host.started = 10
+    host.granted = 1
+    host.charge = 600
+    let child = Identity(87778, 5)
+    host.children = [child]
+    s.jobs = [host]
+    XCTAssertTrue(s.admitGuard("build", now: 10.1, host: Identity(child.pid, 4)).holding)
+    XCTAssertFalse(s.jobs[0].detached)
+    XCTAssertFalse(s.admitGuard("build", now: 10.2, host: child).holding)
+    XCTAssertEqual(s.reserved, 1)
+    var other = job(87779)
+    other.shellHost = true
+    other.detached = true
+    other.started = 10
+    s.jobs.append(other)
+    s.handOffShell(at: 1, now: 10.4)
+    XCTAssertEqual(s.guardSlots, 1)
+    s.handOffShell(at: 0, now: 10.5)
+    XCTAssertEqual(s.guardSlots, 0)
+    var shell = job(87780)
+    shell.shellTask = true
+    shell.minimumMiB = 768
+    s.jobs.append(shell)
+    s.memoryRecovery = 1
+    s.allocate(now: 10.6)
+    XCTAssertNil(s.jobs[2].started)
+    s.memoryRecovery = 0
+    s.allocate(now: 10.7)
+    XCTAssertEqual(s.jobs[2].granted, 1)
+  }
+
+  func testNoDoubleSubtractionOrExpiredReservation() {
+    var s = baseline()
+    XCTAssertFalse(s.admitGuard("agent", now: 10).holding)
+    XCTAssertEqual(s.remainingMiB, 768)
+    XCTAssertFalse(s.admitGuard("agent", now: 10.1).holding)
+    XCTAssertTrue(s.admitGuard("build", now: 10.2).holding)
+    XCTAssertEqual(s.remainingMiB, 0)
+    s.enabled = false
+    s.allocate(now: 10.3)
+    XCTAssertEqual(s.guardSlots, 0)
+    s.enabled = true
+    XCTAssertEqual(s.remainingMiB, 1536)
+  }
+
+  func testFailureCategoriesAndBoundedReceipt() throws {
+    var receipt = PriorityReceipt()
+    receipt.classify(EPERM, restoring: false)
+    receipt.classify(EIO, restoring: true)
+    receipt.classify(PRIORITY_PORTS_UNKNOWN, restoring: false)
+    receipt.classify(PRIORITY_LISTENER, restoring: false)
+    XCTAssertEqual(receipt.skipped, 1)
+    XCTAssertEqual(receipt.issues, [.permission, .rollback, .portCheck])
+    var stats = ReliefStats()
+    stats.accountIssues(receipt)
+    XCTAssertEqual(stats.failures, 3)
+    XCTAssertEqual(stats.failureCounts?[PriorityIssue.permission.title], 1)
+    receipt.active = Set((0..<8).map { Identity(Int32.max - Int32($0), UInt64.max) })
+    receipt.issues = Array(repeating: .readback, count: 16)
+    XCTAssertLessThanOrEqual(try JSONEncoder().encode(receipt).count, 512)
+  }
+}

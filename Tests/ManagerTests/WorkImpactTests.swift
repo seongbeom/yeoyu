@@ -74,7 +74,12 @@ final class WorkImpactTests: XCTestCase {
       kind: "chat", agent: "claude", paneKey: "b", worktreeId: "local::/sample",
       orcaSessionId: UUID().uuidString, state: "working")
     let load = [BusyTool(directory: "/sample/source", cpu: 100)]
+    let terminal = AgentPlace(
+      kind: "terminal", agent: "claude", paneKey: "t", worktreeId: "local::/sample",
+      orcaSessionId: nil, state: "working")
     XCTAssertTrue(AutomaticAdvice.candidates([a, b], work: load).isEmpty)
+    XCTAssertTrue(AutomaticAdvice.candidates([a, terminal], work: load).isEmpty)
+    XCTAssertTrue(AutomaticAdvice.candidates([terminal], work: load).isEmpty)
     XCTAssertTrue(
       AutomaticAdvice.candidates([a], work: [BusyTool(directory: "/sample-other", cpu: 100)])
         .isEmpty)

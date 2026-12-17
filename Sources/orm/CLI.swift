@@ -16,6 +16,9 @@ func identifier(_ text: String) throws -> UUID {
 struct Options {
   var agent: AgentTool?
   var autoBuilds = false
+  var workerDefaults = false
+  var guardShells = false
+  var buildsOnly = false
   var origin: UUID?
   var build: BuildProfile?
   mutating func selectBuild() throws {
@@ -91,7 +94,8 @@ struct Options {
       limit: min(maxCount, count), priority: priority, queued: now, touched: now, session: session,
       workload: [.job, .io].contains(kind)
         ? commands.first?.first.flatMap { Workload(program: $0) } : nil,
-      build: build, routed: autoBuilds ? 0 : nil, minimumMiB: minimumMiB, agent: agent)
+      build: build, routed: autoBuilds ? 0 : nil, shellHost: guardShells ? true : nil,
+      minimumMiB: minimumMiB, agent: agent)
   }
 }
 
@@ -211,16 +215,43 @@ struct Runner {
       let list = scope.tools.map(\.rawValue).joined(separator: ", ")
       logLine(list.isEmpty ? "빌드 도구 미감지 · 시작만 조절" : "세션 빌드 연결 준비 · " + list)
     }
+    let nativeClaude = options.buildsOnly && options.agent == .claude && commands.first?.count == 1
+    let admission = try lease.flatMap { item in
+      try options.guardShells && !nativeClaude
+        ? ShellAdmission(broker, host: item.id, buildsOnly: options.buildsOnly) : nil
+    }
+    defer { withExtendedLifetime(admission) {} }
     var running = [Identity]()
     var result: Int32 = 0
-    for command in commands {
+    for original in commands {
+      var command = original
+      // Some Claude shells bypass functions. Let Claude match the command
+      // internally, and invoke a fixed, stdin-disconnected admission hook.
+      if nativeClaude, let lease {
+        let check = [
+          binaryPath, "--state-dir", broker.directory.path, "_prebuild", lease.id.uuidString,
+        ]
+        .map(quote).joined(separator: " ")
+        let data = try JSONSerialization.data(
+          withJSONObject: protectionSettings(codex: false, waitCommand: check),
+          options: [.sortedKeys, .withoutEscapingSlashes])
+        command += ["--settings", String(decoding: data, as: UTF8.self)]
+      }
       if cancellation() != 0 { break }
       do {
         let child: Identity
+        func start() throws -> Identity {
+          if let admission { return try admission.scoped { try spawn(command) } }
+          return try spawn(command)
+        }
         if let scope {
           child = try scope.withPath { try spawn(command) }
+        } else if options.workerDefaults, let state = broker.readCurrent(),
+          let workers = WorkerDefaults.count(state)
+        {
+          child = try WorkerDefaults.applying(workers) { try start() }
         } else {
-          child = try spawn(command)
+          child = try start()
         }
         running.append(child)
         if let lease, child.stamp != 0 {

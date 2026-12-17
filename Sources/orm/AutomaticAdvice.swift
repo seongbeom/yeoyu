@@ -22,7 +22,7 @@ struct AutomaticAdvice {
 
   static func candidates(_ places: [AgentPlace], work: [BusyTool]) -> [ChatTarget] {
     let grouped = Dictionary(grouping: places, by: \.uuid)
-    let working = places.filter { $0.kind == "chat" && $0.state == "working" }
+    let working = places.filter { $0.state == "working" }
     var scores = [UUID: Double]()
     var targets = [UUID: ChatTarget]()
     for item in work {

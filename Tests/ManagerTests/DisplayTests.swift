@@ -4,6 +4,20 @@ import XCTest
 @testable import orm
 
 final class DisplayTests: XCTestCase {
+  func testGuardFlowShowsOnlyRecordedDecisionsAndPreservesUnattributedTotals() {
+    var state = Scheduler()
+    XCTAssertTrue(GuardFlow(state).rows.isEmpty)
+    state.guardResults = ["codex": GuardRecord(allows: 4, holds: 2), "omp": GuardRecord()]
+    XCTAssertEqual(GuardFlow(state).rows.map(\.id), ["codex"])
+    state.guardAllows = 7
+    state.guardHolds = 2
+    let flow = GuardFlow(state)
+    XCTAssertEqual(flow.rows.map(\.count), [6, 3])
+    XCTAssertEqual(flow.total.allows, 7)
+    XCTAssertEqual(flow.total.holds, 2)
+    XCTAssertEqual(state.waiting, 0)
+  }
+
   func testColumnOrderingKeepsMissingDataLastAndSortsAcrossModes() {
     var order = TableOrder(field: ProcessField.memory)
     let first = Group(id: Identity(1, 1), name: "tool 2", count: 1, rss: 200, cpu: 5, managed: true)
@@ -65,6 +79,104 @@ final class DisplayTests: XCTestCase {
     XCTAssertTrue(ControlStatus(state: s).phase.contains("꺼짐"))
   }
 
+  func testJobCountsAreIndependentOfSetupAndShowTheActualDecision() {
+    XCTAssertEqual(GuardRecord().workSummary, "확인한 작업 0건")
+    XCTAssertEqual(GuardRecord(allows: 0, holds: 2).workSummary, "실행 허용 0건 · 보류 2건")
+    XCTAssertEqual(GuardRecord(allows: 3, holds: 0).workSummary, "실행 허용 3건 · 보류 0건")
+  }
+
+  func testCoverageSeparatesHistoricalHooksFromLiveShellResponses() {
+    var s = Scheduler()
+    func status() -> ControlStatus { ControlStatus(state: s) }
+    XCTAssertEqual(status().coverage, "자동 대기 세션 0개 · 확인한 작업 0건")
+    s.guardHolds = 2
+    s.jobs = [
+      Lease(
+        owner: Identity(1, 1), kind: .job, limit: 1, priority: 0, queued: 1, touched: 1,
+        shellHost: true)
+    ]
+    XCTAssertEqual(status().coverage, "자동 대기 확인 0/1세션 · 실행 허용 0회 · 보류 2회")
+    s.jobs[0].shellChecks = 3
+    XCTAssertEqual(s.shellConnections.confirmed, 1)
+    s.jobs[0].orphan = true
+    XCTAssertEqual(status().coverage, "자동 대기 세션 0개 · 실행 허용 0회 · 보류 2회")
+    s.enabled = false
+    XCTAssertTrue(status().coverage.contains("꺼짐"))
+  }
+
+  func testLiveStatusShowsQueueReasonAlongsidePriorityAndMemoryRecovery() {
+    var s = Scheduler()
+    s.samples = [Sample(time: 0, cpu: 20, pressure: 1, spare: 8)]
+    s.capacity = 1
+    s.memoryBudget = 4096
+    s.guardStarts = [1]
+    XCTAssertTrue(ControlStatus(state: s).phase.contains("예약"))
+    s.jobs = [
+      Lease(owner: Identity(1, 1), kind: .job, limit: 1, priority: 0, queued: 1, touched: 1)
+    ]
+    s.allocate(now: 2)
+    let relief = ReliefStats(active: 1)
+    func status() -> ControlStatus { ControlStatus(state: s, relief: relief) }
+    XCTAssertTrue(status().phase.contains("우선순위 낮춤"))
+    XCTAssertTrue(status().detail.contains("시작 예약"))
+    s.memoryRecovery = 2
+    XCTAssertTrue(status().phase.contains("1/3"))
+    XCTAssertTrue(status().detail.contains("대기 1건"))
+    XCTAssertTrue(status().detail.contains("우선순위 낮춤 1개"))
+    s.jobs = []
+    s.samples = [Sample(pressure: 4)]
+    XCTAssertTrue(status().phase.contains("위험"))
+    XCTAssertTrue(status().detail.contains("현재 대기 없음"))
+  }
+
+  func testAgentListMatchesNestedProcessesAndCanSortByControlMode() {
+    let first = Identity(101, 1)
+    let second = Identity(102, 2)
+    let child = Identity(103, 3)
+    let report = WatchReport(
+      trees: [
+        AgentTree(id: first, name: "Tool", project: "/example/client", members: [first, child]),
+        AgentTree(id: second, name: "Tool", project: "/example/server", members: [second]),
+      ], ports: [child: [5173]])
+    var order = TableOrder(field: WatchField.mode)
+    func ids(_ query: String) -> [Identity] {
+      report.matching(
+        query: query, scope: 0, order: order,
+        modes: [first: "A", second: "B"]
+      ).map(\.id)
+    }
+    XCTAssertEqual(ids(""), [second, first])
+    order.select(.mode, text: true)
+    XCTAssertEqual(ids(""), [first, second])
+    XCTAssertEqual(ids("  Server "), [second])
+    XCTAssertEqual(ids("103"), [first])
+    XCTAssertEqual(ids("5173"), [first])
+    XCTAssertTrue(ids("unknown").isEmpty)
+  }
+
+  @MainActor
+  func testDirectConnectionOpensReviewOnlyAndWaitsForOtherSheets() {
+    let monitor = Monitor(Broker(), useOrca: false)
+    monitor.scheduler.enabled = false
+    monitor.showConnections()
+    XCTAssertTrue(monitor.connections)
+    XCTAssertFalse(monitor.scheduler.enabled)
+    monitor.connections = false
+    monitor.showSettings(.tools)
+    monitor.showConnections()
+    XCTAssertNil(monitor.settings)
+    XCTAssertFalse(monitor.connections)
+    monitor.afterSettings?()
+    XCTAssertTrue(monitor.connections)
+    monitor.connections = false
+    monitor.guide = true
+    monitor.showConnections()
+    XCTAssertFalse(monitor.guide)
+    XCTAssertTrue(monitor.connectAfterGuide)
+    XCTAssertFalse(monitor.connections)
+    XCTAssertFalse(monitor.scheduler.enabled)
+  }
+
   @MainActor
   func testVisualFixtures() throws {
     guard let folder = ProcessInfo.processInfo.environment["YEOYU_TEST_SCREENSHOTS"] else {
@@ -76,9 +188,10 @@ final class DisplayTests: XCTestCase {
     let sampler = (0..<55).map { i -> Sample in
       let f = Double(i)
       let pressure = i == 31 || i == 32 ? 4 : i > 46 || i > 25 && i < 36 ? 2 : 1
+      let spare = 5.2 + 0.9 * sin(f / 3) + 0.6 * cos(f / 5) - (pressure == 4 ? 2.1 : 0)
       return Sample(
-        time: f * 3, cpu: 53 + 18 * sin(f / 3) + 6 * cos(f), pressure: pressure,
-        spare: 4.8, compressed: 2.7, swap: 1.9, delta: max(0, 8 * sin(f / 4)),
+        time: f * 3, cpu: 67 - 17 * sin(f / 3) + 6 * cos(f), pressure: pressure,
+        spare: spare, compressed: 2.7, swap: 1.9, delta: max(0, 8 * sin(f / 4)),
         disk: 87.1, read: abs(92 * sin(f / 5)), write: abs(18 * cos(f / 2)))
     }
     for sample in sampler { m.scheduler.observe(sample, processors: 12) }
@@ -100,6 +213,10 @@ final class DisplayTests: XCTestCase {
         owner: Identity(0, 0), kind: .io, limit: 1, priority: 0,
         queued: clock - 3, touched: clock, reason: "진행 중인 작업이 끝나면 다음 요청을 검토합니다."),
     ]
+    let projects = [
+      "orbit-ios", "storefront", "orders-api", "release-tools", "search-index", "docs-site",
+      "browser-tests", "tools",
+    ]
     for (i, name) in ["Swift", "Codex", "Claude", "Xcode", "node", "Antigravity", "Safari", "zsh"]
       .enumerated()
     {
@@ -107,7 +224,7 @@ final class DisplayTests: XCTestCase {
         Group(
           id: Identity(pid_t(i), 1), name: name, count: 10 - i,
           rss: 3718 / (Double(i) + 1), cpu: [147, 23, 78, 128, 5, 11, 36, 0][i],
-          link: Association(project: "프로젝트 \(i+1)", evidence: "프로젝트 확인"), managed: i == 0 || i == 4,
+          link: Association(project: projects[i], evidence: "프로젝트 확인"), managed: i == 0 || i == 4,
           development: true))
     }
     func render<V: View>(_ view: V, size: NSSize, name: String, dark: Bool) throws {
@@ -126,6 +243,18 @@ final class DisplayTests: XCTestCase {
       let data = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
       try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
     }
+    m.scheduler.intervention = InterventionTotals(
+      delayed: 3, waitSeconds: 18, reduced: 2, requested: 8, granted: 4)
+    m.scheduler.outlook = MemoryOutlook(
+      total: 4400,
+      previous: MemoryOutlook(
+        total: 4100, previous: nil, now: m.scheduler.latest.time - 3, growing: 0),
+      now: m.scheduler.latest.time, growing: 1)
+    m.scheduler.memoryBudget = 4096
+    m.scheduler.jobs[0].charge = 1100
+    m.reliefStats = ReliefStats(
+      eligibleWorkers: 3, eligibleSessions: 2, agents: 5, active: 2, lowered: 4, restored: 1,
+      ended: 1, seconds: 78)
     m.page = .analysis
     try render(
       Dashboard(m: m), size: NSSize(width: 1120, height: 812), name: "planning", dark: false)
@@ -140,7 +269,106 @@ final class DisplayTests: XCTestCase {
         MenuSummary(m: m), size: NSSize(width: 360, height: 232), name: "menu" + suffix, dark: dark)
       try render(
         Dashboard(m: m), size: NSSize(width: dark ? 980 : 1120, height: dark ? 690 : 812),
-        name: "overview" + suffix, dark: dark)
+        name: "processes" + suffix, dark: dark)
     }
+    var tracker = AgentWatch()
+    let base = clock
+    for i in 0..<60 {
+      let phase = Double(i) / 7
+      let tools = ["codex", "claude", "agy", "omp", "ollama", "gemini"]
+      var items = [TaskRow]()
+      for (n, name) in tools.enumerated() {
+        let pid = Int32(3210 + n * 10)
+        let parent = TaskRow(
+          key: Identity(pid, 1), parent: 1, name: name, ns: UInt64(i) * 120_000_000, rss: 348)
+        if n != 3 || i < 39 { items.append(parent) }
+        let work = (sin(phase + Double(n)) + 1.4) * 3800 / Double(n + 1)
+        let cpu =
+          UInt64(i) * UInt64(12_300_000_000 / (n + 1))
+          + UInt64((sin(phase) + 1) * 2e10 / Double(n + 1))
+        items.append(
+          TaskRow(
+            key: Identity(pid + 1, 2), parent: n == 3 && i >= 39 ? 1 : pid,
+            name: ["swift-frontend", "vitest", "pytest", "node", "ollama", "vite"][n], ns: cpu,
+            rss: work,
+            bytesRead: Int64(i) * 931200,
+            bytesWritten: Int64(i) * 4_370_000 / Int64(n + 1)))
+        if n == 0 {
+          items.append(
+            TaskRow(key: Identity(pid + 2, 3), parent: pid, name: "node", ns: 0, rss: 118))
+        }
+      }
+      let forest = Forest(items)
+      var rules = WatchRules()
+      rules.tree.cpu = 350
+      rules.tree.memory = 12
+      rules.process.memory = 10
+      m.watch = tracker.sample(
+        forest, previous: m.forest, now: base + Double(i - 59) * 3, marked: [], rules: rules,
+        resolve: { "/example/" + projects[Int(($0.pid - 3210) / 10)] },
+        ports: { $0.pid == 3212 ? [5173] : [] })
+      m.forest = forest
+    }
+    m.scheduler.samples[m.scheduler.samples.count - 1].time = clock
+    m.rules.tree.cpu = 350
+    m.rules.tree.memory = 12
+    m.scheduler.guardHolds = 2
+    m.scheduler.record("사전 보호 · Codex · 셸 작업 보류 · 여유 메모리 부족")
+    try render(
+      ConnectionPane(m: m), size: NSSize(width: 630, height: 590), name: "user-guard", dark: false)
+    m.scheduler.guardResults = ["claude": GuardRecord(allows: 3, holds: 1)]
+    try render(
+      UserGuardPane(m: m, refresh: 0, previewInstalled: [.codex, .agy, .claude])
+        .padding(24).frame(width: 630).background(Color(nsColor: .windowBackgroundColor)),
+      size: NSSize(width: 630, height: 540), name: "guard-status", dark: false)
+    try render(
+      CodexApprovalGuide().background(Color(nsColor: .windowBackgroundColor)),
+      size: NSSize(width: 390, height: 470), name: "codex-approval", dark: false)
+    m.scheduler.guardAllows = 13
+    m.scheduler.guardResults = [
+      "claude": GuardRecord(allows: 6, holds: 1), "codex": GuardRecord(allows: 4, holds: 1),
+      "agy": GuardRecord(allows: 3, holds: 0),
+    ]
+    m.scheduler.shellStarted = 9
+    m.scheduler.shellDelayed = 3
+    m.scheduler.outlook = MemoryOutlook(
+      total: m.watch.total.memory,
+      previous: MemoryOutlook(
+        total: m.watch.total.memory - 180, previous: nil, now: clock - 3, growing: 1),
+      now: clock, growing: 2)
+    for pid in [Int32(3210), 3220] {
+      m.scheduler.jobs.append(
+        Lease(
+          owner: Identity(pid, 1), kind: .job, limit: 1, priority: 0, queued: clock,
+          touched: clock, shellHost: true, shellChecks: 3, started: clock, detached: true))
+    }
+    m.candidates = [Identity(3211, 2), Identity(3221, 2), Identity(3231, 2)]
+    m.reliefStats = ReliefStats(
+      eligibleWorkers: 3, eligibleSessions: 3, agents: m.watch.live, active: 2, lowered: 4,
+      restored: 1, ended: 1, lastCause: "CPU 91% · 메모리 주의", seconds: 78)
+    m.lowered = [Identity(3211, 2), Identity(3221, 2)]
+    for (n, page) in SettingsPage.allCases.enumerated() {
+      m.settingsPage = page
+      try render(
+        SettingsPanel(m: m, selection: m.selection, care: m.care, growth: m.growth),
+        size: NSSize(width: 600, height: 554), name: "settings-" + String(n), dark: n == 2)
+    }
+    for dark in [false, true] {
+      try render(
+        Dashboard(m: m), size: NSSize(width: dark ? 980 : 1120, height: dark ? 690 : 812),
+        name: dark ? "overview-dark" : "overview", dark: dark)
+    }
+    m.updateSignal = .available("2.19.0")
+    try render(
+      Dashboard(m: m), size: NSSize(width: 1120, height: 812), name: "update-available", dark: false
+    )
+    m.updateSignal = .ready("2.19.0", paused: false)
+    try render(
+      Dashboard(m: m), size: NSSize(width: 980, height: 690), name: "update-ready", dark: true)
+    m.updateSignal = nil
+    m.page = .agents
+    try render(Dashboard(m: m), size: NSSize(width: 1120, height: 812), name: "agents", dark: false)
+    try render(
+      Dashboard(m: m), size: NSSize(width: 980, height: 690), name: "agents-dark", dark: true)
   }
 }

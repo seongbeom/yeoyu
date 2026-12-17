@@ -1,20 +1,75 @@
-# YEOYU · 여유
+# YEOYU — macOS AI 编程助手 CPU 和内存监控工具
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · **简体中文**
 
-**YEOYU 是一款 macOS 菜单栏应用，也提供命令行工具。它会根据可用的 CPU 和内存资源，安排构建、测试和编程智能体的启动时机。**
+**多个 AI 同时构建和测试，也给 Mac 留点余量。**
 
-你可以看到哪些项目占用了 Mac 的资源。YEOYU 会根据每类任务的实际内存用量预测需求。负载过高时，新任务会排队等待。系统恢复稳定后，并发数会逐步回升。所有调度都在本机完成，无需注册账号、安装后台服务或使用 Orca。
+YEOYU 是一款免费开源的 Mac 菜单栏应用，适用于 Claude Code、Codex CLI、Antigravity (agy) 和 omp。按会话查看 CPU 和内存占用，持续高负载时自动调低部分构建和测试的 CPU 优先级。
 
-[产品介绍与演示（韩语）](https://seongbeom.github.io/yeoyu/) · [在线手册（韩语）](https://seongbeom.github.io/yeoyu/manual.html)
+macOS 13+ · Apple Silicon & Intel · MIT · [产品介绍](https://seongbeom.github.io/yeoyu/en.html) · [更新说明](CHANGELOG.md) · [ZIP 2.18.0](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0)
 
-![YEOYU 显示各项目的 CPU 和内存用量，以及正在等待的下一批任务](docs/sessions.png)
+## Homebrew · 安装
 
-## 快速开始
+需要 Homebrew 和 Xcode 15 或更高版本。在本机编译后打开菜单栏应用。
 
-**macOS 13 及以上版本 · Apple Silicon 和 Intel · MIT**
+```sh
+brew tap seongbeom/yeoyu https://github.com/seongbeom/yeoyu.git &&
+brew install --formula seongbeom/yeoyu/yeoyu &&
+open "$(brew --prefix yeoyu)/Yeoyu.app"
+```
 
-从源码构建需要 Xcode 及其命令行工具。如果 YEOYU 或 Orca Resources 已在运行，请先从菜单栏退出。
+**Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
+
+## YEOYU 2.18.0 · 发布
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
+  <img src="docs/sessions.png" alt="各 AI 的 CPU 和内存用量、等待原因及调整前后的变化">
+</picture>
+
+点击工具名称即可查看开机以来允许和暂缓的请求数。在设置中打开更新提醒，新版本可用时，菜单栏会显示箭头，主界面会显示提示。图中的 2.19.0 仅为示例。
+
+<details>
+<summary>主窗口中的更新提醒</summary>
+
+![主窗口中的更新提醒](docs/update-available.png)
+![主窗口中的更新提醒 · 2.19.0](docs/update-ready.png)
+
+</details>
+
+Homebrew 源码安装需使用 Xcode，升级需要手动操作。只有 ZIP 版支持自动安装签名更新。 [Offline team bundle](Packaging/TEAM.md)
+
+## 如何连接 Claude Code？
+
+在“AI 도구 연결 → 모든 프로젝트”中确认后，YEOYU 将 `PreToolUse` 规则加入 `~/.claude/settings.json`。新的本机会话会在指定的构建、测试或子代理启动前调用 YEOYU。标准输入已关闭，只传递任务类别，不传递命令原文或提示词。暂缓后需要工具重新请求。请在主界面检查实际响应次数，移动应用前点击“해제…”断开连接。
+
+## 内存不足时会发生什么？
+
+![构建优先级降低、新测试请求被暂缓和终端任务等待示例](docs/flow-en.png)
+
+运行中的构建会继续。被暂缓的请求必须由已连接的工具重试。自动等待的 Shell 最多等待 120 秒，在资源恢复后启动任务。允许请求并不代表命令已执行。
+
+[实测与限制](docs/verification.md) · [English](README.en.md)
+
+## 打开应用后，哪些功能会自动生效？
+
+**单击菜单栏的图表即可打开主面板。** 右键单击图表或点击窗口右上角的 **•••** 可打开快捷菜单。
+
+**打开应用即可自动调节。** 当系统持续高负载时，YEOYU 会暂时调低已识别智能体下部分高 CPU 占用子进程的优先级，负载稳定后逐个恢复。任务可能耗时更长。可在 **에이전트** 或通过 `yeoyu effect` 查看实际调整次数，在菜单栏的 **AI 작업 우선순위 자동 조절** 关闭此功能。
+
+**继续使用熟悉的终端或 IDE** · 首次启动时或在 **메인 → AI 도구 연결 → 모든 프로젝트** 选择 Claude Code、Codex、Antigravity 或 omp 并确认。重新打开工具。用户级钩子或扩展适用于读取默认配置的新本地会话。资源紧张时拒绝新子智能体和指定的构建、测试，工具需重新请求。命令在工具端筛选，原文不会传给 YEOYU。在主界面检查实际响应。移动或卸载前请在原界面断开连接，变更过的文件会保留。[设置界面](docs/user-guard.png)
+
+**仅适用于 Codex CLI** · 在终端运行 `codex`，启动时选择 **Review hooks**，或在 Codex CLI 中输入 `/hooks`，然后打开 **PreToolUse**。条目可能显示为 **Unnamed hook**。[核对来源和命令](docs/codex-approval.png)后，只批准需要的条目。如果只用 IDE 内置聊天，请跳过此步骤。CLI 的批准不能证明内置聊天已受保护。
+
+## 安装和更新
+
+请先核对[公开版本](https://github.com/seongbeom/yeoyu/releases/latest)。校验同版本的 ZIP 和校验文件，将解压后的整个 Yeoyu 文件夹移到固定位置，再打开 Yeoyu.app。此版本没有 Developer ID 签名，也未经过 Apple 公证。如果 macOS 阻止启动，请保留安全设置。
+
+选择 **업데이트 확인** 或启用 **자동 다운로드 및 설치**。自动安装默认关闭。启用后 Sparkle 每天检查 GitHub Pages 上的签名更新源，下载新版并在空闲时重新启动。2.5 及更早版本首次升级需手动安装。贡献代码前请运行 `./verify.sh`，分发前请运行 `./verify.sh --release`。
+
+### 快速开始
+
+使用 Xcode 和命令行工具构建公开的默认分支。如果已有源码，在该目录中只执行最后两行。请先退出旧应用。
 
 ```sh
 git clone https://github.com/seongbeom/yeoyu.git &&
@@ -31,9 +86,19 @@ open dist/Yeoyu/Yeoyu.app
 
 [菜单](docs/menu.png)显示正在运行的任务数和等待原因。点击列标题可对进程和预测结果排序。并发目标根据 Mac 的状态自动调整，并行构建按工作进程数计算。持续高负载时，系统会降低目标并保留正在运行的任务。连续三次检测到稳定状态后，逐个恢复名额。
 
-## 安装和更新
+点击右上角 **설정**（⌘,），管理自动调节、工具连接、通知、清理及更新。通知和空闲退出请求默认关闭。仅在确认或明确为该会话开启规则后请求正常退出。只有经过选择与确认的缓存和过期 Git 注册记录才会移入废纸篓。[设置界面](docs/settings.png)
 
-从[官方发布页](https://github.com/seongbeom/yeoyu/releases/latest)获取普通 ZIP 和校验文件。选择 **업데이트 확인** 或启用 **자동 다운로드 및 설치**。自动安装默认关闭。启用后 Sparkle 每天检查 GitHub Pages 上的签名更新源，下载新版并在空闲时重新启动。2.5 及更早版本首次升级需手动安装。此版本未经 Apple 公证。贡献代码前请运行 `./verify.sh`，分发前请运行 `./verify.sh --release`。
+主界面显示优先级调整、等待后分配以及降低并行度的次数。即使其他会话释放了内存，也会将单个会话的内存突增计入预测。[各工具的响应](docs/connections.png)
+
+**同时使用多个 AI 时**，在 **도구 실행** 中选择文件夹和工具。新会话默认开启 **새 셸 작업 자동 대기**。受支持的 Bash 和 Zsh 任务共享队列，应用会为未来 6 秒的预计内存增长预留空间。在 **에이전트** 中查看实际收到的请求。响应次数包含初始化检查。只读环境中的已连接 shell 可以等待资源恢复，但无法预留执行名额。无法读取状态时将直接执行。直接执行、已有会话及部分沙盒环境可能跳过检查。下次启动时可以取消勾选。
+
+在 **메인 → AI** 中，点击 CPU、内存或调整状态列即可排序。选择一行可打开该会话的进程树。未检测到 AI 时，默认显示当前用户的全部进程。[深色模式](docs/sessions-dark.png)
+
+## 查看智能体及其遗留任务
+
+在 **에이전트** 中查看进程树的 CPU、内存、磁盘读写与监听端口。父进程退出后，已观测到的子进程仍可跟踪。可选择开启 macOS 通知，不强制结束进程。
+
+在 **도구 실행** 中为 Codex、Antigravity 和 Claude Code 按项目启用子智能体保护，或仅为当前 Claude Code 和 omp 会话启用。新版 Claude Code 还能在本地筛选部分构建和测试。YEOYU 不接收命令原文。[示例](docs/agents.png) · [设置和限制（韩语）](docs/usage.md#에이전트-보호)
 
 ## 从菜单栏构建
 
@@ -87,6 +152,17 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>连接或断开智能体</summary>
 
+对于已启动的 Claude Code，在 **에이전트 → 프로젝트 보호 설정…** 中确认 Git 根目录并启用项目保护。通过 `/hooks` 检查是否生效。仅本次使用时，选择 **도구 실행 → Claude Code → 플러그인 → 실행**。YEOYU 会根据启动记录识别由其启动的 Node 和 Python 工具。
+
+选择 **새 세션 → 자동 대기로 열기**，即可在新终端会话中打开同一工具和项目。已有会话和配置保持不变。只有继承连接的 Bash 或 Zsh 任务才能等待并自动开始。
+
+在 **메인 → AI 도구 연결 → 프로젝트 추가** 中选择受信任的 Git 文件夹和工具。审核钩子后启动新会话。已有配置保持不变。Claude Code 检查指定的构建、测试和子智能体，Codex 和 agy 默认只检查子智能体。选中所有 Shell 调用后，简单查询也可能被暂缓。
+
+**에이전트 → 세션 예산** 可设置优先级或限制后台任务启动。在主界面查看占用内存最多的会话和实际等待数。无法阻止未连接的外部命令。
+
+执行前钩子和 CLI 使用同一预算。每次批准都会预留一个执行名额和 768 MiB，最长四秒。这不会限制实际内存用量。
+
+- `"$yeoyu" agent claude --plugin` · `"$yeoyu" claude-protect-enable` / `"$yeoyu" claude-protect-disable`
 - **Claude Code** · `"$yeoyu" agent claude --claude-hooks` · 仅提供会话启动提示，不使用工具调用前的钩子。
 - **Codex 和 Antigravity** · 在 Git 根目录运行 `"$yeoyu" codex-hooks` 或 `"$yeoyu" agy-hooks` 预览配置。用 `codex-enable` 或 `agy-enable` 启用项目启动提示，用 `codex-disable` 或 `agy-disable` 解除。已有文件会保留。信任钩子前请核对本地路径，配置及备份文件不要提交到版本库。
 - **Gemini CLI** · 使用 `"$yeoyu" agent gemini` 调整启动时机并监测后续资源用量。
@@ -97,7 +173,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>从本地 ZIP 安装、更新或卸载</summary>
 
-如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.9.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
+如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.18.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
 
 本地构建仅使用 ad hoc 签名，没有 Developer ID 签名，也未经 Apple 公证。其他 Mac 可能会阻止运行。遇到这种情况，请保留现有安全设置并申请获批的版本。
 
@@ -111,6 +187,10 @@ SwiftUI 应用和 CLI 共享当前用户的状态文件。采集系统指标和�
 
 [系统指标](Sources/Telemetry) → [协调与存储](Sources/orm/Broker.swift) → [调度器](Sources/orm/Scheduler.swift)
 
+[进程父子关系](Sources/orm/AgentWatch.swift) → [调整和恢复优先级](Sources/orm/LiveRelief.swift) · [启动前检查](Sources/orm/ResourcePolicy.swift)
+
+仅调节同一用户的子进程。应用退出或失去联系时，无额外权限的辅助进程会尝试恢复优先级。启动前检查只使用工具选定的事件类型，是否重试由工具决定。
+
 <details>
 <summary>验证构建并预览产品介绍页</summary>
 
@@ -121,6 +201,7 @@ swift test -j 2
 python3 Tests/distribution.py
 python3 Tests/agents.py
 python3 Tests/builds.py
+python3 Tests/effect.py
 python3 Tests/integration.py
 ```
 

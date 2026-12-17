@@ -38,8 +38,18 @@ struct Lease: Codable, Identifiable {
   var routed: Int?
   var controlled: Bool?
   var completedSuccessfully: Bool?
-  var label: String { build?.label ?? agent?.title ?? (routed == nil ? kind.rawValue : "세션") }
+  var budgetRoot: Identity?
+  var shellHost: Bool?
+  var shellChecks: Int?
+  var shellApprovals: [Double]?
+  var shellTask: Bool?
+  var label: String {
+    if shellTask == true { return "AI 셸 작업" }
+    if shellHost == true && agent == nil { return "연결한 도구" }
+    return build?.label ?? agent?.title ?? (routed == nil ? kind.rawValue : "세션")
+  }
   var historyKey: String {
+    if shellTask == true { return "job.ai-shell" }
     if let build { return build.key }
     if routed != nil && agent == nil { return "job.session" }
     return kind.rawValue + ((agent?.rawValue ?? workload?.rawValue).map { "." + $0 } ?? "")
@@ -80,6 +90,18 @@ struct Decision: Codable, Identifiable {
 }
 struct Scheduler: Codable {
   // Optional to read the original v1 ledger without resetting live leases.
+  var pressureHistory: PressureHistory?
+  var budgets: [SessionBudget]?
+  var outlook: MemoryOutlook?
+  var memoryRecovery: Int?
+  var intervention: InterventionTotals?
+  var shellStarted: Int?
+  var shellDelayed: Int?
+  var relief: ReliefStats?
+  var guardResults: [String: GuardRecord]?
+  var guardStarts: [Double]?
+  var guardAllows: Int?
+  var guardHolds: Int?
   var impact: WorkImpact?
   var decisions: [Decision]?
   var transitions: [Transition]?
@@ -102,8 +124,12 @@ struct Scheduler: Codable {
   var calm = 0
   var reason = "첫 측정 중"
   var memoryBudget = 0.0
-  var reserved: Int { jobs.reduce(0) { $0 + $1.granted } }
+  var reserved: Int { guardSlots + jobs.reduce(0) { $0 + $1.granted } }
   var waiting: Int { jobs.filter { $0.started == nil }.count }
+  var shellConnections: (sessions: Int, confirmed: Int) {
+    let hosts = jobs.filter { $0.shellHost == true && !$0.orphan }
+    return (hosts.count, hosts.filter { ($0.shellChecks ?? 0) > 0 }.count)
+  }
   var latest: Sample { samples.last ?? Sample() }
   var diskLow: Bool { latest.disk >= 0 && latest.disk < 5 }
   var roots: [Identity: String] {
@@ -134,34 +160,48 @@ struct Scheduler: Codable {
     let cpu = recent.map(\.cpu).filter { $0 >= 0 }
     let mean = cpu.reduce(0, +) / Double(max(1, cpu.count))
     let trend = recent.compactMap(\.delta).filter { $0 > 6 }.count >= 2
+    let swapRisk = checkSwap(s, memoryGiB: memoryGiB)
     let severe =
       s.pressure >= 4 || s.heat >= 3 || (s.pressure >= 2 && trend) || (s.cpu > 97 && mean > 94)
+    let low = s.spare >= 0 && s.spare < min(3, max(0.75, memoryGiB * 0.065))
     var causes = [String]()
+    if low { causes.append("여유 메모리 부족") }
     if s.pressure >= 2 { causes.append("메모리 " + s.memoryName) }
     if s.heat >= 2 { causes.append("발열 " + s.thermalName) }
     if s.cpu > 89 { causes.append("CPU \(Int(s.cpu))%") }
-    if trend { causes.append("스왑 증가") }
+    if trend || swapRisk { causes.append("스왑 급변") }
     if diskLow { causes.append("디스크 여유 5 GiB 미만") }
     if s.io > 450 { causes.append("디스크 I/O") }
     let headroom = min(4, max(1, memoryGiB * 0.05))
+    // A steady warning can last hours on a large Mac. Require ample headroom,
+    // quiet swap and a cool CPU. Brief spikes must not reset recovery forever.
     let stableWarning =
-      recent.count == 4
+      recent.count == 4 && mean < 75
       && recent.allSatisfy {
         $0.pressure == 2 && $0.spare >= min(5, max(2, memoryGiB * 0.1)) && $0.cpu >= 0
-          && $0.cpu < 65 && ($0.delta ?? 100) < 3
+          && $0.cpu < 86 && ($0.delta ?? 100) < 3
           && $0.heat < 2
       }
+    // Even the first request on a nearly exhausted Mac must wait.
+    if low || swapRisk || s.pressure >= 4 || (trend && s.pressure >= 2) {
+      memoryRecovery = 3
+    } else if let remaining = memoryRecovery, remaining > 0, s.spare >= 0,
+      s.cpu < 89, abs(s.delta ?? 0) < 16, s.pressure < 2 || stableWarning
+    {
+      memoryRecovery = remaining - 1
+    }
     let high =
-      severe || (s.pressure >= 2 && !stableWarning) || s.heat >= 2 || s.cpu > 89
+      low || swapRisk || severe || (s.pressure >= 2 && !stableWarning) || s.heat >= 2 || s.cpu > 89
       || (trend && (s.cpu > 75 || (s.spare >= 0 && s.spare < 3)))
     streak = high ? streak + 1 : 0
+    pressureHistory?.overload.observe(streak >= 2, at: s.time)
     critical = severe ? critical + 1 : 0
     calm = high ? 0 : calm + 1
     // Subtract system headroom; count reservations even before CPU counters move.
     // Some current utilization can belong to already reserved workers.
     let hardware = max(1, s.pressure >= 2 ? processors / 4 : processors - 2)
     let idle = Int(Double(processors) * max(0, 0.86 - mean / 100))
-    let target = min(hardware, max(1, idle + reserved / 2))
+    let target = stableWarning && mean >= 60 ? 1 : min(hardware, max(1, idle + reserved / 2))
     if samples.count == 1 {
       capacity = min(target, max(1, processors / 4))
     } else if streak >= 2 {
@@ -208,7 +248,7 @@ struct Scheduler: Codable {
     }
     memoryBudget = s.spare < 0 ? 1024 : max(512, (s.spare - headroom) * 1024)
     if s.pressure >= 2 { memoryBudget = min(memoryBudget, stableWarning ? 4096 : 2048) }
-    if critical >= 2 { memoryBudget = 0 }
+    if critical >= 2 || (memoryRecovery ?? 0) > 0 { memoryBudget = 0 }
     warned = warned.filter { s.time - $0.value < 300 }
   }
 
@@ -227,7 +267,8 @@ struct Scheduler: Codable {
   func queue(now: Double) -> [Int] {
     func rank(_ j: Lease) -> Int {
       let seconds = history[j.historyKey]?.seconds ?? 30
-      return j.score(now) + (seconds < 10 ? 4 : 0)
+      return j.score(now) + (budget(j.budgetRoot, now: now)?.tier.priority ?? 0) * 20
+        + (seconds < 10 ? 4 : 0)
     }
     return jobs.indices.filter { jobs[$0].started == nil }.sorted {
       let a = jobs[$0]
@@ -238,12 +279,37 @@ struct Scheduler: Codable {
     }
   }
   mutating func allocate(now: Double) {
+    expireGuards(now: now)
     let order = queue(now: now)
     var available = capacity - reserved
     var memory = unreservedMiB
     var contenders = order.count
     for (position, i) in order.enumerated() {
       let j = jobs[i]
+      if enabled, let reason = budgetBlock(j, now: now) {
+        jobs[i].reason = reason
+        contenders -= 1
+        continue
+      }
+      if enabled && memoryHold {
+        jobs[i].reason = holdReason
+        continue
+      }
+      if enabled && j.shellTask == true && (streak >= 2 || critical > 0) {
+        jobs[i].reason = reason
+        continue
+      }
+      if enabled && j.shellTask == true {
+        // Stagger bursts until the first shell has had a sample, or
+        // returned its lease. A tiny command releases on shell exit.
+        let running = jobs.filter { $0.shellTask == true && $0.granted > 0 }
+        let gib = Int(ProcessInfo.processInfo.physicalMemory / (1 << 30))
+        let limit = max(1, min(4, cores / 3, gib / 6))
+        if running.count >= limit || running.contains(where: { ($0.started ?? 0) > latest.time }) {
+          jobs[i].reason = "다른 셸 작업의 첫 측정 또는 완료 대기"
+          continue
+        }
+      }
       if enabled, let lock = j.build?.lock,
         jobs.contains(where: { $0.started != nil && $0.build?.lock == lock })
       {
@@ -266,7 +332,7 @@ struct Scheduler: Codable {
       // Aged large jobs can make one-worker progress on an otherwise
       // empty machine. Never bypass a sustained critical condition.
       if n <= 0 && available > 0 && reserved == 0 && age >= 30 && capacity > 0
-        && j.minimumMiB == nil && streak == 0 && latest.pressure <= 1
+        && growthReserve == 0 && j.minimumMiB == nil && streak == 0 && latest.pressure <= 1
       {
         n = 1
       }
@@ -300,8 +366,18 @@ struct Scheduler: Codable {
       {
         mark(.parallel, now: now)
       }
+      if enabled {
+        var totals = intervention ?? InterventionTotals()
+        totals.account(job: j, admitted: n, age: age)
+        intervention = totals
+      }
       jobs[i].granted = n
       jobs[i].charge = cost * Double(n)
+      if enabled && j.shellTask == true {
+        shellStarted = (shellStarted ?? 0) + 1
+        if age >= 0.15 { shellDelayed = (shellDelayed ?? 0) + 1 }
+        jobs[i].children = [j.owner]
+      }
       jobs[i].started = now
       jobs[i].reason = enabled ? "\(n)개 배정 · 예상 \(Int(ceil(cost))) MiB/개" : "조절 끔 · 1개로 통과"
       if limitBuild { jobs[i].reason = "디스크 여유 5 GiB 미만 · 빌드 1개 배정" }
@@ -375,9 +451,16 @@ struct Scheduler: Codable {
   }
 
   mutating func sweep(now: Double, alive: (Identity) -> Bool) {
+    expireGuards(now: now)
     for j in jobs {
       guard let i = jobs.firstIndex(where: { $0.id == j.id }) else { continue }
-      let expired = now - j.touched > 18
+      // A gated shell owns its lease. Its lifetime, including exec(),
+      // replaces wrapper heartbeats. Never retain a dead shell by PID alone.
+      if j.shellTask == true && !alive(j.owner) {
+        finish(j.id, now: now)
+        continue
+      }
+      let expired = j.shellTask != true && now - j.touched > 18
       if j.orphan || expired || !alive(j.owner) {
         if (j.children + j.descendants).contains(where: alive) {
           if !j.children.contains(where: alive) { jobs[i].children = j.descendants.filter(alive) }
@@ -392,7 +475,7 @@ struct Scheduler: Codable {
       // Interactive agents reserve only their startup window. Keeping a
       // slot for the whole chat would starve nested builds on small Macs.
       if j.build == nil, !j.detached, let start = j.started,
-        now - start >= (j.agent == nil && j.routed == nil ? 900 : 10),
+        now - start >= (j.agent == nil && j.routed == nil && j.shellHost != true ? 900 : 10),
         [Kind.io, .job].contains(j.kind)
       {
         if j.agent != nil || j.routed != nil { learn(j, now: now) }

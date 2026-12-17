@@ -44,7 +44,9 @@ struct Forecast: Encodable {
 }
 
 extension Scheduler {
-  var unreservedMiB: Double { memoryBudget - jobs.reduce(0) { $0 + $1.charge } }
+  var unreservedMiB: Double {
+    memoryBudget - growthReserve - guardMiB - jobs.reduce(0) { $0 + $1.charge }
+  }
   var remainingMiB: Double { max(0, unreservedMiB) }
 
   // Run the normal allocator on a disposable snapshot. Existing reservations
@@ -52,6 +54,9 @@ extension Scheduler {
   func forecast(_ request: Lease, now: Double) -> Forecast {
     var copy = self
     let index = jobs.count
+    copy.expireGuards(now: now)
+    let freeSlots = copy.capacity - copy.reserved
+    let freeMemory = copy.remainingMiB
     copy.jobs.append(request)
     copy.allocate(now: now)
     let result = copy.jobs[index]
@@ -61,8 +66,7 @@ extension Scheduler {
     if enabled && result.granted > 0 && result.granted < result.limit
       && !(diskLow && result.build != nil)
     {
-      let freeSlots = capacity - reserved
-      let memorySlots = Int(remainingMiB / cost(of: result))
+      let memorySlots = Int(freeMemory / cost(of: result))
       if result.granted < min(freeSlots, memorySlots) {
         reason = "다른 대기 작업과 나눠 배정"
       } else if memorySlots < freeSlots {
@@ -73,7 +77,7 @@ extension Scheduler {
     }
     return Forecast(
       kind: result.kind, limit: result.limit, wouldGrant: result.granted,
-      estimateMiB: Int(ceil(cost(of: result))), availableMiB: Int(remainingMiB),
+      estimateMiB: Int(ceil(cost(of: result))), availableMiB: Int(freeMemory),
       recentSamples: observations?.recentMiB?.count ?? 0, learned: observations != nil,
       minimumApplied: Double(result.minimumMiB ?? 0) >= unit(result.kind, key: result.historyKey),
       queuePosition: position, reason: reason)

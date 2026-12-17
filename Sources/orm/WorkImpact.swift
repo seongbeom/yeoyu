@@ -7,6 +7,8 @@ struct WorkImpact: Codable {
     case waiting = "시작 보류"
     case parallel = "병렬도 제한"
     case advice = "보류 요청 접수"
+    case preflight = "사전 보호 응답"
+    case priority = "우선순위 낮춤"
   }
   struct Reading: Codable {
     let cpu, free: Double
@@ -54,7 +56,9 @@ extension Scheduler {
 
 extension Monitor {
   var latestImpact: WorkImpact? {
-    [scheduler.impact, adviceImpact].compactMap { $0 }.filter { $0.visible(at: clock) }.max {
+    [scheduler.impact, adviceImpact, priorityImpact].compactMap { $0 }.filter {
+      $0.visible(at: clock)
+    }.max {
       $0.time < $1.time
     }
   }
@@ -78,23 +82,27 @@ struct ImpactPanel: View {
         Spacer()
         Text(impact.after == nil ? "측정 중" : "약 15초 후").foregroundStyle(.secondary)
       }
-      HStack {
-        Text("Mac CPU")
-        Spacer()
-        Text(
-          "\(Int(impact.before.cpu.rounded()))%  →  "
-            + (impact.after.map { "\(Int($0.cpu.rounded()))%" } ?? "…")
-        ).fontWeight(.semibold)
-      }
-      HStack {
-        Text("여유 메모리")
-        Spacer()
-        Text(
-          decimal(impact.before.free) + "  →  " + (impact.after.map { decimal($0.free) } ?? "…")
-            + " GiB"
-        ).fontWeight(.semibold)
-      }
+      HStack(spacing: 14) {
+        comparison(
+          "Mac CPU", before: "\(Int(impact.before.cpu.rounded()))%",
+          after: impact.after.map { "\(Int($0.cpu.rounded()))%" })
+        comparison(
+          "여유 메모리", before: decimal(impact.before.free),
+          after: impact.after.map { decimal($0.free) + " GiB" })
+      }.padding(.vertical, 5)
       Text("각 3회 평균 · 다른 작업의 영향도 포함합니다.").font(.caption).foregroundStyle(.secondary)
     }
+  }
+
+  private func comparison(_ label: String, before: String, after: String?) -> some View {
+    VStack(alignment: .leading, spacing: 5) {
+      Text(label).font(.callout)
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text(before).foregroundStyle(Color.primary.opacity(0.7))
+        Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary)
+        Text(after ?? "…").font(.system(size: 17, weight: .semibold, design: .rounded))
+      }.lineLimit(1).minimumScaleFactor(0.8)
+    }.frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .combine)
   }
 }

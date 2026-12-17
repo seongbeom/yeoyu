@@ -1,20 +1,75 @@
-# YEOYU · 여유
+# YEOYU — macOS 用 AI エージェントの CPU・メモリモニター
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md)
 
-**Mac の CPU とメモリの空き状況に合わせて、ビルド、テスト、コーディングエージェントの起動を調整するメニューバーアプリと CLI です。**
+**複数の AI が同時にビルドやテストを始めても、Mac に余裕を。**
 
-どのプロジェクトが Mac に負荷をかけているかを確認できます。YEOYU はジョブの種類ごとにメモリ使用量を学習します。負荷が高い間は新しいジョブを待機させ、余裕が戻ると並列数を少しずつ増やします。アカウントや常駐サービス、Orca は不要です。
+YEOYU は Claude Code、Codex CLI、Antigravity（agy）、omp を使う開発者向けの無料のオープンソースアプリです。Mac のメニューバーからセッションごとの CPU とメモリを確認でき、高負荷が続くと一部のビルドの CPU 優先度を下げます。
 
-[製品紹介とデモ（韓国語）](https://seongbeom.github.io/yeoyu/) · [オンラインマニュアル（韓国語）](https://seongbeom.github.io/yeoyu/manual.html)
+macOS 13+ · Apple Silicon & Intel · MIT · [製品紹介](https://seongbeom.github.io/yeoyu/en.html) · [変更履歴](CHANGELOG.md) · [ZIP 2.18.0](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.0)
 
-![プロジェクト別の CPU とメモリ使用量、次のバッチの待機状況を示す YEOYU の画面](docs/sessions.png)
+## Homebrew · インストール
 
-## はじめに
+Homebrew と Xcode 15 以降が必要です。この Mac でビルドしてメニューバーのアプリを開きます。
 
-**macOS 13 以降 · Apple Silicon / Intel · MIT**
+```sh
+brew tap seongbeom/yeoyu https://github.com/seongbeom/yeoyu.git &&
+brew install --formula seongbeom/yeoyu/yeoyu &&
+open "$(brew --prefix yeoyu)/Yeoyu.app"
+```
 
-ソースからのビルドには Xcode とコマンドラインツールが必要です。YEOYU または Orca Resources がすでに起動している場合は、先にメニューバーから終了してください。
+**Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
+
+## YEOYU 2.18.0 · リリース
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
+  <img src="docs/sessions.png" alt="AI ごとの CPU とメモリ使用量、待機理由、調整前後の変化">
+</picture>
+
+ツールを選ぶと起動後の許可・保留件数を表示します。設定 → アップデートで通知を有効にすると、メニューバーの矢印とメイン画面でお知らせします。2.19.0 は表示例です。
+
+<details>
+<summary>メイン画面の更新通知</summary>
+
+![メイン画面の更新通知](docs/update-available.png)
+![メイン画面の更新通知 · 2.19.0](docs/update-ready.png)
+
+</details>
+
+Homebrew 版は Xcode が必要です。更新は手動です。署名付きリリースの自動インストールは ZIP 版で利用できます。 [Offline team bundle](Packaging/TEAM.md)
+
+## Claude Code との連携
+
+「AI 도구 연결 → 모든 프로젝트」で承認すると、`~/.claude/settings.json` に `PreToolUse` 規則を追加します。新しいローカルセッションでは、指定のビルド・テストや子エージェントを開始する直前に Claude Code が種類だけを伝えます。標準入力は閉じており、コマンド本文やプロンプトは渡しません。保留された場合は再試行が必要です。メイン画面で応答件数を確認し、アプリの移動前に「해제…」で解除してください。
+
+## メモリが不足するとどうなりますか？
+
+![実行中のビルドの優先度変更、新しいテストの保留とシェルの待機の例](docs/flow-en.png)
+
+実行中のビルドは継続します。保留されたリクエストは連携ツールが再試行します。自動待機シェルは最長 120 秒待ち、余裕が戻れば開始します。実行前の許可はコマンドが実行された証拠にはなりません。
+
+[計測と制限事項](docs/verification.md) · [English](README.en.md)
+
+## アプリを開くだけでできること
+
+**メニューバーのグラフをクリックするとメイン画面が開きます。** 右クリックまたはウィンドウ右上の **•••** でメニューを表示します。
+
+**アプリを開くと自動調整が始まります。** 高負荷が続くと、検出したエージェント配下で CPU を多く使う一部の子プロセスの優先度を一時的に下げ、安定すると一つずつ戻します。処理時間が延びる場合があります。**에이전트** または `yeoyu effect` で適用状況を確認できます。メニューバーの **AI 작업 우선순위 자동 조절** で無効にできます。
+
+**普段のターミナルや IDE から利用する** · 初回起動時または **메인 → AI 도구 연결 → 모든 프로젝트** で Claude Code、Codex、Antigravity、omp を選択して承認します。ツールを開き直してください。ユーザー設定にフックまたは拡張機能を追加します。標準設定を読む新しいローカルセッションで、負荷が高いときにサブエージェントと指定ビルド・テストを拒否します。再試行はツール側で行います。判定はツール側で行い、コマンド本文は YEOYU に渡しません。アプリの移動や削除の前に同じ画面で解除してください。変更されたファイルは保持します。[設定画面](docs/user-guard.png)
+
+**Codex CLI のみ** · ターミナルで `codex` を起動し、**Review hooks** を選ぶか、Codex CLI 内で `/hooks` を入力して **PreToolUse** を開きます。**Unnamed hook** と表示される場合があります。[出所とコマンドを確認](docs/codex-approval.png)し、必要な項目だけを承認してください。IDE 内蔵チャットのみを使う場合はこの手順を省いてください。CLI で承認しても内蔵チャットでの動作は確認できません。
+
+## インストールと更新
+
+[公開版](https://github.com/seongbeom/yeoyu/releases/latest)のバージョンを確認してください。ZIP とチェックサムを照合し、展開した Yeoyu フォルダごと移動して Yeoyu.app を開きます。Developer ID 署名および Apple の公証はありません。起動がブロックされてもセキュリティ設定は変更しないでください。
+
+**업데이트 확인** または **자동 다운로드 및 설치** を選択します。自動インストールは初期状態でオフです。Sparkle が GitHub Pages の署名済みフィードを毎日確認し、ダウンロード後に処理が終わると再起動します。2.5 以前からは最初の 1 回だけ手動で更新してください。変更時は `./verify.sh`、配布前は `./verify.sh --release` を実行してください。
+
+### はじめに
+
+Xcode とコマンドラインツールで公開ブランチをビルドします。ソースがある場合はそのフォルダで最後の 2 行だけを実行します。既存のアプリは先に終了してください。
 
 ```sh
 git clone https://github.com/seongbeom/yeoyu.git &&
@@ -31,9 +86,19 @@ open dist/Yeoyu/Yeoyu.app
 
 [メニュー](docs/menu.png)に実行中の件数と待機理由を表示します。プロセスと予測の表は列見出しで並べ替えられます。並列数の目標は Mac の状態に応じて自動調整され、並列ビルドはワーカーごとに数えます。負荷が続くと実行中の処理を保ったまま目標を下げ、3 回連続で安定すると 1 枠ずつ戻します。
 
-## インストールと更新
+右上の **설정**（⌘,）で自動調整、連携、通知、整理、更新を管理できます。通知とアイドル時の終了要求は初期状態でオフです。確認済みの作業または明示的に予約したセッションだけに通常の終了を要求します。キャッシュと古い Git 登録情報は選択と確認の後でゴミ箱へ移動します。[設定画面](docs/settings.png)
 
-[公式リリース](https://github.com/seongbeom/yeoyu/releases/latest)から通常版 ZIP とチェックサムを取得します。**업데이트 확인** または **자동 다운로드 및 설치** を選択します。自動インストールは初期状態でオフです。Sparkle が GitHub Pages の署名済みフィードを毎日確認し、ダウンロード後に処理が終わると再起動します。2.5 以前からは最初の 1 回だけ手動で更新してください。Apple の公証はありません。変更時は `./verify.sh`、配布前は `./verify.sh --release` を実行してください。
+メイン画面で優先度の変更、待機後の割り当て、並列数の削減を確認できます。他のセッションがメモリを解放しても、急増を予測に反映します。[ツール別の応答](docs/connections.png)
+
+**複数の AI を使う場合**は **도구 실행** でフォルダとツールを選びます。新規起動では **새 셸 작업 자동 대기** が初期状態で有効です。対応する Bash と Zsh の処理が同じキューに入り、アプリは今後 6 秒間のメモリ増加に備えて割り当てを減らします。**에이전트** で受付を確認できます。応答には初期化処理も含まれます。読み取り専用のシェルは空きができるまで待機できますが、実行枠は予約できません。状態を読み取れない場合はそのまま実行します。直接実行、既存のセッション、一部の隔離環境は対象外です。次回の起動時に選択を解除できます。
+
+**메인 → AI** で CPU、メモリ、調整状態の列をクリックして並べ替えます。行を選ぶと、そのセッションのプロセスツリーが開きます。AI が見つからない場合は現在のユーザーの全プロセスを表示します。[ダークモード](docs/sessions-dark.png)
+
+## エージェントと残った作業を確認
+
+**에이전트** では CPU、メモリ、ディスク入出力、待ち受けポートを表示します。親の終了後も観測済みの子を追跡します。注意はアプリ内に表示し、強制終了はしません。
+
+**도구 실행** で Codex、Antigravity、Claude Code はプロジェクト単位、Claude Code と omp はセッション単位でサブエージェントの保護を選べます。最新の Claude Code は一部のビルドとテストも手元で判定します。コマンド本文は YEOYU に渡りません。[画面例](docs/agents.png) · [設定と制約（韓国語）](docs/usage.md#에이전트-보호)
 
 ## メニューバーからビルドする
 
@@ -87,6 +152,17 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>エージェントの連携と解除</summary>
 
+実行中の Claude Code では **에이전트 → 프로젝트 보호 설정…** から Git ルートを確認し、プロジェクト保護を有効にします。`/hooks` で確認してください。今回だけ使う場合は **도구 실행 → Claude Code → 플러그인 → 실행** を選びます。YEOYU から起動した Node・Python ツールは起動記録と照合します。
+
+**새 세션 → 자동 대기로 열기** で、同じツールとプロジェクトを新しい Terminal セッションで開けます。既存のセッションと設定は保持されます。接続を引き継いだ Bash・Zsh の処理だけが待機後に自動で始まります。
+
+**메인 → AI 도구 연결 → 프로젝트 추가** で信頼する Git フォルダとツールを選びます。フックを確認して新規セッションを開いてください。既存の設定は保持します。Claude Code は指定ビルド・テストとサブエージェント、Codex・agy はサブエージェントが対象です。全シェルを選ぶと軽い検索も保留されます。
+
+**에이전트 → 세션 예산** で優先度を選び、バックグラウンドの開始を制限できます。メイン画面でメモリ使用量が最大のセッションと待機数を確認できます。未接続の外部コマンドは保留できません。
+
+実行前フックと CLI は共通の予算を使います。承認された処理に実行枠 1 つと 768 MiB を最大 4 秒間確保します。実際のメモリ使用量の上限ではありません。
+
+- `"$yeoyu" agent claude --plugin` · `"$yeoyu" claude-protect-enable` / `"$yeoyu" claude-protect-disable`
 - **Claude Code** · `"$yeoyu" agent claude --claude-hooks` · 開始時の案内だけを送ります。ツール実行前のフックは使用しません。
 - **Codex と Antigravity** · Git ルートで `"$yeoyu" codex-hooks` または `"$yeoyu" agy-hooks` を実行して内容を確認します。プロジェクトの開始時に案内を表示するには `codex-enable` または `agy-enable`、解除するには `codex-disable` または `agy-disable` を使います。既存ファイルは保持されます。フックを信頼する前にローカルパスを確認し、設定とバックアップはバージョン管理から除外してください。
 - **Gemini CLI** · `"$yeoyu" agent gemini` で起動のタイミングを調整し、その後の使用量を計測します。
@@ -97,9 +173,9 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>ローカル ZIP のインストール、更新、アンインストール</summary>
 
-ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.9.0.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
+ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.18.0.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
 
-ローカルビルドはアドホック署名のみで、Developer ID 署名と Apple の公証はありません。別の Mac で実行がブロックされた場合は、セキュリティ設定を変更せず、承認済みのビルドを依頼してください。
+ローカルビルドはアドホック署名のみで、Developer ID 署名と 別の Mac で実行がブロックされた場合は、セキュリティ設定を変更せず、承認済みのビルドを依頼してください。
 
 更新や削除の前にジョブの終了を待ち、元の場所で任意のフックを解除して、メニューバーからアプリを終了します。更新する場合はフォルダ全体を置き換え、削除する場合はゴミ箱に移動します。旧版と共有している `OrcaResources` のデータは残してください。
 
@@ -111,6 +187,10 @@ SwiftUI アプリと CLI は、ユーザーごとに同じ状態ファイルを�
 
 [システム計測](Sources/Telemetry) → [調整と保存](Sources/orm/Broker.swift) → [スケジューラ](Sources/orm/Scheduler.swift)
 
+[プロセスの親子関係](Sources/orm/AgentWatch.swift) → [優先度の変更と復元](Sources/orm/LiveRelief.swift) · [開始前の判定](Sources/orm/ResourcePolicy.swift)
+
+同じユーザーの子プロセスのみを対象とします。アプリの終了や通信断の際は、追加権限を持たない補助プロセスが優先度の復元を試みます。事前判定にはツールが選択したイベント種別を使い、再試行はツール側が決めます。
+
 <details>
 <summary>ビルドの検証と製品紹介ページのプレビュー</summary>
 
@@ -121,6 +201,7 @@ swift test -j 2
 python3 Tests/distribution.py
 python3 Tests/agents.py
 python3 Tests/builds.py
+python3 Tests/effect.py
 python3 Tests/integration.py
 ```
 

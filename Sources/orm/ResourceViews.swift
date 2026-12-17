@@ -2,7 +2,9 @@ import SwiftUI
 
 extension Lease {
   var displayName: String {
-    guard build == nil, agent == nil, routed == nil else { return label }
+    guard shellTask != true, shellHost != true, build == nil, agent == nil, routed == nil else {
+      return label
+    }
     switch kind {
     case .batch: return "병렬 명령"
     case .job: return "일반 명령"
@@ -18,12 +20,17 @@ extension Lease {
 // reservation may represent several parallel workers in a single build.
 struct ControlStatus {
   let state: Scheduler
+  var relief: ReliefStats? = nil
   var active: Int {
     state.jobs.filter { $0.started != nil && $0.granted > 0 && !$0.detached }.count
   }
   func menuTitle(_ g: Guidance) -> String {
     if !state.enabled { return "꺼짐" }
+    if state.memoryHold && state.shellConnections.sessions == 0 && state.waiting == 0 {
+      return "메모리 주의"
+    }
     if state.waiting > 0 { return "대기 \(state.waiting)" }
+    if let count = relief?.active, count > 0 { return "조절 \(count)" }
     if g.busy != nil { return "전송" }
     if g.cycles.values.contains(where: { $0.pausedAt != nil }) { return "보류 요청" }
     if active > 0 { return "실행 \(active)" }
@@ -40,12 +47,13 @@ struct ControlStatus {
   }
   var constrained: Bool {
     state.enabled
-      && (state.capacity == 0 || state.streak >= 2 || state.diskLow || state.waiting > 0)
+      && (state.memoryHold || state.capacity == 0 || state.streak >= 2 || state.diskLow
+        || state.waiting > 0)
   }
   var direction: String {
     if !state.enabled { return "꺼짐" }
     if state.samples.isEmpty { return "측정 중" }
-    if state.capacity == 0 { return "시작 보류" }
+    if state.memoryHold || state.capacity == 0 { return "시작 보류" }
     if let last = state.transitions?.last, last.to == state.capacity, last.from != last.to,
       (0...15).contains(Date().timeIntervalSince1970 - last.timestamp)
     {
@@ -54,13 +62,32 @@ struct ControlStatus {
     return state.streak >= 2 ? "제한 중" : "유지"
   }
 
+  var coverage: String {
+    if !state.enabled { return "새 작업 자동 대기 꺼짐" }
+    let (sessions, confirmed) = state.shellConnections
+    let shell = sessions == 0 ? "자동 대기 세션 0개" : "자동 대기 확인 \(confirmed)/\(sessions)세션"
+    let allows = state.guardAllows ?? 0
+    let holds = state.guardHolds ?? 0
+    let hooks = allows + holds == 0 ? "확인한 작업 0건" : "실행 허용 \(allows)회 · 보류 \(holds)회"
+    return shell + " · " + hooks
+  }
+
   var phase: String {
     if !state.enabled { return "자동 조절 꺼짐" }
     if state.samples.isEmpty { return "사용량 측정 중" }
-    if state.jobs.isEmpty { return "사용량 관찰 중" }
+    if state.memoryHold {
+      if state.latest.pressure >= 4 { return "메모리 압력 위험" }
+      if state.pressureHistory?.swapActive == true { return "스왑 급변 · 회복 대기" }
+      if state.burstRisk && (state.pressureHistory?.growingTrees ?? 0) > 0 { return "AI 메모리 지속 증가" }
+      if state.burstRisk { return "AI 메모리 사용량 급증" }
+      return "메모리 회복 확인 중 · \(3 - (state.memoryRecovery ?? 3))/3회"
+    }
+    if let relief, relief.active > 0 { return relief.summary }
+    if state.waiting > 0 { return "새 작업 \(state.waiting)건 대기 중" }
+    if state.guardSlots > 0 { return "시작 전 자원 \(state.guardSlots)건 예약 중" }
+    if state.jobs.isEmpty { return constrained ? "부하 감지 · 조절 대상 확인 중" : "사용량 관찰 중" }
     if state.capacity == 0 { return "새 작업 시작 보류" }
     if state.reserved > state.capacity { return "동시 실행 줄이는 중" }
-    if state.waiting > 0 { return "다음 작업 대기 중" }
     if state.diskLow { return "빌드 한 번에 하나씩" }
     if state.streak >= 2 { return "동시 실행 제한 중" }
     if state.reason.contains("단계적 회복") { return "동시 실행 늘리는 중" }
@@ -69,18 +96,34 @@ struct ControlStatus {
   var detail: String {
     if !state.enabled { return "새 요청을 기다리지 않고 한 개씩 시작합니다." }
     if state.samples.isEmpty { return "CPU와 메모리 상태를 확인하고 있습니다." }
-    if state.jobs.isEmpty { return "현재 시작을 늦춘 작업이 없습니다. 새 요청이 오면 Mac의 여유에 맞춰 배정합니다." }
+    if state.memoryHold {
+      let count = relief?.active ?? 0
+      let running = count > 0 ? "우선순위 낮춤 \(count)개" : "실행 중인 작업은 유지합니다."
+      let waiting = state.waiting > 0 ? "대기 \(state.waiting)건 · 회복 확인 후 재검토" : "현재 대기 없음"
+      return waiting + " · " + running
+    }
     if state.capacity == 0 {
       return state.calm > 0
         ? "안정 상태 \(min(3, state.calm))/3회 확인 · 3회 연속 안정되면 하나씩 늘립니다."
         : state.reason + " · 3회 연속 안정되면 다시 시작합니다."
     }
     if let i = state.queue(now: clock).first {
-      let reason = state.jobs[i].reason
-      if reason.contains("같은 프로젝트") { return "같은 프로젝트에서 실행 중인 빌드가 끝나면 시작합니다." }
-      if reason.contains("반환 대기") { return "진행 중인 작업이 끝나면 다음 요청을 검토합니다." }
-      return reason
+      let job = state.jobs[i]
+      let prefix = job.displayName + " · "
+      if job.reason.contains("같은 프로젝트") { return prefix + "같은 프로젝트의 빌드가 끝나면 다시 확인합니다." }
+      if state.guardSlots > 0 && job.reason.contains("반환 대기") {
+        return prefix + "다른 작업의 시작 예약이 풀리면 다시 확인합니다."
+      }
+      return prefix + (job.reason.isEmpty ? "배정 가능 여부 확인 중" : job.reason)
     }
+    if let relief, relief.active > 0 {
+      return "Mac이 안정되면 하나씩 복원합니다. 지금까지 복원 \(relief.restored)개 · 종료 \(relief.ended)개"
+    }
+    if state.guardSlots > 0 { return "시작 전에 \(Int(state.guardMiB)) MiB를 최대 4초간 확보합니다." }
+    if state.jobs.isEmpty, let relief, relief.enabled {
+      return "AI \(relief.agents)개 감지 · 우선순위 조절 후보 \(relief.eligibleWorkers ?? 0)개 · 현재 조절 없음"
+    }
+    if state.jobs.isEmpty { return "새 요청이 오면 Mac의 여유에 맞춰 배정합니다." }
     if state.reserved > state.capacity { return "진행 중인 작업은 유지하고, 끝난 만큼 배정 수를 줄입니다." }
     if state.diskLow { return "Mac의 남은 공간이 5 GiB 미만입니다." }
     if state.streak > 0 || state.calm < 3 || state.reason.contains("단계적 회복") { return state.reason }
@@ -112,8 +155,9 @@ struct ActivityMeter: View {
 
 struct ControlStrip: View {
   let state: Scheduler
+  var relief: ReliefStats? = nil
   var body: some View {
-    let current = ControlStatus(state: state)
+    let current = ControlStatus(state: state, relief: relief)
     HStack(spacing: 16) {
       Image(systemName: current.icon).font(.title2)
         .foregroundStyle(current.constrained ? Color.primary : .blue)

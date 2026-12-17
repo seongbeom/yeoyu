@@ -12,6 +12,8 @@ git diff --cached --check
 xcrun swift-format lint --recursive --strict Sources/orm Tests/ManagerTests Packaging/Icon.swift
 mkdir -p .integration
 YEOYU_TEST_SCREENSHOTS="$PWD/.integration" swift test -j "${YEOYU_BUILD_JOBS:-2}" -Xswiftc -warnings-as-errors
+python3 Tests/selective.py --debug
+python3 Tests/user_guard.py --debug
 python3 Tests/docs.py
 python3 Tests/verify_feed.py
 shasum -a 256 -c Packaging/manual.sha256
@@ -36,6 +38,11 @@ cp output/pdf/Yeoyu-Manual.pdf "$stage/output/pdf/"
   cmp first.zip "dist/$zipname"
   python3 Tests/builds.py
   python3 Tests/agents.py
+  python3 Tests/protection.py
+  python3 Tests/user_guard.py
+  python3 Tests/shell_admission.py
+  python3 Tests/launch_budget.py
+  python3 Tests/effect.py
   python3 Tests/integration.py
   python3 Tests/distribution.py
   ./Packaging/sparkle.sh .integration/test-dep

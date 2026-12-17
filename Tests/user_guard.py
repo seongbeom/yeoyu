@@ -1,0 +1,154 @@
+"""No AI account, commands or real config. Test installed user hooks from unrelated folders."""
+import fcntl
+import json
+import plistlib
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+root = Path(__file__).resolve().parents[1]
+version = plistlib.loads((root / "Info.plist").read_bytes())["CFBundleShortVersionString"]
+
+with TemporaryDirectory() as tmp:
+    home = Path(tmp).resolve()
+    env = dict(HOME=str(home), PATH="/usr/bin:/bin")
+    app = home / "App's Folder" / "yeoyu"
+    if "--debug" in sys.argv:
+        app.parent.mkdir()
+        shutil.copy2(root / ".build/debug/orm", app)
+    else:
+        archive = root / f"dist/YEOYU-{version}.zip"
+        subprocess.run(["/usr/bin/ditto", "-x", "-k", archive, home], check=True)
+        (home / "Yeoyu").rename(app.parent)
+    paths = {"codex": ".codex/hooks.json", "claude": ".claude/settings.json",
+             "agy": ".gemini/config/hooks.json", "omp": ".omp/agent/extensions/yeoyu-guard.ts"}
+    secret = "NEVER_EXPOSE_FIXTURE_PRIVATE"
+    work = home / "another-project"
+    work.mkdir()
+    def run(*args, ok=True):
+        p = subprocess.run([app, *args], cwd=work, env=env, capture_output=True, timeout=5)
+        assert (p.returncode == 0) == ok, (args, p.stderr)
+        assert secret.encode() not in p.stdout + p.stderr
+        return p.stdout
+    def change(tool, mode="enable", ok=True):
+        return run("connect", mode, tool, "--confirm", ok=ok).strip()
+    assert set(json.loads(run("connect", "status")).values()) == {"off"}
+    run("connect", "enable", "claude", ok=False)
+    assert not (home / ".claude").exists()
+    original = {}
+    for tool, path in paths.items():
+        dest = home / path
+        if tool != "omp":
+            dest.parent.mkdir(parents=True, mode=0o700)
+            doc = dict(note=secret, nested={"hooks":{}}, other="\\\"}")
+            if tool == "claude":
+                doc["hooks"] = dict(PreToolUse=[dict(matcher="Edit", hooks=[])], Stop=[])
+            if tool == "codex":
+                doc["hooks"] = dict(PreToolUse=[])
+            original[tool] = (json.dumps(doc, indent=3) + "\n").encode()
+            dest.write_bytes(original[tool])
+            dest.chmod(0o640)
+        assert change(tool) == b"installed"
+        change(tool, ok=False)
+        if tool != "omp":
+            result = json.loads(dest.read_text())
+            assert result["note"] == secret and result["nested"] == {"hooks":{}}
+            if tool == "claude":
+                assert result["hooks"]["PreToolUse"][2]["matcher"] == "Edit"
+                assert result["hooks"]["Stop"] == []
+        receipt = dest.parent / (".yeoyu-" + tool + "-v1.json")
+        assert secret not in receipt.read_text() and str(home) not in receipt.read_text()
+    assert set(json.loads(run("connect","status")).values()) == {"installed"}
+    run("check")
+    state = home / "Library/Application Support/Yeoyu"
+    ledger = state / "ledger-v1.json"
+    def signal(pressure, capacity=3, disk=60, cpu=15, streak=0):
+        ledger.unlink()
+        run("check")
+        data = json.loads(ledger.read_bytes())
+        data["state"]["samples"][-1].update(pressure=pressure,cpu=cpu,spare=8,heat=0,disk=disk)
+        data["state"].update(memoryRecovery=0,critical=0,streak=streak,calm=4,capacity=capacity,memoryBudget=4096)
+        ledger.write_text(json.dumps(data))
+    def call(tool, command, agent=False):
+        if tool == "omp":
+            # Run the exact extension as ESM, with a local event emitter.
+            node = shutil.which("node")
+            if not node:
+                return None
+            script = (home / paths[tool]).read_text() + """
+let cb
+yeoyu({on:(event,f) => {cb=f}})
+const reply = cb(JSON.parse(await new Promise(resolve => {
+  let text=''; process.stdin.on('data', c => text+=c); process.stdin.on('end',()=>resolve(text))
+})))
+if(reply) console.log(JSON.stringify(reply))
+"""
+            argv = [node, "--input-type=module", "-e", script]
+            obj = dict(toolName="task" if agent else "bash",input=dict(command=command))
+        else:
+            rules = json.loads((home / paths[tool]).read_text())["yeoyu" if tool=="agy" else "hooks"]
+            handler = rules["PreToolUse"][0 if agent else 1]["hooks"][0]
+            argv = ["/bin/sh","-c",handler["command"]]
+            obj = dict(toolCall=dict(args=dict(CommandLine=command))) if tool=="agy" else dict(tool_input=dict(command=command))
+        return subprocess.check_output(argv,env=env,cwd=work,input=json.dumps(obj),text=True,timeout=5)
+    with (state / "dashboard.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        for tool in paths:
+            if tool=="omp" and not shutil.which("node"):
+                print("Node unavailable, skipping omp runtime fixture")
+                continue
+            signal(4)
+            if tool!="claude":
+                for cmd in ["pwd","git status","echo npm test","cat README.md","rg 'cargo test'"]:
+                    assert not call(tool,cmd)
+                assert not json.loads(ledger.read_bytes())["state"].get("guardResults")
+                for cmd in ["cargo test","cd client && npm run build","/usr/bin/swift test","pytest -q"]:
+                    assert "YEOYU" in call(tool,cmd)
+            assert "YEOYU" in call(tool,secret,True)
+            assert "YEOYU" in call(tool,"npm test " + secret + " $(touch SHOULD_NOT_RUN)")
+            assert not (work / "SHOULD_NOT_RUN").exists()
+            assert secret not in ledger.read_text() and "npm test" not in ledger.read_text()
+            signal(1)
+            assert not call(tool,"npm test")
+            assert json.loads(ledger.read_bytes())["state"]["guardResults"][tool]["allows"] == 1
+        # Two independent hosts, one start budget. The mock commands never run.
+        signal(1, capacity=1)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            replies = list(pool.map(lambda tool: call(tool, "npm test"), ["codex","agy"]))
+        assert replies.count("") == 1 and "5s" in "".join(replies)
+        summary = json.loads(ledger.read_bytes())["state"]
+        assert summary["guardHolds"] == summary["guardAllows"] == 1
+        assert set(summary["guardResults"]) == {"codex","agy"}
+        print("Concurrent Codex + agy on one slot: 1 pass, 1 hold, retry guidance OK")
+        signal(1, disk=2)
+        assert "disk free" in call("codex", "npm test")
+        signal(1, cpu=99, streak=2)
+        assert "CPU 99%" in call("agy", "cargo test")
+        signal(1)
+        assert not call("codex", "npm test")
+    for tool,path in paths.items():
+        assert not call(tool,"npm test")
+        dest=home / path
+        saved=dest.read_bytes()
+        dest.write_bytes(saved+b"invalid")
+        change(tool,"disable",ok=False)
+        assert dest.read_bytes()==saved+b"invalid"
+        dest.write_bytes(saved)
+        assert change(tool,"disable")==b"off"
+        if tool in original:
+            assert dest.read_bytes()==original[tool] and dest.stat().st_mode & 0o777 == 0o640
+        else:
+            assert not dest.exists()
+    target=home / paths["codex"]
+    for data in [b"[]",b"{",b'{"hooks":false}',b'{"hooks":{},"hooks":{}}', b'{"hooks":{"PreToolUse":null}}']:
+        target.write_bytes(data)
+        change("codex",ok=False)
+        assert target.read_bytes()==data
+    target.unlink()
+    target.symlink_to(home / paths["claude"])
+    change("codex",ok=False)
+    assert (home / paths["claude"]).read_bytes()==original["claude"]
+    print("User guard: 4 integrations, lossless restore, pressure, light bypass, conflicts, privacy OK")

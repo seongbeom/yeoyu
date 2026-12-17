@@ -6,12 +6,12 @@ struct Problem: Error, CustomStringConvertible {
   init(_ message: String) { description = message }
 }
 
-private struct Ledger: Codable {
+struct Ledger: Codable {
   var boot: String
   var state = Scheduler()
 }
 
-private let bootID: String = {
+let bootID: String = {
   var b = [CChar](repeating: 0, count: 128)
   var size = b.count
   guard sysctlbyname("kern.bootsessionuuid", &b, &size, nil, 0) == 0 else { return "" }
@@ -134,6 +134,18 @@ struct Broker {
         return
       }
       if let origin, job.build != nil { s.noteBuild(from: origin, now: clock) }
+      // An explicit managed command inside a protected shell replaces
+      // its reservation. Keeping both can deadlock a one-worker Mac.
+      if s.jobs.contains(where: { $0.shellTask == true && $0.granted > 0 }) {
+        let owners = Set(Forest().lineage(job.owner))
+        for i in s.jobs.indices
+        where s.jobs[i].shellTask == true && owners.contains(s.jobs[i].owner) {
+          s.jobs[i].detached = true
+          s.jobs[i].charge = 0
+          s.jobs[i].granted = 0
+          s.jobs[i].reason = "개별 작업으로 배정 전환"
+        }
+      }
       s.jobs.append(job)
     }
     guard let match = s.jobs.first(where: { $0.id == job.id }) else { throw Problem("예약 실패") }

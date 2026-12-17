@@ -5,6 +5,7 @@ import plistlib
 from pathlib import Path
 import pty
 import shlex
+import shutil
 import subprocess
 import tempfile
 import time
@@ -31,7 +32,7 @@ def run(*args, want=0):
     assert p.returncode == want, (args[0], p.stderr)
     return p.stdout
 
-agents = ["codex", "claude", "agy", "gemini", "cursor-agent", "copilot", "opencode", "aider"]
+agents = ["codex", "claude", "agy", "gemini", "cursor-agent", "copilot", "opencode", "aider", "goose", "amp", "omp", "ollama"]
 for tool in agents:
     path = tools / tool
     path.write_text("""#!/bin/sh
@@ -64,6 +65,17 @@ for name in ["codex","agy"]:
     assert not config.exists()
 assert not (home / ".gemini").exists()
 assert not (home / ".codex").exists()
+run("agent", "codex", "--plugin", want=75)
+run("agent", "claude", "--protect", "--plugin", want=75)
+local = project / ".claude"
+config = local / "settings.local.json"
+blocked = subprocess.run([*prefix, "claude-protect-enable"], env=dict(env, CLAUDE_CONFIG_DIR=str(local)),
+                         cwd=project, capture_output=True)
+assert blocked.returncode == 75 and not config.exists()
+run("claude-protect-enable")
+assert set(json.loads(config.read_text())["hooks"]) == {"PreToolUse"}
+run("claude-protect-disable")
+assert not config.exists()
 run("agent", "agy", "--claude-hooks", want=75)
 run("agent", "codex", "--executable", str(tools / "agy"), want=75)
 run("off")
@@ -112,3 +124,27 @@ for name in agents:
 assert not (project / "unexpected").exists()
 assert not (home / ".claude").exists()
 print("Codex and agy project create, archive and symlink protection OK")
+
+# Use actual interpreters with inert scripts, without any model or account.
+cases = [("aider", "/usr/bin/python3", "print(1, flush=True); input()")]
+if node := shutil.which("node"):
+    cases.append(("gemini", node, "console.log(1); process.stdin.resume()"))
+for tool, runtime, script in cases:
+    stub = tools / tool
+    stub.write_text("#!/bin/sh\nexec " + shlex.quote(runtime) + " -"
+                    + ("c" if tool == "aider" else "e") + " " + shlex.quote(script) + "\n")
+    p = subprocess.Popen([*prefix, "agent", tool, "--executable", str(stub)], env=env, cwd=project,
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        assert p.stdout.readline().strip() == b"1"
+        for _ in range(20):
+            observed = json.loads(run("doctor", "--runtimes"))
+            if observed:
+                break
+            time.sleep(.05)
+    finally:
+        p.communicate(input=b"exit\n",timeout=10)
+    assert p.wait(timeout=12) == 0
+    assert observed == {tool: 1}, observed
+    assert json.loads(run("doctor", "--runtimes")) == {}
+    print(tool, "verified interpreter linked and released", flush=True)

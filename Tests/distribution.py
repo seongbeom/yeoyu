@@ -18,7 +18,7 @@ assert digest == Path(str(archive) + ".sha256").read_text().split()[0]
 with zipfile.ZipFile(archive) as zipped:
     files = [item.filename for item in zipped.infolist() if not item.is_dir()]
     framework = "Yeoyu/Yeoyu.app/Contents/Frameworks/Sparkle.framework/"
-    assert len([name for name in files if not name.startswith(framework)]) == 14
+    assert len([name for name in files if not name.startswith(framework)]) == 16
     assert framework + "Versions/B/Sparkle" in files
     assert zipped.read("Yeoyu/Yeoyu.app/Contents/Resources/Sparkle-LICENSE.txt") == (
         root / "Packaging/Sparkle-LICENSE.txt").read_bytes()
@@ -40,6 +40,10 @@ app = folder / "Yeoyu.app"
 exe = app / "Contents/MacOS/orm"
 cli = folder / "yeoyu"
 manual = folder / "Yeoyu-Manual.pdf"
+plugin = app / "Contents/Resources/yeoyu-claude"
+manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text())
+assert manifest["name"] == "yeoyu" and manifest["version"] == version
+assert (plugin / "hooks/hooks.json").read_bytes() == subprocess.check_output([cli, "claude-plugin-hooks"])
 assert manual.resolve() == app / "Contents/Resources/Yeoyu-Manual.pdf"
 assert manual.read_bytes() == (root / "output/pdf/Yeoyu-Manual.pdf").read_bytes()
 assert manual.read_bytes().startswith(b"%PDF-")
@@ -121,7 +125,7 @@ assert not report("status")["jobs"]
 print("read-only plan · explicit memory floor · timeout returned reservation OK", flush=True)
 assert ledger.is_file() and ledger.stat().st_mode & 0o777 == 0o600
 assert report("agents") == dict.fromkeys(
-    ["codex", "claude", "agy", "gemini", "cursor-agent", "copilot", "opencode", "aider"], False)
+    ["codex", "claude", "agy", "gemini", "cursor-agent", "copilot", "opencode", "aider", "goose", "amp", "omp", "ollama"], False)
 assert not report("doctor")["sessions"]
 assert "대기" in invoke("explain")
 assert report("sessions")["localAgents"] == 0

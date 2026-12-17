@@ -9,6 +9,13 @@
 
 ## 한국어
 
+소개 페이지를 고쳤다면 `python3 Tests/docs.py`와 [오프라인 브라우저 검사](docs/verification.md)를 실행하세요. 공개 시 GitHub의 About 설명과 홈페이지도 함께 확인합니다. 아래 값은 배포 준비용 제안입니다.
+
+- **Description** · YEOYU (여유) — Open-source macOS menu bar app for monitoring AI coding agents, adjusting build CPU priority and checking new tasks in Claude Code, Codex CLI, Antigravity and omp.
+- **Website** · https://seongbeom.github.io/yeoyu/
+- **Topics** · `macos`, `swift`, `swiftui`, `menu-bar-app`, `ai-agents`, `claude-code`, `codex-cli`, `antigravity`, `process-monitor`, `memory-pressure`, `resource-management`, `developer-tools`
+- **Social preview** · [한국어](docs/flow-ko.png) · [English](docs/flow-en.png)
+
 재현 가능한 작은 변경을 권장합니다. 문제가 생긴 macOS와 Swift 버전, 기대한 결과, 관찰한 결과를 적어 주세요. 공개 예시는 가상의 작업과 임시 폴더로 재현하세요. 한국어와 영어 모두 가능합니다.
 
 1. [로컬 검증](docs/verification.md)에 따라 앱을 빌드하고 관련 테스트를 실행합니다.

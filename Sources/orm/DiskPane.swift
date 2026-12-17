@@ -51,6 +51,7 @@ struct DiskPane: View {
   let links: [DiskLink]
   let free: Double
   let preview: Bool
+  @State private var cleanup: CleanupProject?
   @State private var filter = 0
   @State private var search = ""
   @State private var order = TableOrder(field: DiskField.size)
@@ -100,7 +101,7 @@ struct DiskPane: View {
           Text(
             preview
               ? "예시 데이터 · 실제 폴더를 읽지 않은 화면입니다."
-              : "폴더와 등록된 워크트리의 파일 크기를 확인합니다. 파일을 변경하거나 삭제하지 않습니다."
+              : "측정은 읽기 전용입니다. 정리할 항목은 직접 선택하고 확인합니다."
           )
           .foregroundStyle(.secondary)
         }
@@ -270,9 +271,13 @@ struct DiskPane: View {
         .secondary
       )
       .textSelection(.enabled)
-      Button("Finder에서 보기") {
-        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: row.path)])
+      HStack {
+        Button("Finder에서 보기") {
+          NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: row.path)])
+        }
+        Button("정리 후보 보기…") { cleanup = CleanupProject(id: row.path) }
       }.disabled(preview)
+        .sheet(item: $cleanup) { CleanupSheet(project: $0) }
       Divider()
       ForEach(DiskKind.allCases, id: \.self) { kind in
         if let value = row.bytes[kind], value > 0 {

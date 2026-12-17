@@ -11,7 +11,11 @@ final class AppController: NSObject, NSApplicationDelegate {
   #endif
   var monitor: Monitor
   var item: NSStatusItem?
+  private let quickMenu = NSMenu()
   var automation: NSMenuItem?
+  var priorityItem: NSMenuItem?
+  var cancelCleanup: NSMenuItem?
+  var pauseCleanup: NSMenuItem?
   var window: NSWindow!
   var timer: Timer?
   var capture: String?
@@ -28,7 +32,11 @@ final class AppController: NSObject, NSApplicationDelegate {
       item?.button?.image = Self.menuIcon
       item?.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
       item?.button?.imagePosition = .imageLeading
-      let menu = NSMenu()
+      let menu = quickMenu
+      if let button = item?.button { bindStatusButton(button) }
+      monitor.openQuickMenu = { [weak self] button in
+        self?.openMenu(at: button)
+      }
       monitor.restoreAutomatic()
       let summary = NSMenuItem()
       let view = NSHostingView(rootView: MenuSummary(m: monitor))
@@ -37,12 +45,19 @@ final class AppController: NSObject, NSApplicationDelegate {
       menu.addItem(summary)
       menu.addItem(.separator())
       for (title, action, key) in [
+        ("YEOYU 메인 화면 열기", #selector(show), "1"),
+        ("AI 도구 연결…", #selector(connectTools), ""),
+        ("설정…", #selector(settings), ","),
         ("빌드 · 테스트…", #selector(buildProject), "b"),
         ("도구 실행…", #selector(tools), "n"),
-        ("실시간 작업 열기", #selector(show), ""), ("배정 분석 열기", #selector(analyze), ""),
+        ("에이전트 보기", #selector(agents), "a"),
+        ("배정 분석 열기", #selector(analyze), ""),
         ("디스크 사용량 열기", #selector(storage), ""),
+        ("AI 작업 우선순위 자동 조절", #selector(toggleRelief(_:)), ""),
         ("자동 조절 전환", #selector(toggle), ""),
         ("Orca 자동 안내 켜기…", #selector(automaticAdvice), ""),
+        ("유휴 작업 종료 예약 취소", #selector(cancelIdle), ""),
+        ("유휴 작업 자동 종료 일시 정지", #selector(pauseIdle), ""),
         ("사용 설명서", #selector(openManual), "?"),
         ("업데이트 확인…", #selector(checkUpdates), ""),
         ("새 버전 알림만 받기", #selector(toggleUpdates(_:)), ""),
@@ -50,6 +65,15 @@ final class AppController: NSObject, NSApplicationDelegate {
       ] {
         let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         entry.target = self
+        if action == #selector(toggleRelief(_:)) {
+          priorityItem = entry
+          entry.state = monitor.reliefEnabled ? .on : .off
+        }
+        if action == #selector(cancelIdle) {
+          cancelCleanup = entry
+          entry.isHidden = true
+        }
+        if action == #selector(pauseIdle) { pauseCleanup = entry }
         if action == #selector(automaticAdvice) { automation = entry }
 
         if action == #selector(toggleUpdates(_:)) { entry.state = updates.enabled ? .on : .off }
@@ -60,11 +84,19 @@ final class AppController: NSObject, NSApplicationDelegate {
         install.target = self
         menu.insertItem(install, at: menu.numberOfItems - 1)
         installer.start(item: install)
+        monitor.installUpdates = installer.enabled
+        monitor.toggleInstaller = { [weak self] in self?.toggleInstall() }
         updates.suspended = installer.enabled
         menu.item(withTitle: "새 버전 알림만 받기")?.isHidden = installer.enabled
       #endif
+      monitor.checkVersion = { [weak self] in self?.checkUpdates() }
+      monitor.notifyUpdates = updates.enabled
+      if let entry = menu.item(withTitle: "새 버전 알림만 받기") {
+        monitor.toggleNotifier = { [weak self, weak entry] in
+          if let entry { self?.toggleUpdates(entry) }
+        }
+      }
       if let check = menu.item(withTitle: "업데이트 확인…") { updates.attach(check) }
-      item?.menu = menu
     }
     monitor.capture = capture != nil
     let host = NSHostingView(
@@ -94,22 +126,52 @@ final class AppController: NSObject, NSApplicationDelegate {
         if let self {
           self.installer.sample(
             state,
-            interacting: self.window.isKeyWindow || self.monitor.guide
-              || self.monitor.storage.progress != nil || NSApp.modalWindow != nil)
+            interacting: self.window.isKeyWindow || self.monitor.guide || self.monitor.connections
+              || self.monitor.settings != nil || self.monitor.storage.progress != nil
+              || NSApp.modalWindow != nil)
         }
       #endif
       guard let self else { return }
-      let current = ControlStatus(state: state)
+      #if canImport(Sparkle)
+        let signal = self.installer.signal ?? self.updates.signal
+      #else
+        let signal = self.updates.signal
+      #endif
+      if self.monitor.updateSignal != signal { self.monitor.updateSignal = signal }
+      let current = ControlStatus(state: state, relief: self.monitor.reliefStats)
       let auto = self.monitor.guidance.automatic.enabled
       self.automation?.title =
         auto ? "Orca 자동 안내 끄기" : state.enabled ? "Orca 자동 안내 켜기…" : "자동 조절을 먼저 켜세요"
-      self.item?.button?.title = " " + current.menuTitle(self.monitor.guidance)
+      self.priorityItem?.state = self.monitor.reliefEnabled ? .on : .off
+      let watch = self.monitor.watch
+      let cleanup = self.monitor.care.cleanup
+      self.cancelCleanup?.isHidden = cleanup.armed.isEmpty
+      self.pauseCleanup?.title = self.monitor.care.paused ? "유휴 작업 자동 종료 재개" : "유휴 작업 자동 종료 일시 정지"
+      self.pauseCleanup?.isHidden = cleanup.armed.isEmpty && !self.monitor.care.paused
+      let timer = cleanup.soonest.map { "종료 \($0)초" }
+      let badge = signal == nil ? "" : " ↑"
+      self.item?.button?.title =
+        badge + " " + (timer ?? current.menuTitle(self.monitor.guidance))
+        + (watch.warnings > 0
+          ? " · !\(watch.warnings)" : watch.leftovers > 0 ? " · 잔류 \(watch.leftovers)" : "")
+
       self.item?.button?.toolTip =
-        "YEOYU · " + current.phase + " · " + self.monitor.guidance.overview
+        "YEOYU · 클릭하면 메인 화면 열기 · 우클릭하면 메뉴 열기\n" + current.phase
+        + (signal.map { "\n" + $0.title } ?? "")
       self.item?.button?.setAccessibilityLabel(
-        "YEOYU · " + current.menuTitle(self.monitor.guidance))
+        "YEOYU · " + current.menuTitle(self.monitor.guidance)
+          + (signal.map { " · " + $0.title } ?? ""))
     }
-    if capture == nil { show() } else { monitor.refresh() }
+    if capture == nil {
+      show()
+      let key = "UserGuardIntroductionV1"
+      if !UserDefaults.standard.bool(forKey: key) {
+        UserDefaults.standard.set(true, forKey: key)
+        monitor.connections = true
+      }
+    } else {
+      monitor.refresh()
+    }
     timer = Timer.scheduledTimer(withTimeInterval: 3.1, repeats: true) { [weak self] _ in
       guard let self else { return }
       self.monitor.refresh(
@@ -132,9 +194,32 @@ final class AppController: NSObject, NSApplicationDelegate {
       }
     }
   }
+  // Assigning NSStatusItem.menu would intercept the primary click.
+  func bindStatusButton(_ button: NSButton) {
+    button.target = self
+    button.action = #selector(statusClick(_:))
+    button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+    button.setAccessibilityHelp("메인 화면 열기. 보조 클릭으로 빠른 메뉴 열기.")
+    button.toolTip = "YEOYU · 클릭하면 메인 화면 열기 · 우클릭하면 메뉴 열기"
+  }
+  static func wantsMenu(_ kind: NSEvent.EventType?, flags: NSEvent.ModifierFlags) -> Bool {
+    kind == .rightMouseUp || (kind == .leftMouseUp && flags.contains(.control))
+  }
+  @objc private func statusClick(_ sender: NSButton) {
+    let event = NSApp.currentEvent
+    if Self.wantsMenu(event?.type, flags: event?.modifierFlags ?? []) {
+      openMenu(at: sender)
+    } else {
+      show()
+    }
+  }
+  private func openMenu(at button: NSView) {
+    let y = button.isFlipped ? button.bounds.maxY : button.bounds.minY
+    quickMenu.popUp(positioning: nil, at: NSPoint(x: button.bounds.minX, y: y), in: button)
+  }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
-    if capture == nil { present() }
+    if capture == nil { show() }
     return true
   }
   @objc @MainActor func buildProject() { ProjectBuild.choose(selection: monitor.selection) }
@@ -146,24 +231,47 @@ final class AppController: NSObject, NSApplicationDelegate {
     monitor.toggleAutomatic()
     monitor.refresh(visible: window.isVisible)
   }
+  @objc func connectTools() {
+    present()
+    monitor.showConnections()
+  }
+  @objc func settings() {
+    present()
+    monitor.showSettings()
+  }
   @objc func tools() {
+    monitor.settings = nil
     present()
     monitor.guide = true
   }
   @objc func show() {
+    monitor.afterSettings = nil
+    monitor.settings = nil
+    monitor.guide = false
     monitor.page = .live
     present()
   }
+  @objc func agents() {
+    monitor.settings = nil
+    monitor.guide = false
+    monitor.page = .agents
+    present()
+  }
   @objc func analyze() {
+    monitor.settings = nil
+    monitor.guide = false
     monitor.page = .analysis
     present()
   }
   @objc func storage() {
+    monitor.settings = nil
+    monitor.guide = false
     monitor.page = .disk
     present()
   }
   private func present() {
     NSApp.activate(ignoringOtherApps: true)
+    if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
     monitor.refresh()
   }
@@ -179,17 +287,35 @@ final class AppController: NSObject, NSApplicationDelegate {
     @objc @MainActor func toggleInstall() {
       NSApp.activate(ignoringOtherApps: true)
       installer.toggle()
+      monitor.installUpdates = installer.enabled
       updates.suspended = installer.enabled
-      item?.menu?.item(withTitle: "새 버전 알림만 받기")?.isHidden = installer.enabled
+      quickMenu.item(withTitle: "새 버전 알림만 받기")?.isHidden = installer.enabled
     }
   #endif
   @objc @MainActor func toggleUpdates(_ sender: NSMenuItem) {
     NSApp.activate(ignoringOtherApps: true)
     updates.toggle()
+    monitor.notifyUpdates = updates.enabled
     sender.state = updates.enabled ? .on : .off
   }
   @objc func openManual() { Manual.open() }
+  func applicationWillTerminate(_ notification: Notification) {
+    timer?.invalidate()
+    monitor.shutdown()
+  }
+  @objc func toggleRelief(_ sender: NSMenuItem) {
+    monitor.setPriority(!monitor.reliefEnabled)
+    sender.state = monitor.reliefEnabled ? .on : .off
+  }
   @objc func toggle() { monitor.refresh(enabled: !monitor.scheduler.enabled) }
+  @objc @MainActor func cancelIdle() {
+    monitor.care.cancelAll()
+    monitor.refresh(visible: window.isVisible)
+  }
+  @objc @MainActor func pauseIdle() {
+    monitor.care.setPaused(!monitor.care.paused)
+    monitor.refresh(visible: window.isVisible)
+  }
   @objc func quit() { NSApp.terminate(nil) }
 }
 func launch(

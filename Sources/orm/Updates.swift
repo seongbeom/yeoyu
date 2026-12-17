@@ -91,7 +91,19 @@ struct UpdateSchedule {
 
 @MainActor
 final class UpdatePanel {
-  var suspended = false
+  var suspended = false {
+    didSet {
+      if suspended {
+        background?.cancel()
+        resetNotice()
+      }
+    }
+  }
+  private(set) var signal: UpdateSignal?
+  private func resetNotice() {
+    signal = nil
+    entry?.title = "업데이트 확인…"
+  }
   private var pending = false
 
   private let schedule = UpdateSchedule(defaults: .standard)
@@ -114,7 +126,7 @@ final class UpdatePanel {
       let alert = NSAlert()
       alert.messageText = "새 버전을 하루 한 번 확인할까요?"
       alert.informativeText =
-        "앱 실행 중 GitHub Pages에서 버전 정보만 조회하고 새 버전이 있으면 메뉴에 표시합니다. 자동 설치는 하지 않습니다. 같은 메뉴에서 언제든 끌 수 있습니다."
+        "앱 실행 중 GitHub Pages에서 버전 정보만 조회하고 새 버전이 있으면 메인 화면과 메뉴 막대에 표시합니다. 자동 설치는 하지 않습니다. 같은 메뉴에서 언제든 끌 수 있습니다."
       alert.addButton(withTitle: "자동 확인 켜기")
       alert.addButton(withTitle: "취소")
       guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -124,7 +136,7 @@ final class UpdatePanel {
       scheduleCheck()
     } else {
       background?.cancel()
-      entry?.title = "업데이트 확인…"
+      resetNotice()
     }
   }
 
@@ -136,9 +148,13 @@ final class UpdatePanel {
     else { return }
     background = Task {
       defer { background = nil }
-      guard let notice = try? await ReleaseLookup().latest(), !Task.isCancelled, enabled,
-        (try? notice.compare(to: version)) == .orderedDescending
+      guard let notice = try? await ReleaseLookup().latest(), !Task.isCancelled, enabled, !suspended
       else { return }
+      guard (try? notice.compare(to: version)) == .orderedDescending else {
+        resetNotice()
+        return
+      }
+      signal = .available(notice.version)
       entry?.title = "새 버전 \(notice.version) 확인…"
     }
   }
@@ -161,7 +177,13 @@ final class UpdatePanel {
       let result = NSAlert()
       do {
         let notice = try await ReleaseLookup().latest()
-        switch try notice.compare(to: version) {
+        let comparison = try notice.compare(to: version)
+        if comparison == .orderedDescending {
+          signal = .available(notice.version)
+        } else {
+          resetNotice()
+        }
+        switch comparison {
         case .orderedDescending: result.messageText = "새 버전 YEOYU \(notice.version)이 있습니다"
         case .orderedSame: result.messageText = "YEOYU \(version)이 최신 버전입니다"
         case .orderedAscending: result.messageText = "현재 앱이 공개 버전보다 최신입니다"
@@ -169,7 +191,7 @@ final class UpdatePanel {
         result.informativeText =
           "현재 \(version) · 공개 \(notice.version)\n\n"
           + notice.notes.map { "• " + $0 }.joined(separator: "\n")
-          + "\n\n진행 중인 작업이 끝나면 앱을 종료하고 GitHub 설치 안내에 따라 새로 빌드하세요."
+          + "\n\n새 버전으로 바꿀 때는 작업을 마치고 앱을 종료한 뒤 처음 설치한 경로의 업데이트 안내를 따르세요."
       } catch {
         result.messageText = "공개 버전을 확인하지 못했습니다"
         result.informativeText = "현재 버전은 \(version)입니다. 네트워크 연결을 확인하거나 GitHub에서 직접 확인하세요."

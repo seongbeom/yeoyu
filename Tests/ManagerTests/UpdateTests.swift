@@ -22,6 +22,14 @@ final class UpdateTests: XCTestCase {
     XCTAssertThrowsError(try ReleaseNotice.parse(data + Data(repeating: 32, count: 4096)))
   }
 
+  func testUpdateBannerSeparatesDiscoveryFromInstallation() {
+    let waiting = UpdateSignal.ready("2.19.0", paused: false)
+    XCTAssertTrue(waiting.detail(jobs: 2).contains("2건"))
+    XCTAssertTrue(waiting.detail(jobs: 0).contains("10초"))
+    XCTAssertTrue(UpdateSignal.ready("2.19.0", paused: true).detail(jobs: 0).contains("종료"))
+    XCTAssertFalse(UpdateSignal.available("2.19.0").detail(jobs: 0).contains("10초"))
+  }
+
   func testChecksOnlyAfterOptInAndAtMostOnceADay() throws {
     let name = UUID().uuidString
     let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
