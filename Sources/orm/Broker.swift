@@ -145,7 +145,13 @@ struct Broker {
     }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
-    let updated = try encoder.encode(Ledger(boot: bootID, state: state))
+    // Only trim optional prediction history. Never discard leases or policy.
+    if state.history.count > 160 { state.trimPredictions(keeping: 128) }
+    var updated = try encoder.encode(Ledger(boot: bootID, state: state))
+    if updated.count >= Self.ledgerLimit * 3 / 4 {
+      state.trimPredictions(keeping: 16)
+      updated = try encoder.encode(Ledger(boot: bootID, state: state))
+    }
     guard updated.count < Self.ledgerLimit else {
       throw Problem("상태 파일 크기 제한에 도달했습니다. 기존 파일을 유지합니다.")
     }
@@ -216,5 +222,16 @@ struct Broker {
         s.finish(id, now: now)
       }
     }
+  }
+}
+
+extension Scheduler {
+  mutating func trimPredictions(keeping limit: Int) {
+    let builds = history.keys.filter { $0.hasPrefix("build.") }.sorted {
+      let a = history[$0]?.updated ?? 0
+      let b = history[$1]?.updated ?? 0
+      return a == b ? $0 < $1 : a > b
+    }
+    for key in builds.dropFirst(limit) { history.removeValue(forKey: key) }
   }
 }

@@ -72,7 +72,7 @@ extension Scheduler {
     if pressureHistory?.swapActive == true { return "스왑 급변 · 새 작업 대기" }
     if burstRisk && (pressureHistory?.growingTrees ?? 0) > 0 { return "메모리 지속 증가 · 새 작업 대기" }
     if burstRisk { return "AI 메모리 급증 · 새 작업 대기" }
-    if (memoryRecovery ?? 0) > 0 { return "메모리 여유 회복 대기" }
+    if (memoryRecovery ?? 0) > 0 { return "메모리 안정 확인 중 · \(3 - (memoryRecovery ?? 3))/3회" }
     return "AI 메모리 증가 · 다음 측정 대기"
   }
   var shellSummary: String {

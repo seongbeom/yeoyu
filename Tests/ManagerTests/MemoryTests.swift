@@ -88,4 +88,26 @@ final class MemoryTests: XCTestCase {
       previous = forest
     }
   }
+
+  func testIntermittentCPUDoesNotTrapWarningRecovery() {
+    var s = Scheduler()
+    s.observe(Sample(time: 0, cpu: 40, pressure: 4, spare: 1), processors: 12, memoryGiB: 48)
+    for i in 1...12 {
+      let sample = Sample(
+        time: Double(3 * i), cpu: i % 4 == 1 ? 92 : 49, pressure: 2,
+        spare: i % 2 == 0 ? 7.6 : 9.9, delta: 0)
+      s.observe(sample, processors: 12, memoryGiB: 48)
+      if i <= 3 { XCTAssertTrue(s.memoryHold) }
+    }
+    XCTAssertEqual(s.memoryRecovery, 0)
+    XCTAssertEqual(s.admitGuard("build", now: 36, source: .claude).mode, "serial")
+    XCTAssertTrue(s.admitGuard("build", now: 36.1, source: .claude).holding)
+    for i in 13...16 {
+      s.observe(
+        Sample(time: Double(3 * i), cpu: 53, pressure: 2, spare: 8, delta: 56),
+        processors: 12, memoryGiB: 48)
+    }
+    XCTAssertTrue(ResourcePolicy(s, now: 48).holding)
+    XCTAssertEqual(s.memoryRecovery, 3)
+  }
 }

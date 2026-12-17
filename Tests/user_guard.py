@@ -62,6 +62,15 @@ with TemporaryDirectory() as tmp:
                 assert result["hooks"]["Stop"] == []
         receipt = dest.parent / (".yeoyu-" + tool + "-v1.json")
         assert secret not in receipt.read_text() and str(home) not in receipt.read_text()
+        before = dest.read_bytes()
+        meta = json.loads(receipt.read_bytes())
+        assert meta.pop("version") == 2
+        receipt.write_text(json.dumps(meta))
+        assert json.loads(run("connect","status"))[tool] == "outdated"
+        run("connect", "repair", tool, ok=False)
+        assert change(tool, "repair") == b"installed"
+        assert dest.read_bytes() == before
+        change(tool, "repair", ok=False)
     assert set(json.loads(run("connect","status")).values()) == {"installed"}
     run("check")
     state = home / "Library/Application Support/Yeoyu"

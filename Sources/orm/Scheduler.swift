@@ -176,20 +176,25 @@ struct Scheduler: Codable {
     if diskLow { causes.append("디스크 여유 5 GiB 미만") }
     if s.io > 450 { causes.append("디스크 I/O") }
     let headroom = min(4, max(1, memoryGiB * 0.05))
-    // A steady warning can last hours on a large Mac. Require ample headroom,
-    // quiet swap and a cool CPU. Brief spikes must not reset recovery forever.
+    // CPU spikes must not veto memory recovery indefinitely. Require current
+    // headroom and three quiet samples in four, then gate CPU separately.
+    let warningFloor = min(4, max(2, memoryGiB * 0.10))
+    func quietMemory(_ sample: Sample) -> Bool {
+      (1...2).contains(sample.pressure) && sample.spare >= warningFloor
+        && (sample.delta ?? .infinity) < 3
+    }
+    let recoveringWarning =
+      s.pressure == 2 && recent.count == 4 && recent.allSatisfy { $0.pressure == 2 }
+      && quietMemory(s)
+      && recent.filter(quietMemory).count >= 3 && !trend && !swapRisk
     let stableWarning =
-      recent.count == 4 && mean < 75
-      && recent.allSatisfy {
-        $0.pressure == 2 && $0.spare >= min(5, max(2, memoryGiB * 0.1)) && $0.cpu >= 0
-          && $0.cpu < 86 && ($0.delta ?? 100) < 3
-          && $0.heat < 2
-      }
+      recoveringWarning && mean < 75 && (0..<86).contains(s.cpu)
+      && s.heat < 2
     // Even the first request on a nearly exhausted Mac must wait.
     if low || swapRisk || s.pressure >= 4 || (trend && s.pressure >= 2) {
       memoryRecovery = 3
     } else if let remaining = memoryRecovery, remaining > 0, s.spare >= 0,
-      s.cpu < 89, abs(s.delta ?? 0) < 16, s.pressure < 2 || stableWarning
+      s.cpu < 89, abs(s.delta ?? 0) < 16, s.pressure == 1 || recoveringWarning
     {
       memoryRecovery = remaining - 1
     }

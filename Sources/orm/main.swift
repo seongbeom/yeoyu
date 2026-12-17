@@ -6,7 +6,7 @@ let helpText = """
   yeoyu dashboard [--orca] | status | check | history | projects | sessions [--orca] | on | off
   yeoyu plan job|io|jest|playwright|batch [옵션] [-- 명령 인자…]  (실행 없이 예상 배정)
   yeoyu disk [--worktrees] [폴더]       (현재 폴더 또는 지정한 폴더의 익명 용량 요약)
-  yeoyu connect repair claude --confirm (Claude 중복 검사 수정)
+  yeoyu connect repair <claude|codex|agy|omp> --confirm (기존 검사 규칙 갱신)
   yeoyu connect status | connect enable|disable codex|claude|agy|omp --confirm (사용자 단위 훅)
   yeoyu instructions [--local]         (작업량 안내문, --local도 경로 미포함)
   yeoyu report                         (식별자 없는 자원 요약)
@@ -149,12 +149,13 @@ func main() throws -> Int32 {
     guard args.count == 1,
       [
         "agent", "build", "agy", "omp", "agy-shell", "omp-shell", "codex-build", "codex-agent",
-        "claude-build", "claude-agent",
+        "claude-build", "claude-single-build", "claude-agent",
       ].contains(args[0])
     else { return 0 }
     let policy = ResourcePolicy.current(
       broker, event: args[0].hasSuffix("build") || args[0].hasSuffix("-shell") ? "build" : "agent",
-      source: GuardSource(rawValue: String(args[0].prefix { $0 != "-" })))
+      source: GuardSource(rawValue: String(args[0].prefix { $0 != "-" })),
+      cachedClaude: args[0] == "claude-build", waitForStart: args[0] == "claude-single-build")
     if let reply = policy.response {
       let reason = policy.guidance
       if args[0].hasPrefix("agy") {

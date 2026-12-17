@@ -51,4 +51,21 @@ final class BrokerFileTests: XCTestCase {
     XCTAssertFalse(window.ready(jobs: state.pendingForUpdate, interacting: false, now: 22))
     XCTAssertTrue(window.ready(jobs: state.pendingForUpdate, interacting: false, now: 23))
   }
+
+  func testBoundedHistoryPreservesGeneralEstimates() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let broker = Broker(directory: dir)
+    try broker.turn { state, _ in
+      for i in 0..<180 {
+        state.history["build.\(i)"] = History(peak: 512, seconds: 2, updated: Double(i))
+      }
+      state.history["job"] = History(peak: 640, seconds: 2)
+    }
+    let state = try XCTUnwrap(broker.readCurrent())
+    XCTAssertEqual(state.history.count, 129)
+    XCTAssertNotNil(state.history["job"])
+    XCTAssertNotNil(state.history["build.179"])
+    XCTAssertNil(state.history["build.0"])
+  }
 }

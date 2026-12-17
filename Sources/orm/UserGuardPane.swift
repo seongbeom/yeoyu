@@ -30,7 +30,7 @@ struct UserGuardPane: View {
   @State private var installed = [GuardSource: String]()
   @State private var chosen = Set<GuardSource>()
   @State private var confirming = false
-  @State private var repairing = false
+  @State private var repairing: GuardSource?
   @State private var showCodexGuide = false
   @State private var remove: GuardSource?
   @State private var result = [GuardSource: String]()
@@ -93,11 +93,18 @@ struct UserGuardPane: View {
             + chosen.map { "~/" + $0.userFile }.sorted().joined(separator: "\n")
             + "\n\n앱이 꺼져 있으면 요청을 통과시킵니다. 앱을 이동하거나 삭제하기 전에 여기에서 해제하세요.")
       }
-      .alert("Claude Code 중복 검사를 수정할까요?", isPresented: $repairing) {
+      .alert(
+        "YEOYU 검사 규칙을 갱신할까요?",
+        isPresented: Binding(get: { repairing != nil }, set: { if !$0 { repairing = nil } }),
+        presenting: repairing
+      ) { source in
         Button("취소", role: .cancel) {}
-        Button("수정하기") { apply([.claude], enable: true, repair: true) }
-      } message: {
-        Text("~/.claude/settings.json에서 YEOYU가 추가한 빌드 검사만 하나로 합칩니다. 수정 후 Claude Code를 다시 여세요.")
+        Button("갱신") { apply([source], enable: true, repair: true) }
+      } message: { source in
+        Text(
+          "~/" + source.userFile
+            + "\nYEOYU의 기존 규칙만 교체합니다. 빌드와 테스트는 한 번 검사하고 인용문과 주석은 건너뜁니다. 갱신 후 도구를 다시 여세요.")
+        if source == .claude { Text("시작 예약이나 메모리 회복 중에는 최대 10초간 자동으로 다시 확인합니다.") }
       }
       .alert(
         "사용자 단위 연결을 해제할까요?",
@@ -118,9 +125,11 @@ struct UserGuardPane: View {
     let note =
       status == "repair"
       ? "중복 검사 발견"
-      : status == "moved"
-        ? "앱 이동됨 · 해제 후 다시 연결"
-        : status == "changed" ? "파일 변경 · 설정 확인 필요" : status == "installed" ? "설정 완료" : "미설정"
+      : status == "outdated"
+        ? "이전 검사 규칙 사용 중"
+        : status == "moved"
+          ? "앱 이동됨 · 해제 후 다시 연결"
+          : status == "changed" ? "파일 변경 · 설정 확인 필요" : status == "installed" ? "설정 완료" : "미설정"
     return VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 10) {
         if status == "off" {
@@ -141,15 +150,18 @@ struct UserGuardPane: View {
         if status == "installed" {
           Text((record ?? GuardRecord()).workSummary).font(.callout).monospacedDigit()
         }
-        if status == "repair" {
-          Button("중복 검사 수정…") { repairing = true }.controlSize(.small).disabled(m.capture || busy)
+        if status == "repair" || status == "outdated" {
+          Button("규칙 갱신…") { repairing = source }.controlSize(.small).disabled(m.capture || busy)
         }
-        if status == "installed" || status == "moved" || status == "repair" {
+        if status == "installed" || status == "moved" || status == "repair" || status == "outdated"
+        {
           Button("해제…") { remove = source }.controlSize(.small).disabled(m.capture || busy)
         }
       }
       Text("~/" + source.userFile).font(.caption.monospaced()).textSelection(.enabled)
-      if source == .codex && (status == "installed" || chosen.contains(.codex)) {
+      if source == .codex
+        && (status == "installed" || status == "outdated" || chosen.contains(.codex))
+      {
         HStack {
           Text("터미널에서 codex 실행 → Codex 안에서 /hooks").textSelection(.enabled)
           Button("승인 방법") { showCodexGuide = true }

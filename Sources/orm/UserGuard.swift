@@ -85,7 +85,9 @@ extension GuardSource {
         test += " && " + Self.buildFilter(field)
       }
       let command = "if " + test + "; then " + path + " protect " + event + " </dev/null; fi"
-      return ["type": "command", "command": command, "timeout": 3]
+      return [
+        "type": "command", "command": command, "timeout": event == "claude-single-build" ? 15 : 3,
+      ]
     }
     let agent =
       self == .agy
@@ -93,7 +95,9 @@ extension GuardSource {
     let shell = [
       self == .agy
         ? handler("agy-shell", field: "toolCall.args.CommandLine")
-        : handler(rawValue + "-build", field: "tool_input.command")
+        : handler(
+          self == .claude ? "claude-single-build" : rawValue + "-build", field: "tool_input.command"
+        )
     ]
     let events: [[String: Any]] = [
       ["matcher": agent, "hooks": [handler(self == .agy ? "agy" : rawValue + "-agent")]],
@@ -180,7 +184,9 @@ struct UserGuard {
   private var name: String { (source.userFile as NSString).lastPathComponent }
   private var receipt: String { ".yeoyu-" + source.rawValue + "-v1.json" }
   private let conflict = Problem("설정이 변경되었거나 안전하게 열 수 없습니다. 원본을 유지했습니다.")
+  private static let ruleVersion = 2
   private struct Receipt: Codable {
+    let version: Int?
     let before: String?
     let after: String
     let offset: Int
@@ -289,7 +295,8 @@ struct UserGuard {
         return "changed"
       }
       guard meta.executable == digest(Data(binary.utf8)) else { return "moved" }
-      return needsRepair(current, meta) ? "repair" : "installed"
+      if needsRepair(current, meta) { return "repair" }
+      return (meta.version ?? 1) < Self.ruleVersion ? "outdated" : "installed"
     } catch { return "changed" }
   }
 
@@ -307,7 +314,7 @@ struct UserGuard {
     let current = try read(dir, name)
     var restored = current
     let stamp = try read(dir, receipt)
-    if repair && (!enable || source != .claude) { throw conflict }
+    if repair && !enable { throw conflict }
     if !enable || repair {
       guard let old = current, let stamp else { throw conflict }
       let meta = try JSONDecoder().decode(Receipt.self, from: stamp)
@@ -324,7 +331,9 @@ struct UserGuard {
         try replace(dir, receipt, old: stamp, new: nil)
         return
       }
-      guard meta.executable == digest(Data(binary.utf8)), needsRepair(old, meta) else {
+      guard meta.executable == digest(Data(binary.utf8)), (meta.version ?? 1) <= Self.ruleVersion,
+        needsRepair(old, meta) || (meta.version ?? 1) < Self.ruleVersion
+      else {
         throw conflict
       }
       restored = meta.before == nil ? nil : original
@@ -353,6 +362,7 @@ struct UserGuard {
       source == .omp || (try? JSONSerialization.jsonObject(with: bytes)) is [String: Any]
     else { throw conflict }
     let meta = Receipt(
+      version: Self.ruleVersion,
       before: old.map(digest), after: digest(bytes), offset: old == nil ? 0 : offset,
       count: old == nil ? bytes.count : insertion.count, executable: digest(Data(binary.utf8)))
     let encoded = try JSONEncoder().encode(meta)

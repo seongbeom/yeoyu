@@ -52,7 +52,9 @@ if project:
     if not hot or disconnect:
         connect()
 light = "--light" in sys.argv
-ready = "--ready" in sys.argv
+reserved = "--reserved" in sys.argv
+assert not reserved or user_guard
+ready = "--ready" in sys.argv or reserved
 assert not ready or (guard and not light)
 assert not disconnect or (not light and not ready)
 # Only this temporary, inert executable may act as npm in the exercise.
@@ -124,7 +126,11 @@ if guard:
         obj = json.loads(ledger.read_text())
         obj["state"]["samples"][-1].update(
             pressure=1 if ready else 4, cpu=30, heat=0, spare=6, disk=20)
-        obj["state"].update(streak=0, critical=0, capacity=1, calm=3, memoryBudget=2048)
+        obj["state"].update(streak=0, critical=0, capacity=1, calm=3, memoryBudget=2048,
+                            memoryRecovery=0)
+        if reserved:
+            obj["state"]["guardStarts"] = [obj["state"]["samples"][-1]["time"] - 2]
+            obj["state"]["samples"][-1].update(pressure=2, spare=7.6)
         ledger.write_text(json.dumps(obj))
 elif not shells:
     state = home / "hook-state"
@@ -157,6 +163,8 @@ class Synthetic(BaseHTTPRequestHandler):
                 connect(not disconnect)
                 time.sleep(2)
             signal()
+            if reserved:
+                Synthetic.reservation_time = time.time()
         command = ("pwd" if light else "npm test") if guard or shells else "npx jest"
         block = (dict(type="tool_use", id="toolu_fixture", name="Bash", input={})
                  if first else dict(type="text", text=""))
@@ -258,6 +266,10 @@ with HTTPServer(("127.0.0.1",0),Synthetic) as server:
         assert marker.exists() == ready, "Expected execution only with the ready fixture"
         if ready:
             assert json.loads(ledger.read_text())["state"]["guardAllows"] == 1
+            if reserved:
+                delay = marker.stat().st_mtime - Synthetic.reservation_time
+                assert 1.9 <= delay <= 12, delay
+                print("Claude marker after reservation", round(delay, 2), "seconds")
         elif not light:
             assert b"YEOYU" in process.stdout
         if user_guard:

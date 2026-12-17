@@ -1,0 +1,35 @@
+name: Release candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/**']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      YEOYU_BUILD_JOBS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./verify.sh --release
+      - name: Replay both generations of installed hooks
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
+          cd "$RUNNER_TEMP"
+          ditto -x -k "$GITHUB_WORKSPACE/dist/YEOYU-$version.zip" candidate
+          replay() {
+            local base="https://github.com/seongbeom/yeoyu/releases/download"
+            curl --fail --location --retry 3 --proto '=https' "$base/v$1/YEOYU-$1.zip" -o "$1.zip"
+            echo "$2  $1.zip" | shasum -a 256 -c -
+            ditto -x -k "$1.zip" "$1"
+            python3 "$GITHUB_WORKSPACE/Tests/$3" "$1/Yeoyu/yeoyu" candidate/Yeoyu/yeoyu
+          }
+          replay 2.18.0 3f69e78ad52d9c2196ed686fcc6b504d7e085887588da5f24d2c02063738e96b claude_upgrade.py
+          replay 2.18.1 34e50c77759dfb6ecb93d918cedb7be2479201809676e0a03d0d040719ef82bc hook_migration.py

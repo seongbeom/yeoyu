@@ -4,6 +4,7 @@ Use --debug for a small cached-handler replay without any release downloads.
 The two-path mode exercises a real upgrade in a private HOME. No Claude account, model or user
 command runs. Simulate an older host that dispatches every rule for one event.
 """
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import json
 import os
@@ -65,13 +66,13 @@ with TemporaryDirectory() as temp:
                 job.stdin.write(b"go\n" + payload)
                 job.stdin.close()
             for job in jobs:
-                assert job.wait(timeout=5) == 0
+                assert job.wait(timeout=15) == 0
             replies = [job.stdout.read() for job in jobs]
         finally:
             for job in jobs:
                 if job.poll() is None:
                     job.terminate()
-                job.wait(timeout=5)
+                job.wait(timeout=15)
         counters = json.loads(ledger.read_bytes())["state"].get("guardResults", {}).get("claude", {})
         actual = (counters.get("allows", 0), counters.get("holds", 0))
         print(label, "hooks", len(hooks), "elapsed", round(time.monotonic()-start, 3),
@@ -103,6 +104,49 @@ with TemporaryDirectory() as temp:
         fire("cached rules after repair", before, (1, 0))
         reset()
         fire("repaired Vite", after, (1, 0))
+        reset()
+        # No live measurements. Simulate the dashboard refreshing its sample
+        # while a second, independent build waits for the first slot to expire.
+        def update_fixture(delay, *, expected_start=False, **changes):
+            time.sleep(delay)
+            with (state / "lock").open("r+") as ledger_lock:
+                fcntl.flock(ledger_lock, fcntl.LOCK_EX)
+                data = json.loads(ledger.read_bytes())
+                sample = data["state"]["samples"][-1]
+                if expected_start:
+                    assert data["state"]["guardAllows"] == 1
+                sample.update(time=sample["time"] + delay, **changes)
+                temp = ledger.with_suffix(".new")
+                temp.write_text(json.dumps(data))
+                temp.replace(ledger)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            started = time.monotonic()
+            updater = pool.submit(update_fixture, 2, expected_start=True)
+            fire("independent simultaneous builds", after * 2, (2, 0))
+            updater.result()
+            assert 3.9 <= time.monotonic() - started < 8
+            reset()
+            data = json.loads(ledger.read_bytes())
+            data["state"].update(memoryRecovery=1, memoryBudget=0)
+            ledger.write_text(json.dumps(data))
+            if not debug:
+                def maintain_recovery():
+                    for _ in range(5):
+                        update_fixture(1.8)
+                updater = pool.submit(maintain_recovery)
+                started = time.monotonic()
+                fire("persistent recovery timeout", after, (0, 1))
+                updater.result()
+                assert 9.9 <= time.monotonic() - started < 14
+                reset()
+                data = json.loads(ledger.read_bytes())
+                data["state"].update(memoryRecovery=1, memoryBudget=0)
+                ledger.write_text(json.dumps(data))
+            updater = pool.submit(update_fixture, 0.8, pressure=4)
+            fire("recovery becomes critical", after, (0, 1))
+            updater.result()
+            assert "메모리 위험" in json.loads(ledger.read_bytes())["state"]["decisions"][-1]["detail"]
         reset(4)
         fire("critical memory", after, (0, 1))
         reset(4)

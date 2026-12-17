@@ -58,6 +58,7 @@ struct ResourcePolicy: Encodable {
   let mode: String
   let reason: String
   let retrySeconds: Int
+  private var transient = false
   private var measured: String?
   private enum CodingKeys: String, CodingKey { case mode, reason, retrySeconds }
 
@@ -103,6 +104,10 @@ struct ResourcePolicy: Encodable {
     let blocked: String?
     if state.memoryHold {
       blocked = state.holdReason
+      transient =
+        (state.memoryRecovery ?? 0) > 0 && s.pressure <= 2
+        && !state.burstRisk && state.pressureHistory?.swapActive != true
+        && s.spare >= 4 && !state.diskLow
     } else if state.diskLow {
       blocked = "저장 공간 5 GiB 미만"
     } else if low {
@@ -124,6 +129,7 @@ struct ResourcePolicy: Encodable {
       retrySeconds = 30
     } else if full {
       mode = "hold"
+      transient = true
       reason = "방금 허용한 작업의 시작 예약 · 최대 4초"
       retrySeconds = 5
     } else {
@@ -133,7 +139,10 @@ struct ResourcePolicy: Encodable {
     }
   }
 
-  static func current(_ broker: Broker, event: String? = nil, source: GuardSource? = nil) -> Self {
+  static func current(
+    _ broker: Broker, event: String? = nil, source: GuardSource? = nil, cachedClaude: Bool = false,
+    waitForStart: Bool = false
+  ) -> Self {
     guard let state = monitoredState(broker) else { return ResourcePolicy(nil, now: clock) }
     var policy = ResourcePolicy(state, now: clock)
     if policy.mode != "off", let event, ["agent", "build"].contains(event) {
@@ -143,17 +152,33 @@ struct ResourcePolicy: Encodable {
         let lineage =
           state.budgets != nil || state.jobs.contains(where: { $0.shellHost == true })
           ? Forest().lineage(Identity(getppid())) : []
-        let legacy = source == .claude && event == "build" ? LegacyClaudeStart.caller() : nil
-        try broker.turn { scheduler, now in
-          let host = lineage.first { key in
-            scheduler.jobs.contains { job in
-              job.shellHost == true && !job.orphan && job.children.contains(key) && key.alive
+        let legacy =
+          cachedClaude && source == .claude && event == "build" ? LegacyClaudeStart.caller() : nil
+        let deadline = clock + 10
+        while true {
+          var retry = false
+          try broker.turn { scheduler, now in
+            let host = lineage.first { key in
+              scheduler.jobs.contains { job in
+                job.shellHost == true && !job.orphan && job.children.contains(key) && key.alive
+              }
             }
+            let root = lineage.first { scheduler.budget($0, now: now) != nil }
+            var candidate = scheduler
+            policy = candidate.admitGuard(
+              event, now: now, source: source, host: host, root: root, legacy: legacy?.0,
+              requested: legacy?.1)
+            // Commit exactly one decision, even if several hosts race for the same slot.
+            retry = waitForStart && policy.transient && now < deadline
+            if !retry { scheduler = candidate }
           }
-          let root = lineage.first { scheduler.budget($0, now: now) != nil }
-          policy = scheduler.admitGuard(
-            event, now: now, source: source, host: host, root: root, legacy: legacy?.0,
-            requested: legacy?.1)
+          if !retry { break }
+          // Never keep the ledger locked during a wait or launch any command here.
+          Thread.sleep(forTimeInterval: min(0.5, max(0, deadline - clock)))
+          guard let fresh = monitoredState(broker), fresh.enabled else {
+            return ResourcePolicy(nil, now: clock)
+          }
+          if clock - fresh.latest.time >= 12 { return policy }
         }
       } catch { return ResourcePolicy(nil, now: clock) }
     }
