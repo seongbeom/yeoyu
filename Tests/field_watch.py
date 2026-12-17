@@ -23,6 +23,7 @@ with TemporaryDirectory() as temp:
     write()
     assert watch.main("sample") == 0
     s["decisions"] = [row(0, "통과")] + [row(i, "보류 · 다른 AI 작업 SENSITIVE") for i in range(1,32)]
+    s["claudeRechecks"] = {"allows": 1, "holds": 2}
     s["guardResults"]["claude"] = dict(allows=21, holds=531)
     write()
     assert watch.main("sample") == 0
@@ -32,6 +33,7 @@ with TemporaryDirectory() as temp:
     values = next(iter(json.loads(data)["daily"].values()))
     assert values["rapid_reversal"] == 1 and values["rapid_repeat"] == 30
     assert values["claude_allows"] == 1 and values["claude_holds"] == 31
+    assert values["claude_recheck_allows"] == 1 and values["claude_recheck_holds"] == 2
     counts, _ = watch.observe(json.loads(data)["cursor"], s, "reboot", time.time())
     assert not counts["claude_holds"] and counts["baselines"] == 1
     assert watch.main("ready") == 0

@@ -58,6 +58,8 @@ def observe(previous, state, boot, now):
     # establish a fresh baseline instead of attributing history to one minute.
     raw = {tool + "_" + event: state.get("guardResults", {}).get(tool, {}).get(event, 0)
            for tool in TOOLS for event in ("allows", "holds")}
+    for event in ("allows", "holds"):
+        raw["claude_recheck_" + event] = state.get("claudeRechecks", {}).get(event, 0)
     raw["repeated_claude_holds"] = state.get("repeatedClaudeHolds", 0)
     for name in ("lowered", "restored", "failures"):
         raw[name] = state.get("relief", {}).get(name, 0)

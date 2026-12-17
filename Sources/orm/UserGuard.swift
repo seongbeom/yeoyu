@@ -32,7 +32,7 @@ extension GuardSource {
     if previous {
       return #"(^|[;&|])[[:blank:]]*"# + assign + path + "(" + choices + ")" + end
     }
-    // Both grep -E and the omp extension use this subset. Skip complete
+    // The 2.18.2 selectors used this subset. Skip complete
     // quoted segments and escaped separators before testing a command start.
     let segment = ##"([^"'\\#;&|]|\\.|'[^']*'|"([^"\\]|\\.)*")"##
     let start = "^((" + segment + ")*[;&|])*[[:blank:]]*"
@@ -46,26 +46,35 @@ extension GuardSource {
   // One shell handler per event. Hosts that ignore per-handler "if" would
   // otherwise reserve a slot and immediately reject the very same tool call.
   // The host shell filters stdin locally. Only a fixed event reaches YEOYU.
-  static func buildFilter(_ field: String, previous: Bool = false) -> String {
-    "/usr/bin/plutil -extract " + field + " raw -o - - 2>/dev/null"
-      + " | LC_ALL=C /usr/bin/grep -Eq " + quote(shellPattern(previous: previous))
+  static func buildFilter(_ field: String, previous: Bool = false, versionTwo: Bool = false)
+    -> String
+  {
+    let extract = "/usr/bin/plutil -extract " + field + " raw -o - - 2>/dev/null"
+    if previous || versionTwo {
+      return extract + " | LC_ALL=C /usr/bin/grep -Eq " + quote(shellPattern(previous: previous))
+    }
+    return extract + " | LC_ALL=C /usr/bin/awk " + quote(selectionProgram)
   }
 
   func registration(binary: String) throws -> Data {
     if self == .omp {
       let path = String(decoding: try JSONEncoder().encode(binary), as: UTF8.self)
-      let pattern = Self.shellPattern().replacingOccurrences(of: "[:blank:]", with: " " + #"\t"#)
-        .replacingOccurrences(of: "[:space:]", with: #"\s"#)
-        .replacingOccurrences(of: "/", with: #"\/"#)
+      let program = String(decoding: try JSONEncoder().encode(Self.selectionProgram), as: UTF8.self)
       return Data(
         """
         import { execFileSync } from 'node:child_process'
         export default function yeoyu(pi) {
           pi.on('tool_call', event => {
             const shell = event.toolName === 'bash'
-            if (shell && !/\(pattern)/m.test(event.input?.command ?? '')) return
             if (!shell && event.toolName !== 'task') return
             try {
+              if (shell) {
+                if (typeof event.input?.command !== 'string') return
+                execFileSync('/usr/bin/awk', [\(program)], {
+                  input: event.input.command, stdio: ['pipe','ignore','ignore'],
+                  env: { LC_ALL:'C' }, timeout: 1000
+                })
+              }
               const reply = execFileSync(\(path), ['protect', shell ? 'omp-shell' : 'omp'], {
                 stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000, encoding: 'utf8'
               })
@@ -80,7 +89,7 @@ extension GuardSource {
     func handler(_ event: String, field: String? = nil) -> [String: Any] {
       var test = "[ -x " + path + " ]"
       if let field {
-        // plutil and grep run inside the host's hook, without passing the
+        // plutil and awk run inside the host's hook, without passing the
         // payload to YEOYU. A missing field or malformed event passes through.
         test += " && " + Self.buildFilter(field)
       }
@@ -201,7 +210,7 @@ struct UserGuard {
   private var name: String { (source.userFile as NSString).lastPathComponent }
   private var receipt: String { ".yeoyu-" + source.rawValue + "-v1.json" }
   private let conflict = Problem("설정이 변경되었거나 안전하게 열 수 없습니다. 원본을 유지했습니다.")
-  private static let ruleVersion = 2
+  private static let ruleVersion = 3
   private struct Receipt: Codable {
     let version: Int?
     let before: String?

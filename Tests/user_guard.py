@@ -64,7 +64,7 @@ with TemporaryDirectory() as tmp:
         assert secret not in receipt.read_text() and str(home) not in receipt.read_text()
         before = dest.read_bytes()
         meta = json.loads(receipt.read_bytes())
-        assert meta.pop("version") == 2
+        assert meta.pop("version") == 3
         receipt.write_text(json.dumps(meta))
         assert json.loads(run("connect","status"))[tool] == "outdated"
         run("connect", "repair", tool, ok=False)
@@ -113,12 +113,23 @@ if(reply) console.log(JSON.stringify(reply))
                 print("Node unavailable, skipping omp runtime fixture")
                 continue
             signal(4)
-            for cmd in ["pwd", "git status", "echo npm test", "cat README.md", "rg 'cargo test'",
+            for cmd in ["cat <<'EOF'\nmake test\nEOF", "cat <<-END\n\tnpm test\n\tEND",
+                        "make --help", "make -n", "xcodebuild -version", "swift test --help",
+                        "docker compose up", "pnpm --filter web lint", "npm run buildinfo",
+                        'echo "hello\nnpm test later\n"', "echo 'hello\ncargo build\n'",
+                        "pwd", "git status", "echo npm test", "cat README.md", "rg 'cargo test'",
                         'echo "OK; npm test later"', "git log --grep='fix; make work'",
                         "cat README.md # ; cargo test", r"echo ok\; npm test later"]:
                 assert not call(tool,cmd), (tool, cmd)
             assert not json.loads(ledger.read_bytes())["state"].get("guardResults")
-            for cmd in ["cargo test", "cd client && npm run build", "/usr/bin/swift test",
+            for cmd in ["env -i MODE=test npm run build", "env -u A cargo test", "mvn clean package",
+                        "pnpm dlx vitest run", "cat <<EOF\nplain\nEOF\ncargo test",
+                        "cat <<< label\nmake test", "npx tsc", "cargo +stable clippy", "cargo bench", "npm run build:prod", "pnpm --filter app build", "pnpm exec vitest run",
+                        "yarn workspace web build", "bun run build", "./gradlew assembleDebug",
+                        "./gradlew :app:testDebugUnitTest", "docker compose up --build",
+                        "docker compose -f local.yml up -d --build", "make --help && cargo test",
+                        "pnpm --filter=web test:ci", "cd 'dir name' && npm run build",
+                        "npm run "+chr(92)+"\nbuild", "cargo test", "cd client && npm run build", "/usr/bin/swift test",
                         "pytest -q", "cd client && KEY= MODE=dev npx vite build --outDir tmp",
                         "env MODE=test npm run build", "npm --prefix app run build",
                         "pnpm -C app build", "echo 'unused; note' && pnpm --dir app test"]:

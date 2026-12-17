@@ -103,6 +103,8 @@ struct Scheduler: Codable {
   var legacyClaudeStarts: [LegacyClaudeStart]?
   var legacyClaudeHolds: [LegacyClaudeHold]?
   var repeatedClaudeHolds: Int?
+  // Subset of final Claude decisions, never additional jobs.
+  var claudeRechecks: GuardRecord?
   var guardAllows: Int?
   var guardHolds: Int?
   var impact: WorkImpact?

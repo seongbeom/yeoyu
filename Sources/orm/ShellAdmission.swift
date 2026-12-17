@@ -70,23 +70,42 @@ final class ShellAdmission {
     let families =
       [
         ("swift", ["build", "test"]), ("cargo", ["build", "test", "check", "bench", "clippy"]),
-        ("go", ["build", "test"]), ("docker", ["build"]), ("cmake", ["--build"]),
+        ("go", ["build", "test"]),
+        ("docker", ["build", "buildx build", "compose build", "compose up --build"]),
+        ("cmake", ["--build"]),
         ("npm", ["test", "t", "run test", "run build", "run-script build", "run-script test"]),
-        ("npx", ["jest", "vitest", "playwright", "tsc"]),
+        ("npx", ["jest", "vitest", "playwright", "tsc", "vite build"]),
+        ("pnpm", ["exec vitest", "exec jest"]), ("vite", ["build"]),
+        ("mvn", ["test", "package"]), ("gradle", ["build", "test"]),
         ("python", ["-m pytest"]), ("python3", ["-m pytest"]),
       ] + ["pnpm", "yarn", "bun"].map { ($0, ["test", "build", "run test", "run build"]) }
     let commands =
       families.flatMap { tool, verbs in verbs.map { tool + " " + $0 } }
       + ["xcodebuild", "pytest", "jest", "vitest", "playwright", "ninja", "make", "ctest", "tsc"]
-    let patterns = commands.map { word in
+    let exact = commands.map { word in
       #"*[[:space:]\;\&\|\(/\'\"]"\#(word)"[[:space:]\;\&\|\)\'\":]*"#
     }.joined(separator: "|")
+    let projects =
+      [
+        #"*[[:space:]/]"gradlew assemble"*"#,
+        #"*[[:space:]/]"gradlew build"*"#, #"*[[:space:]/]"gradlew test"*"#,
+        #"*[[:space:]/]"gradlew :"*":assemble"*"#, #"*[[:space:]/]"gradlew :"*":test"*"#,
+        #"*[[:space:]/]"docker compose up "*"--build"*"#,
+      ]
+      + ["pnpm --filter", "pnpm -C ", "pnpm --dir ", "npm --prefix ", "yarn workspace "].flatMap {
+        prefix in
+        ["build", "test"].map { verb in
+          #"*[[:space:]/]"\#(prefix)"*" \#(verb)"[[:space:]\;\&\|:]*"#
+        }
+      }
+    let patterns = ([exact] + projects).joined(separator: "|")
     let expression = "${\(variable)-}"
     return """
       case " \(expression) " in
         \(patterns))
           case "\(expression)" in
             *[\\;\\&\\|\\`\\$]*|*$'\\n'*) \(check) || exit $? ;;
+            *\\ --help|*\\ --version|xcodebuild\\ -version|make\\ -n) ;;
             rg\\ *|grep\\ *|cat\\ *|git\\ status*|git\\ diff*|git\\ log*|git\\ show*) ;;
             *) \(check) || exit $? ;;
           esac ;;

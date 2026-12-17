@@ -1,4 +1,4 @@
-"""Replay the last single-handler installation with no live tools or user settings."""
+"""Replay a prior single-handler installation with no live tools or user settings."""
 import json
 import os
 from pathlib import Path
@@ -45,4 +45,4 @@ with tempfile.TemporaryDirectory() as tmp:
             assert "claude-single-build </dev/null" in rules[0]["command"]
         assert run("disable", tool, "--confirm").strip() == b"off"
         assert not path.exists() if tool == "omp" else path.read_bytes() == original
-    print("2.18.1 -> candidate: four opt-in migrations and exact restoration OK")
+    print("Previous single handler -> candidate: four opt-in migrations and exact restoration OK")

@@ -16,6 +16,7 @@
 | claude_allows, claude_holds 등 | 도구별 허용 및 보류 응답 증가량. 같은 명령도 재시도할 수 있으므로 작업 수나 성공률을 뜻하지 않습니다. |
 | reason_* | 최근 기록에서 찾은 보류 사유. 표시된 첫 번째 분류를 셉니다. |
 | rapid_reversal, rapid_repeat | Claude 셸의 허용 직후 보류, 또는 연속 보류 사이가 0.4초 미만인 경우. 서로 다른 작업이 겹쳐도 발생하므로 재현해야 합니다. |
+| claude_recheck_allows, claude_recheck_holds | Claude가 자동으로 여유를 다시 확인한 뒤 최종 허용하거나 보류한 응답입니다. 전체 허용·보류에 이미 들어가므로 더하지 않습니다. |
 | repeated_claude_holds | 이전 연결에서 같은 호스트와 사유로 짧게 반복된 보류 응답을 별도로 센 값입니다. 이 항목을 지원하는 빌드에서만 나타납니다. |
 | history_gaps | 마지막으로 처리한 이벤트가 최근 48건에서 사라진 횟수. 사유나 짧은 간격의 중복 징후가 누락될 수 있습니다. |
 | critical, swap_active, cpu_over_90, no_capacity | 메모리 위험, 스왑 변화, CPU 90% 이상, 활성 상태에서 신규 배정 여유가 없는 표본 수 |

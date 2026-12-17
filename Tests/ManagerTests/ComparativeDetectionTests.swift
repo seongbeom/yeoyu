@@ -22,6 +22,13 @@ final class ComparativeDetectionTests: XCTestCase {
     XCTAssertTrue(
       String(decoding: original, as: UTF8.self).contains("protect claude-build </dev/null"))
     try change(false)
+    let last = try JSONSerialization.data(
+      withJSONObject: protectionSettings(codex: false, versionTwo: true),
+      options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted])
+    XCTAssertNotEqual(original, last)
+    try last.write(to: file)
+    try change(false)
+    XCTAssertFalse(fm.fileExists(atPath: file.path))
     let prior = try JSONSerialization.data(
       withJSONObject: protectionSettings(codex: false, previousFilter: true),
       options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted])

@@ -109,6 +109,9 @@ func main() throws -> Int32 {
       "monitor": fresh, "policy": policy.mode, "guardAllows": state?.guardAllows ?? 0,
       "guardHolds": state?.guardHolds ?? 0,
       "repeatedClaudeHolds": state?.repeatedClaudeHolds ?? 0,
+      "claudeRechecks": [
+        "allows": state?.claudeRechecks?.allows ?? 0, "holds": state?.claudeRechecks?.holds ?? 0,
+      ],
       "guardResults": try JSONSerialization.jsonObject(
         with: JSONEncoder().encode(state?.guardResults ?? [:])),
     ]

@@ -18,6 +18,18 @@ final class DisplayTests: XCTestCase {
     XCTAssertEqual(state.waiting, 0)
   }
 
+  func testRetriesAndRepeatedResponsesNeverInflateTotals() {
+    var state = Scheduler()
+    state.guardResults = ["claude": GuardRecord(allows: 4, holds: 1)]
+    state.claudeRechecks = GuardRecord(allows: 3, holds: 1)
+    state.repeatedClaudeHolds = 31
+    let flow = GuardFlow(state)
+    XCTAssertEqual(flow.rechecks.allows, 3)
+    XCTAssertEqual(flow.repeats, 31)
+    XCTAssertEqual(flow.total.allows, 4)
+    XCTAssertEqual(flow.total.holds, 1)
+  }
+
   func testColumnOrderingKeepsMissingDataLastAndSortsAcrossModes() {
     var order = TableOrder(field: ProcessField.memory)
     let first = Group(id: Identity(1, 1), name: "tool 2", count: 1, rss: 200, cpu: 5, managed: true)

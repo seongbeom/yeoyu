@@ -11,6 +11,8 @@ struct GuardFlow {
 
   let rows: [Row]
   let total: GuardRecord
+  let rechecks: GuardRecord
+  let repeats: Int
   init(_ state: Scheduler) {
     var items = GuardSource.allCases.compactMap { source -> Row? in
       guard let record = state.guardResults?[source.rawValue],
@@ -34,6 +36,8 @@ struct GuardFlow {
             allows: total.allows - known.allows, holds: total.holds - known.holds)))
     }
     rows = items
+    rechecks = state.claudeRechecks ?? GuardRecord()
+    repeats = state.repeatedClaudeHolds ?? 0
   }
 }
 
@@ -113,6 +117,16 @@ struct GuardFlowView: View {
           outcome("보류", result.holds, hold)
         }
       }.monospacedDigit()
+      if focus == nil || focus?.id == "claude" {
+        if flow.rechecks.allows + flow.rechecks.holds > 0 {
+          Text("이 중 Claude 자동 재확인 후 허용 \(flow.rechecks.allows)건 · 보류 \(flow.rechecks.holds)건")
+            .font(.caption).monospacedDigit()
+        }
+        if focus?.id == "claude" && flow.repeats > 0 {
+          Text("중복 추정 응답 \(flow.repeats)건은 제외했습니다. 반복되면 Claude Code를 다시 여세요.")
+            .font(.caption).fixedSize(horizontal: false, vertical: true)
+        }
+      }
       if result.holds > 0 {
         Text("보류된 요청은 도구가 다시 시도해야 합니다.").font(.caption)
       }

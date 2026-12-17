@@ -125,6 +125,7 @@ with TemporaryDirectory() as temp:
             updater = pool.submit(update_fixture, 2, expected_start=True)
             fire("independent simultaneous builds", after * 2, (2, 0))
             updater.result()
+            assert json.loads(ledger.read_bytes())["state"]["claudeRechecks"] == {"allows":1, "holds":0}
             assert 3.9 <= time.monotonic() - started < 8
             reset()
             data = json.loads(ledger.read_bytes())
@@ -146,6 +147,7 @@ with TemporaryDirectory() as temp:
             updater = pool.submit(update_fixture, 0.8, pressure=4)
             fire("recovery becomes critical", after, (0, 1))
             updater.result()
+            assert json.loads(ledger.read_bytes())["state"]["claudeRechecks"] == {"allows":0, "holds":1}
             assert "메모리 위험" in json.loads(ledger.read_bytes())["state"]["decisions"][-1]["detail"]
         reset(4)
         fire("critical memory", after, (0, 1))

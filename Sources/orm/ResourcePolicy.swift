@@ -154,6 +154,7 @@ struct ResourcePolicy: Encodable {
           ? Forest().lineage(Identity(getppid())) : []
         let legacy =
           cachedClaude && source == .claude && event == "build" ? LegacyClaudeStart.caller() : nil
+        var waited = false
         let deadline = clock + 10
         while true {
           var retry = false
@@ -170,9 +171,17 @@ struct ResourcePolicy: Encodable {
               requested: legacy?.1)
             // Commit exactly one decision, even if several hosts race for the same slot.
             retry = waitForStart && policy.transient && now < deadline
-            if !retry { scheduler = candidate }
+            if !retry {
+              if waited && source == .claude && policy.mode != "off" {
+                var count = candidate.claudeRechecks ?? GuardRecord()
+                if policy.holding { count.holds += 1 } else { count.allows += 1 }
+                candidate.claudeRechecks = count
+              }
+              scheduler = candidate
+            }
           }
           if !retry { break }
+          waited = true
           // Never keep the ledger locked during a wait or launch any command here.
           Thread.sleep(forTimeInterval: min(0.5, max(0, deadline - clock)))
           guard let fresh = monitoredState(broker), fresh.enabled else {
@@ -237,7 +246,8 @@ extension Broker {
 
 func protectionSettings(
   codex: Bool, includeShell: Bool = false, legacy: Bool = false, plugin: Bool = false,
-  waitCommand: String? = nil, previousClaude: Bool = false, previousFilter: Bool = false
+  waitCommand: String? = nil, previousClaude: Bool = false, previousFilter: Bool = false,
+  versionTwo: Bool = false
 ) -> [String:
   Any]
 {
@@ -257,7 +267,9 @@ func protectionSettings(
     if !previousClaude {
       let check = waitCommand ?? (command + "build")
       let filtered =
-        "if " + GuardSource.buildFilter("tool_input.command", previous: previousFilter)
+        "if "
+        + GuardSource.buildFilter(
+          "tool_input.command", previous: previousFilter, versionTwo: versionTwo)
         + "; then " + check + " </dev/null; fi"
       hooks.append([
         "matcher": "^Bash$",
