@@ -13,9 +13,13 @@
 - Claude 자동 재확인 이후의 허용·보류 건수를 전체 응답의 일부로 표시합니다. 실행 완료 여부는 수집하지 않습니다.
 - [이전 버전 점검과 복구 안내](docs/usability-review-2.18.2.md)
 
+**검증 한계** · 이 버전의 CPU 우선순위 조절 코드는 이전 버전과 같습니다. 실제 Mac에서 기본값 복원과 연결 해제 후 복원은 통과했습니다. [GitHub의 macOS 후보 검사](https://github.com/seongbeom/yeoyu/actions/runs/50059492702)에서는 복원 검사가 실패했습니다. 해당 환경의 원인은 확인 중입니다. 사전 빌드 앱은 Apple 공증을 받지 않았습니다.
+
 ### English
 
 Choose a language in Settings or follow macOS. Core screens support Korean, English, Japanese and Simplified Chinese. Some diagnostics and CLI output remain in Korean. Updated checks detect nested builds and skip printed examples. If Home flags a connection, review the affected rules once and reopen the tool. Updating the app does not edit your tool settings.
+
+The priority controller is unchanged. Priority restoration passed on the physical test Mac but failed on the hosted macOS candidate runner. The cause is unresolved. The app is not notarized by Apple.
 
 ## 2.18.2 · Claude Code 빌드 대기와 메모리 회복 개선
 

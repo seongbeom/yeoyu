@@ -5,19 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>YEOYU</title>
     <sparkle:bundleIdentifier>local.yeoyu.monitor</sparkle:bundleIdentifier>
     <item>
-      <title>YEOYU 2.18.2</title>
-      <sparkle:version>31</sparkle:version>
-      <sparkle:shortVersionString>2.18.2</sparkle:shortVersionString>
+      <title>YEOYU 2.18.3</title>
+      <sparkle:version>32</sparkle:version>
+      <sparkle:shortVersionString>2.18.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <description sparkle:format="plain-text">메모리 주의 상태에서 순간적인 CPU 상승 때문에 빌드가 계속 보류되는 문제를 완화했습니다.
+      <description sparkle:format="plain-text">메인 화면의 톱니바퀴 → 언어에서 macOS 자동 선택과 네 가지 언어를 지원합니다.
 
-Claude Code는 시작 예약과 메모리 회복 중 최대 10초간 자동으로 다시 확인합니다. 위험 상태에서는 계속 보류합니다.
+복합 셸 명령에서 실제 빌드와 단순 조회를 더 정확하게 구분합니다.
 
-기존 사용자는 AI 도구 연결 → 모든 프로젝트 → 규칙 갱신을 승인하고 도구를 다시 여세요. 앱 업데이트만으로 사용자 설정이 바뀌지 않습니다.</description>
-      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.18.2/YEOYU-2.18.2-update.zip" length="5891662" type="application/octet-stream" sparkle:edSignature="IiYQBdrkrSp1an8ZKFmcJYNrz06vNg1QQO/jRhY39OWkerDB8rjOC3R3mlz+57MwiLPhE4q2DSdXGt453koMCA=="></enclosure>
+메인에 연결 확인이 표시되면 규칙 갱신을 승인하고 해당 도구를 다시 여세요. 앱은 도구 설정을 자동 변경하지 않습니다.</description>
+      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.18.3/YEOYU-2.18.3-update.zip" length="6052417" type="application/octet-stream" sparkle:edSignature="R+le00UsNPxfZXS/nN9VGnIhHof7N6BDOO93yzHbCYbmAIjCxFl2JtLvWGrTC1dgixTus39pBeVjDuW8E2WjBg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: nunmUYWPKpx8/Cl5daBEIt0r9B6Gb1VUDsyKceVPy8lqwJTgz2YlaINxgiTTambrmVEUOdHrNWzWtMTLTObdDQ==
-length: 1569
+edSignature: HrGexnqzkMrOtDfM04027rY9obr1wB20YidwXudjPJm2WVxI1AhynPJrFNcG/v0wp6zXzP8qrUr0cCAddq0ZBA==
+length: 1462
 -->

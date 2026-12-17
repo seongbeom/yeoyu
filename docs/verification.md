@@ -8,6 +8,10 @@ macOS 15.5, Apple Silicon, Apple Swift 6.1.2, macOS 15.5 SDK에서 확인했습�
 
 언어 선택과 재시작 복원은 DisplayTests에서 확인합니다. Tests/user_guard.py는 네 도구에서 중첩 셸 명령, 조회, 압력 변화와 설정 복원을 검사합니다.
 
+실제 Apple Silicon Mac에서 배포 바이너리의 우선순위가 31 → 4 → 31로 복원됐습니다. 연결 해제와 모의 부하 회복도 통과했습니다. [GitHub 호스팅 macOS 후보 검사](https://github.com/seongbeom/yeoyu/actions/runs/50059492702)는 별도 프로세스의 우선순위 복원에서 실패했습니다. 원인이 확인될 때까지 이 환경의 복원은 검증되지 않았습니다.
+
+같은 임시 경로에서 두 번 빌드한 ZIP의 189개 항목과 전체 해시가 일치했습니다. 다른 임시 경로에서 빌드한 ZIP은 해시가 달랐습니다. 배포 파일은 공개 릴리스에 첨부한 SHA-256으로 확인하세요. 2.18.0, 2.18.1, 2.18.2의 연결 설정 갱신 및 격리된 테스트 앱의 자동 설치와 재실행을 확인했습니다.
+
 ### 2.18.2 · 빌드 31
 
 Claude 사용자 규칙의 독립적인 두 요청은 한 자리에서 순차 통과합니다. 회복이 지연되면 최대 10초 재확인 후 한 번 보류하고, 위험 단계로 바뀌면 즉시 보류합니다. 로컬 모의 서버와 설치된 Claude Code로 검증하려면 `python3 Tests/claude_offline.py --debug-cli --user-guard --reserved`를 사용하세요.
