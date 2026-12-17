@@ -114,12 +114,29 @@ def check_remote():
     return assets
 
 
+def verify_priority():
+    # Run the exact archive being published. No user settings, sessions or hooks.
+    with tempfile.TemporaryDirectory() as temp:
+        run("ditto", "-x", "-k", DIST / APP, temp)
+        app = Path(temp) / "Yeoyu/Yeoyu.app"
+        run("codesign", "--verify", "--deep", "--strict", "--all-architectures", app)
+        cli = app / "Contents/MacOS/orm"
+        result = json.loads(subprocess.check_output(
+            [cli, "doctor", "--priority"], cwd=temp, timeout=15,
+            env={"HOME": temp, "PATH": "/usr/bin:/bin"}))
+        require(result["normal"] == result["restored"] == 31 and result["background"] == 4
+                and result["disconnectRestored"] and result["staleSkipped"]
+                and result["simulatedPressureCycle"], "Darwin priority restoration failed")
+        print("Packaged app passed normal, background, restoration and disconnect checks")
+
+
 def publish():
     require(output("git", "branch", "--show-current") == "main" and not output("git", "status", "--porcelain"),
             "Commit the release on clean main first")
     require(output("git", "remote", "get-url", "--push", "origin") in (URL, URL + ".git", "git@github.com:" + REPO + ".git"),
             "Unexpected push destination")
     check(DIST)
+    verify_priority()
     head = output("git", "rev-parse", "HEAD")
     run("git", "fetch", "origin", "main")
     run("git", "merge-base", "--is-ancestor", "origin/main", head)

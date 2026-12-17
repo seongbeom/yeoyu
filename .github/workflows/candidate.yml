@@ -16,19 +16,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Run release tests at the default Darwin process priority
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Drop the hosted runner priority boost for this job only.
-          inherited=$(/bin/ps -o nice= -p "$$")
-          echo "Inherited nice value $inherited"
-          priority=()
-          if (( inherited < 0 )); then
-            priority=(/usr/bin/nice -n "$((-inherited))")
-          fi
-          "${priority[@]}" python3 Tests/priority_host.py
-          exec "${priority[@]}" ./verify.sh --release
+      - name: Test packaging and the runner's native Darwin priority policy
+        run: ./verify.sh --hosted-candidate
       - name: Replay all three previous hook formats
         shell: bash
         run: |

@@ -110,6 +110,11 @@ Path(sys.argv[1]+'.done').write_text(json.dumps(r.ru_utime + r.ru_stime))
     ready = trial("recovered", 2)
     assert (base[0], serial[0], ready[0]) == (2, 1, 2)
     assert 0 < serial[1] < base[1] * 0.8
+    if sys.argv[1:] == ["--hosted-candidate"]:
+        # The native policy was exercised by priority_host.py. Only a physical
+        # release check may certify restoration for a published archive.
+        print("Hosted candidate only. No release certification.")
+        sys.exit(0)
     probe = run("doctor", "--priority")
     assert probe["normal"] == probe["restored"] == 31 and probe["background"] == 4
     assert probe["disconnectRestored"] and probe["staleSkipped"] and probe["simulatedPressureCycle"]
