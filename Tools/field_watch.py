@@ -54,6 +54,8 @@ def observe(previous, state, boot, now):
     counts["swap_active"] += int(bool(state.get("pressureHistory", {}).get("swapActive")))
     counts["cpu_over_90"] += int(sample.get("cpu", -1) >= 90)
     counts["no_capacity"] += int(state.get("capacity") == 0 and state["enabled"])
+    counts["recovering"] += int((state.get("memoryRecovery") or 0) > 0)
+    counts["adjusting"] += int(state.get("relief", {}).get("active", 0) > 0)
     # Absolute counters never enter the report. Restart and sampling gaps
     # establish a fresh baseline instead of attributing history to one minute.
     raw = {tool + "_" + event: state.get("guardResults", {}).get(tool, {}).get(event, 0)
@@ -61,7 +63,7 @@ def observe(previous, state, boot, now):
     for event in ("allows", "holds"):
         raw["claude_recheck_" + event] = state.get("claudeRechecks", {}).get(event, 0)
     raw["repeated_claude_holds"] = state.get("repeatedClaudeHolds", 0)
-    for name in ("lowered", "restored", "failures"):
+    for name in ("lowered", "restored", "ended", "failures"):
         raw[name] = state.get("relief", {}).get(name, 0)
     events = state.get("decisions", [])
     fresh = previous.get("boot") == boot and 0 < now - previous.get("at", 0) <= 150
@@ -117,8 +119,13 @@ def sample():
     stats, cursor = observe(data.get("cursor", {}), state, boot, now)
     daily[str(today)] = dict(Counter(daily.get(str(today), {})) + stats)
     daily = {d: item for d, item in daily.items() if str(today-timedelta(days=29)) <= d <= str(today)}
+    # Epoch buckets keep repeated local hours separate during DST changes.
+    hour = int(now // 3600)
+    hourly = data.get("hourly", {})
+    hourly[str(hour)] = dict(Counter(hourly.get(str(hour), {})) + stats)
+    hourly = {h: item for h, item in hourly.items() if hour - 71 <= int(h) <= hour}
     with tempfile.NamedTemporaryFile(dir=ROOT, delete=False, mode="w") as f:
-        json.dump({"daily": daily, "cursor": cursor, "updated": int(now)}, f, sort_keys=True)
+        json.dump({"daily": daily, "hourly": hourly, "cursor": cursor, "updated": int(now)}, f, sort_keys=True)
     os.replace(f.name, path)
 
 
@@ -132,6 +139,13 @@ def main(mode):
         sample()
         return 0
     data = json.loads((ROOT / "totals.json").read_bytes())
+    if mode == "hourly":
+        hour = int(time.time() // 3600)
+        rows = {datetime.fromtimestamp(int(h) * 3600).astimezone().isoformat(): counts
+                for h, counts in data.get("hourly", {}).items() if hour - 71 <= int(h) <= hour}
+        print(json.dumps({"updated": datetime.fromtimestamp(data["updated"]).isoformat(),
+                          "hourly": rows}, indent=2, sort_keys=True))
+        return 0
     if mode == "report":
         print(json.dumps({"updated": datetime.fromtimestamp(data["updated"]).isoformat(),
                           "daily": data["daily"]}, indent=2, sort_keys=True))
