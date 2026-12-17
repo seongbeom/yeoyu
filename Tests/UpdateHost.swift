@@ -3,7 +3,10 @@ import AppKit
 
 let clockStart = Date()
 var clock: Double { Date().timeIntervalSince(clockStart) }
-struct Scheduler { let jobs: [Int] }
+struct Scheduler {
+  let jobs: [Int]
+  let guardSlots: Int
+}
 
 @main
 @MainActor final class UpdateHost: NSObject, NSApplicationDelegate {
@@ -28,7 +31,8 @@ struct Scheduler { let jobs: [Int] }
     updates.start(item: entry)
     Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
       Task { @MainActor in
-        self.updates.sample(Scheduler(jobs: clock < 6 ? [1] : []), interacting: false)
+        self.updates.sample(
+          Scheduler(jobs: clock < 3 ? [1] : [], guardSlots: clock < 6 ? 1 : 0), interacting: false)
         if clock > 60 { NSApp.terminate(nil) }
       }
     }

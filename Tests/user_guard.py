@@ -104,11 +104,16 @@ if(reply) console.log(JSON.stringify(reply))
                 print("Node unavailable, skipping omp runtime fixture")
                 continue
             signal(4)
-            for cmd in ["pwd","git status","echo npm test","cat README.md","rg 'cargo test'"]:
-                assert not call(tool,cmd)
+            for cmd in ["pwd", "git status", "echo npm test", "cat README.md", "rg 'cargo test'",
+                        'echo "OK; npm test later"', "git log --grep='fix; make work'",
+                        "cat README.md # ; cargo test", r"echo ok\; npm test later"]:
+                assert not call(tool,cmd), (tool, cmd)
             assert not json.loads(ledger.read_bytes())["state"].get("guardResults")
-            for cmd in ["cargo test","cd client && npm run build","/usr/bin/swift test","pytest -q","cd client && KEY= MODE=dev npx vite build --outDir tmp"]:
-                assert "YEOYU" in call(tool,cmd)
+            for cmd in ["cargo test", "cd client && npm run build", "/usr/bin/swift test",
+                        "pytest -q", "cd client && KEY= MODE=dev npx vite build --outDir tmp",
+                        "env MODE=test npm run build", "npm --prefix app run build",
+                        "pnpm -C app build", "echo 'unused; note' && pnpm --dir app test"]:
+                assert "YEOYU" in call(tool,cmd), (tool, cmd)
             assert "YEOYU" in call(tool,secret,True)
             assert "YEOYU" in call(tool,"npm test " + secret + " $(touch SHOULD_NOT_RUN)")
             assert not (work / "SHOULD_NOT_RUN").exists()

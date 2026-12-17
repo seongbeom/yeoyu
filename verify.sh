@@ -14,6 +14,7 @@ mkdir -p .integration
 YEOYU_TEST_SCREENSHOTS="$PWD/.integration" swift test -j "${YEOYU_BUILD_JOBS:-2}" -Xswiftc -warnings-as-errors
 python3 Tests/selective.py --debug
 python3 Tests/user_guard.py --debug
+python3 Tests/claude_upgrade.py --debug
 python3 -IB Tests/field_watch.py
 python3 Tests/docs.py
 python3 Tests/verify_feed.py

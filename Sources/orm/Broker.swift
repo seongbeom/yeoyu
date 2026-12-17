@@ -45,6 +45,30 @@ struct Broker {
   }
   var directory = Broker.defaultDirectory
 
+  static let ledgerLimit = 8_388_608
+
+  // Both snapshot readers and writers validate the opened object. Only a
+  // missing file may initialize a new ledger. Never overwrite a failed read.
+  func ledgerBytes() throws -> Data? {
+    let fd = open(
+      directory.appendingPathComponent("ledger-v1.json").path,
+      O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+    if fd < 0 && errno == ENOENT { return nil }
+    let invalid = Problem("상태 파일의 형식, 소유자, 권한 또는 크기를 확인하세요.")
+    guard fd >= 0 else { throw invalid }
+    let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    var st = stat()
+    // An atomic replacement can unlink an already-open snapshot. Its inode
+    // is still valid for reading. Reject objects with additional hard links.
+    guard fstat(fd, &st) == 0, st.st_mode & S_IFMT == S_IFREG, st.st_uid == getuid(),
+      st.st_nlink <= 1, st.st_mode & 0o022 == 0,
+      st.st_size > 0, st.st_size < Self.ledgerLimit,
+      let bytes = try handle.read(upToCount: Int(st.st_size) + 1),
+      bytes.count == st.st_size
+    else { throw invalid }
+    return bytes
+  }
+
   // One serialized local state machine. Any app/CLI process may serve the
   // next turn. A fixed inode protects read -> sample -> mutate -> rename.
   // Never hold the lock across process waits, network or agent notification.
@@ -71,9 +95,11 @@ struct Broker {
       0o600)
     guard fd >= 0 else { throw Problem("중재기 잠금을 열 수 없습니다.") }
     defer { close(fd) }
-    guard flock(fd, LOCK_EX) == 0 else { throw Problem("중재기 잠금 실패") }
+    guard fstat(fd, &st) == 0, st.st_mode & S_IFMT == S_IFREG, st.st_uid == getuid(),
+      st.st_nlink == 1, st.st_mode & 0o022 == 0, flock(fd, LOCK_EX) == 0
+    else { throw Problem("중재기 잠금 실패") }
     let file = directory.appendingPathComponent("ledger-v1.json")
-    let old = fm.fileExists(atPath: file.path) ? try Data(contentsOf: file) : nil
+    let old = try ledgerBytes()
     let now = clock
     var state = Scheduler()
     if let old {
@@ -120,6 +146,9 @@ struct Broker {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
     let updated = try encoder.encode(Ledger(boot: bootID, state: state))
+    guard updated.count < Self.ledgerLimit else {
+      throw Problem("상태 파일 크기 제한에 도달했습니다. 기존 파일을 유지합니다.")
+    }
     if old != updated {
       try updated.write(to: file, options: .atomic)
       try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)

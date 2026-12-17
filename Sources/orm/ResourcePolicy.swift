@@ -195,14 +195,7 @@ extension Broker {
     guard lstat(directory.path, &dir) == 0, dir.st_mode & S_IFMT == S_IFDIR, dir.st_uid == getuid(),
       dir.st_mode & 0o077 == 0
     else { return nil }
-    let fd = open(
-      directory.appendingPathComponent("ledger-v1.json").path,
-      O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-    guard fd >= 0 else { return nil }
-    let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-    var st = stat()
-    guard fstat(fd, &st) == 0, st.st_mode & S_IFMT == S_IFREG, st.st_uid == getuid(),
-      st.st_size < 8_388_608, let data = try? file.readToEnd(),
+    guard let data = try? ledgerBytes(),
       let saved = try? JSONDecoder().decode(Ledger.self, from: data)
     else { return nil }
     // Some read-only shell sandboxes deny kern.bootsessionuuid. Only the
@@ -219,7 +212,7 @@ extension Broker {
 
 func protectionSettings(
   codex: Bool, includeShell: Bool = false, legacy: Bool = false, plugin: Bool = false,
-  waitCommand: String? = nil, previousClaude: Bool = false
+  waitCommand: String? = nil, previousClaude: Bool = false, previousFilter: Bool = false
 ) -> [String:
   Any]
 {
@@ -239,7 +232,7 @@ func protectionSettings(
     if !previousClaude {
       let check = waitCommand ?? (command + "build")
       let filtered =
-        "if " + GuardSource.buildFilter("tool_input.command")
+        "if " + GuardSource.buildFilter("tool_input.command", previous: previousFilter)
         + "; then " + check + " </dev/null; fi"
       hooks.append([
         "matcher": "^Bash$",

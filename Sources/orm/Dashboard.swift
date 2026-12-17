@@ -568,7 +568,7 @@ struct Dashboard: View {
             Color.accentColor)
           VStack(alignment: .leading, spacing: 3) {
             Text(signal.title).font(.headline)
-            Text(signal.detail(jobs: state.jobs.count)).font(.callout)
+            Text(signal.detail(jobs: state.pendingForUpdate)).font(.callout)
           }
           Spacer()
           if case .available = signal {

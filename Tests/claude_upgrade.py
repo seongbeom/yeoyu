@@ -1,25 +1,33 @@
 """Run with paths to the 2.18.0 and candidate ZIP installations' yeoyu executables.
 
-Exercises a real upgrade in a private HOME. No Claude account, model or user
+Use --debug for a small cached-handler replay without any release downloads.
+The two-path mode exercises a real upgrade in a private HOME. No Claude account, model or user
 command runs. Simulate an older host that dispatches every rule for one event.
 """
 import fcntl
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
 
-old, candidate = (Path(arg).resolve(strict=True) for arg in sys.argv[1:])
+debug = sys.argv[1:] == ["--debug"]
+if debug:
+    candidate = (Path(__file__).resolve().parents[1] / ".build/debug/orm").resolve(strict=True)
+    old = candidate
+else:
+    old, candidate = (Path(arg).resolve(strict=True) for arg in sys.argv[1:])
 with TemporaryDirectory() as temp:
     home = Path(temp)
     env = {"HOME": temp, "PATH": "/usr/bin:/bin"}
     cli = home / "MacOS/orm"
     cli.parent.mkdir()
-    (home / "Frameworks").symlink_to(old.parent.parent / "Frameworks")
+    if not debug:
+        (home / "Frameworks").symlink_to(old.parent.parent / "Frameworks")
     state = home / "Library/Application Support/Yeoyu"
     ledger = state / "ledger-v1.json"
 
@@ -73,16 +81,22 @@ with TemporaryDirectory() as temp:
 
     install(old)
     run("connect", "enable", "claude", "--confirm")
-    before = handlers()
-    assert len(before) == 32
+    if debug:
+        # Model an already open host. Only the fixed category reaches the CLI.
+        command = shlex.quote(str(cli)) + " protect claude-build </dev/null"
+        before = [{"command": command}] * 4
+    else:
+        before = handlers()
+        assert len(before) == 32
     reset()
     with (state / "dashboard.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        fire("2.18.0", before, (1, 31))
-        install(candidate)
-        assert json.loads(run("connect", "status"))["claude"] == "repair"
-        assert handlers() == before
-        assert run("connect", "repair", "claude", "--confirm").strip() == b"installed"
+        if not debug:
+            fire("2.18.0", before, (1, 31))
+            install(candidate)
+            assert json.loads(run("connect", "status"))["claude"] == "repair"
+            assert handlers() == before
+            assert run("connect", "repair", "claude", "--confirm").strip() == b"installed"
         after = handlers()
         assert len(after) == 1
         reset()
@@ -92,7 +106,7 @@ with TemporaryDirectory() as temp:
         reset(4)
         fire("critical memory", after, (0, 1))
         reset(4)
-        fire("cached critical", before, (0, 1), denials=32)
-        assert json.loads(ledger.read_bytes())["state"]["repeatedClaudeHolds"] == 31
+        fire("cached critical", before, (0, 1), denials=len(before))
+        assert json.loads(ledger.read_bytes())["state"]["repeatedClaudeHolds"] == len(before) - 1
         reset(4)
         fire("light query", after, (0, 0), "pwd")

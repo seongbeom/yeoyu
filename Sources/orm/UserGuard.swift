@@ -22,25 +22,39 @@ extension GuardSource {
     "npx vite build", "vite build", "mvn test", "mvn package", "npx jest", "npx playwright test",
     "npx vitest",
   ]
-  static var pattern: String {
+  // Keep the 2.18.1 spelling for byte-exact project hook removal.
+  static func shellPattern(previous: Bool = false) -> String {
     let choices = builds.map { $0.replacingOccurrences(of: " ", with: "[[:blank:]]+") }
       .joined(separator: "|")
-    return #"(^|[;&|])[[:blank:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:];&|]*[[:blank:]]+)*"#
-      + #"([^[:space:];&|]*/)?("# + choices + #")([[:space:];&|]|$)"#
+    let assign = #"([A-Za-z_][A-Za-z0-9_]*=[^[:space:];&|]*[[:blank:]]+)*"#
+    let path = #"([^[:space:];&|]*/)?"#
+    let end = #"([[:space:];&|]|$)"#
+    if previous {
+      return #"(^|[;&|])[[:blank:]]*"# + assign + path + "(" + choices + ")" + end
+    }
+    // Both grep -E and the omp extension use this subset. Skip complete
+    // quoted segments and escaped separators before testing a command start.
+    let segment = ##"([^"'\\#;&|]|\\.|'[^']*'|"([^"\\]|\\.)*")"##
+    let start = "^((" + segment + ")*[;&|])*[[:blank:]]*"
+    let env = "(" + path + "env[[:blank:]]+" + assign + ")?"
+    let project =
+      #"(npm[[:blank:]]+--prefix|pnpm[[:blank:]]+(-C|--dir))[[:blank:]]+"#
+      + #"[^[:space:];&|]+[[:blank:]]+(run[[:blank:]]+)?(build|test)"#
+    return start + assign + env + path + "(" + choices + "|" + project + ")" + end
   }
 
   // One shell handler per event. Hosts that ignore per-handler "if" would
   // otherwise reserve a slot and immediately reject the very same tool call.
   // The host shell filters stdin locally. Only a fixed event reaches YEOYU.
-  static func buildFilter(_ field: String) -> String {
+  static func buildFilter(_ field: String, previous: Bool = false) -> String {
     "/usr/bin/plutil -extract " + field + " raw -o - - 2>/dev/null"
-      + " | LC_ALL=C /usr/bin/grep -Eq " + quote(pattern)
+      + " | LC_ALL=C /usr/bin/grep -Eq " + quote(shellPattern(previous: previous))
   }
 
   func registration(binary: String) throws -> Data {
     if self == .omp {
       let path = String(decoding: try JSONEncoder().encode(binary), as: UTF8.self)
-      let pattern = Self.pattern.replacingOccurrences(of: "[:blank:]", with: " " + #"\t"#)
+      let pattern = Self.shellPattern().replacingOccurrences(of: "[:blank:]", with: " " + #"\t"#)
         .replacingOccurrences(of: "[:space:]", with: #"\s"#)
         .replacingOccurrences(of: "/", with: #"\/"#)
       return Data(

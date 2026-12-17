@@ -1,5 +1,9 @@
 import Foundation
 
+extension Scheduler {
+  var pendingForUpdate: Int { jobs.count + guardSlots }
+}
+
 struct InstallWindow {
   private(set) var clearSince: Double?
   mutating func ready(jobs: Int, interacting: Bool, now: Double) -> Bool {
@@ -28,7 +32,7 @@ enum UpdateSignal: Equatable {
     switch self {
     case .available: return "변경 사항과 설치 방법을 확인하세요."
     case .ready(_, true): return "이미 받은 업데이트는 앱 종료 시 설치될 수 있습니다."
-    case .ready where jobs > 0: return "연결된 작업 \(jobs)건이 끝나면 설치를 진행합니다."
+    case .ready where jobs > 0: return "작업과 시작 예약 \(jobs)건이 정리되면 설치를 진행합니다."
     case .ready: return "다른 앱으로 전환하세요. 작업과 창 사용이 10초간 없으면 다시 열립니다."
     }
   }
@@ -108,7 +112,7 @@ enum UpdateSignal: Equatable {
     // retain their leases even when the user explicitly quits the dashboard.
     func sample(_ scheduler: Scheduler, interacting: Bool) {
       guard let install = resume, !automatic || enabled else { return }
-      if window.ready(jobs: scheduler.jobs.count, interacting: interacting, now: clock) {
+      if window.ready(jobs: scheduler.pendingForUpdate, interacting: interacting, now: clock) {
         resume = nil
         readyVersion = nil
         foundVersion = nil
