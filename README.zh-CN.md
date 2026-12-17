@@ -6,11 +6,11 @@
 
 YEOYU 是一款免费开源的 Mac 菜单栏应用，适用于 Claude Code、Codex CLI、Antigravity (agy) 和 omp。按会话查看 CPU 和内存占用，持续高负载时自动调低部分构建和测试的 CPU 优先级。
 
-macOS 13+ · Apple Silicon & Intel · MIT · [产品介绍](https://seongbeom.github.io/yeoyu/en.html) · [更新说明](CHANGELOG.md) · [ZIP 2.18.2](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.2) · [使用手册](https://seongbeom.github.io/yeoyu/manual.zh-CN.html) · [PDF](output/pdf/Yeoyu-Manual-zh-CN.pdf)
+macOS 13+ · Apple Silicon & Intel · MIT · [产品介绍](https://seongbeom.github.io/yeoyu/en.html) · [更新说明](CHANGELOG.md) · [ZIP 2.18.3](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3) · [使用手册](https://seongbeom.github.io/yeoyu/manual.zh-CN.html) · [PDF](output/pdf/Yeoyu-Manual-zh-CN.pdf)
 
 如果已连接 Claude Code，在 **AI 도구 연결 → 모든 프로젝트** 中看到 **규칙 갱신** 时，请确认修复并重新打开 Claude Code。应用更新不会自动改写用户设置。 Claude Code 在启动名额被占用或内存恢复期间会自动复查，最长 10 秒。
 
-**开发版语言设置** — 主页齿轮 → **语言**，可选择韩语、英语、日语或简体中文。**macOS · Auto** 在启动时采用系统首选语言。菜单、主页、设置和连接提示支持切换，部分诊断与 CLI 输出仍为韩语。2.18.2 尚无此选项。
+**语言设置** — 主页齿轮 → **语言**，可选择韩语、英语、日语或简体中文。**macOS · Auto** 在启动时采用系统首选语言。菜单、主页、设置和连接提示支持切换，部分诊断与 CLI 输出仍为韩语。
 
 ## Homebrew · 安装
 
@@ -24,11 +24,10 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"
 
 **Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
 
-## YEOYU 2.18.2 · 发布
+## YEOYU 2.18.3 · 发布
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
-  <img src="docs/sessions.png" alt="各 AI 的 CPU 和内存用量、等待原因及调整前后的变化">
+  <img src="docs/sessions-zh-CN.png" alt="各 AI 的 CPU 和内存用量、等待原因及调整前后的变化">
 </picture>
 
 点击工具名称即可查看开机以来允许和暂缓的请求数。在设置中打开更新提醒，新版本可用时，菜单栏会显示箭头，主界面会显示提示。图中的 2.19.0 仅为示例。
@@ -84,13 +83,13 @@ open dist/Yeoyu/Yeoyu.app
 
 打开应用后，监测会立即开始。关闭窗口后，菜单栏仍会显示 **运行中或等待中的任务数**。退出应用后，CLI 仍可独立使用。
 
-目前应用界面和随附的 PDF 使用韩语。要启动已安装的智能体，请依次选择 **도구 실행**（启动工具）→ **폴더 선택**（选择文件夹）→ **실행**（运行）。如果找不到工具，请通过 **CLI 선택**（选择 CLI）指定可执行文件。各个工具需要单独安装和登录。
+随附的 PDF 提供四种语言，部分界面仍使用韩语。要启动已安装的智能体，请依次选择 **도구 실행**（启动工具）→ **폴더 선택**（选择文件夹）→ **실행**（运行）。如果找不到工具，请通过 **CLI 선택**（选择 CLI）指定可执行文件。各个工具需要单独安装和登录。
 
 ## 如何查看自动调度
 
 [菜单](docs/menu.png)显示正在运行的任务数和等待原因。点击列标题可对进程和预测结果排序。并发目标根据 Mac 的状态自动调整，并行构建按工作进程数计算。持续高负载时，系统会降低目标并保留正在运行的任务。连续三次检测到稳定状态后，逐个恢复名额。
 
-点击右上角 **설정**（⌘,），管理自动调节、工具连接、通知、清理及更新。通知和空闲退出请求默认关闭。仅在确认或明确为该会话开启规则后请求正常退出。只有经过选择与确认的缓存和过期 Git 注册记录才会移入废纸篓。[设置界面](docs/settings.png)
+点击右上角 **설정**（⌘,），管理自动调节、工具连接、通知、清理及更新。通知和空闲退出请求默认关闭。仅在确认或明确为该会话开启规则后请求正常退出。只有经过选择与确认的缓存和过期 Git 注册记录才会移入废纸篓。[设置界面](docs/settings-zh-CN.png)
 
 主界面显示优先级调整、等待后分配以及降低并行度的次数。即使其他会话释放了内存，也会将单个会话的内存突增计入预测。[各工具的响应](docs/connections.png)
 
@@ -177,7 +176,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>从本地 ZIP 安装、更新或卸载</summary>
 
-如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.18.2.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
+如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.18.3.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
 
 本地构建仅使用 ad hoc 签名，没有 Developer ID 签名，也未经 Apple 公证。其他 Mac 可能会阻止运行。遇到这种情况，请保留现有安全设置并申请获批的版本。
 

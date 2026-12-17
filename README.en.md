@@ -6,11 +6,11 @@
 
 YEOYU is a free, open-source Mac menu bar app for developers running Claude Code, Codex CLI, Antigravity (agy) and omp. Track CPU and memory by session and automatically lower the priority of selected builds and tests during sustained load.
 
-macOS 13+ · Apple Silicon & Intel · MIT · [Website](https://seongbeom.github.io/yeoyu/en.html) · [Release notes](CHANGELOG.md#english) · [ZIP 2.18.2](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.2) · [Manual](https://seongbeom.github.io/yeoyu/manual.en.html) · [PDF](output/pdf/Yeoyu-Manual-en.pdf)
+macOS 13+ · Apple Silicon & Intel · MIT · [Website](https://seongbeom.github.io/yeoyu/en.html) · [Release notes](CHANGELOG.md#english) · [ZIP 2.18.3](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3) · [Manual](https://seongbeom.github.io/yeoyu/manual.en.html) · [PDF](output/pdf/Yeoyu-Manual-en.pdf)
 
 If Claude Code was connected previously, approve **규칙 갱신** under **AI 도구 연결 → 모든 프로젝트** if shown, then reopen Claude Code. The updater does not edit your settings. Claude Code rechecks temporary start reservations and memory recovery for up to 10 seconds.
 
-**Development build** — Open the gear on Home → **Language**. Choose Korean, English, Japanese or Simplified Chinese. **macOS · Auto** follows preferred languages at launch. This covers menus, Home, settings and connection guidance. Some diagnostics and CLI output remain in Korean. The picker is unavailable in 2.18.2.
+**Language** — Open the gear on Home → **Language**. Choose Korean, English, Japanese or Simplified Chinese. **macOS · Auto** follows preferred languages at launch. This covers menus, Home, settings and connection guidance. Some diagnostics and CLI output remain in Korean.
 
 ## Homebrew · Install
 
@@ -24,11 +24,10 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"
 
 **Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
 
-## YEOYU 2.18.2 · Release
+## YEOYU 2.18.3 · Release
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
-  <img src="docs/sessions.png" alt="YEOYU showing agent activity, wait reasons and changes after scheduling">
+  <img src="docs/sessions-en.png" alt="YEOYU showing agent activity, wait reasons and changes after scheduling">
 </picture>
 
 Select a tool to see allowed and deferred requests since boot. Opt in under Settings → Updates for a menu bar arrow and an in-app banner. Version 2.19.0 below is simulated.
@@ -69,7 +68,7 @@ In a terminal, run `codex`. Choose **Review hooks** at startup or enter `/hooks`
 
 ## Installation and updates
 
-Download the ZIP and checksum from [GitHub Releases](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.2). Verify the matching ZIP and checksum, move the entire extracted Yeoyu folder into place and open Yeoyu.app. This ad hoc build lacks Developer ID signing and Apple notarization. If macOS blocks it, leave your security settings intact.
+Download the ZIP and checksum from [GitHub Releases](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3). Verify the matching ZIP and checksum, move the entire extracted Yeoyu folder into place and open Yeoyu.app. This ad hoc build lacks Developer ID signing and Apple notarization. If macOS blocks it, leave your security settings intact.
 
 Choose **업데이트 확인** or opt into **자동 다운로드 및 설치**. Sparkle checks the signed GitHub Pages feed daily, downloads the update and reopens YEOYU when idle. Automatic installation is off by default. Upgrade manually once from 2.5 or earlier. Run `./verify.sh` before contributing and `./verify.sh --release` before packaging.
 
@@ -86,13 +85,13 @@ open dist/Yeoyu/Yeoyu.app
 
 Monitoring starts as soon as you open the app. Close the window and the menu bar still shows **running or waiting jobs**. You can use the CLI with the app closed.
 
-The app and bundled PDF are currently in Korean. To launch an installed agent, choose **도구 실행** (Launch tools) → **폴더 선택** (Choose folder) → **실행** (Run). If the tool is missing, use **CLI 선택** (Choose CLI) to locate its executable. Each agent handles its own installation and sign-in.
+The manual is available in four languages. Some tool dialogs use Korean. To launch an installed agent, choose **도구 실행** (Launch tools) → **폴더 선택** (Choose folder) → **실행** (Run). If the tool is missing, use **CLI 선택** (Choose CLI) to locate its executable. Each agent handles its own installation and sign-in.
 
 ## Reading automatic scheduling
 
 The [menu](docs/menu.png) shows active jobs and why others wait. Click column headers to sort processes and forecasts. The concurrency target adapts to your Mac and counts each parallel build worker individually. Sustained pressure lowers the target without stopping work. After three stable samples, the target can rise one slot per sample.
 
-Open **설정** at the top right, or press Command-comma, for automatic control, tool integration, alerts, cleanup and updates. Notifications and idle exit requests are opt-in. The app requests a graceful exit only after confirmation or an explicit session rule. Only selected, reviewed cache folders and stale Git registration records can move to Trash. [Settings](docs/settings.png)
+Open **설정** at the top right, or press Command-comma, for automatic control, tool integration, alerts, cleanup and updates. Notifications and idle exit requests are opt-in. The app requests a graceful exit only after confirmation or an explicit session rule. Only selected, reviewed cache folders and stale Git registration records can move to Trash. [Settings](docs/settings-en.png)
 
 The dashboard counts actual priority changes, delayed starts and reduced parallelism. A growing session still contributes to the forecast when another frees memory. [Per-tool guard responses](docs/connections.png)
 
@@ -179,7 +178,7 @@ Preflight hooks and the CLI share one budget. Each approval reserves one slot an
 <details>
 <summary>Install a local ZIP, update or uninstall</summary>
 
-If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.18.2.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
+If you received a build, put the ZIP and its checksum in one directory. Run `shasum -a 256 -c YEOYU-2.18.3.zip.sha256` there. After verification, extract the archive, move the entire `Yeoyu` folder and open `Yeoyu.app`. The CLI links `yeoyu` and `orm` live beside the app.
 
 Local builds are ad hoc signed. They have no Developer ID signature or Apple notarization. Another Mac may block execution. Keep security settings intact and request an approved build if blocked.
 

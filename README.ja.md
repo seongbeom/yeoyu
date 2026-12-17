@@ -6,11 +6,11 @@
 
 YEOYU は Claude Code、Codex CLI、Antigravity（agy）、omp を使う開発者向けの無料のオープンソースアプリです。Mac のメニューバーからセッションごとの CPU とメモリを確認でき、高負荷が続くと一部のビルドの CPU 優先度を下げます。
 
-macOS 13+ · Apple Silicon & Intel · MIT · [製品紹介](https://seongbeom.github.io/yeoyu/en.html) · [変更履歴](CHANGELOG.md) · [ZIP 2.18.2](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.2) · [マニュアル](https://seongbeom.github.io/yeoyu/manual.ja.html) · [PDF](output/pdf/Yeoyu-Manual-ja.pdf)
+macOS 13+ · Apple Silicon & Intel · MIT · [製品紹介](https://seongbeom.github.io/yeoyu/en.html) · [変更履歴](CHANGELOG.md) · [ZIP 2.18.3](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3) · [マニュアル](https://seongbeom.github.io/yeoyu/manual.ja.html) · [PDF](output/pdf/Yeoyu-Manual-ja.pdf)
 
 Claude Code を接続済みで **AI 도구 연결 → 모든 프로젝트** に **규칙 갱신** が表示された場合は、修正を承認し Claude Code を開き直してください。アプリの更新だけで設定は変更されません。 Claude Code は開始枠の予約中やメモリ回復中に最大10秒間再確認します。
 
-**開発版の言語設定** — ホームの歯車 → **言語**で韓国語、英語、日本語、簡体字中国語を選べます。**macOS · Auto** は起動時の優先言語に従います。メニュー、ホーム、設定、連携案内に対応し、一部の診断と CLI 出力は韓国語です。2.18.2 にはこの設定はありません。
+**言語設定** — ホームの歯車 → **言語**で韓国語、英語、日本語、簡体字中国語を選べます。**macOS · Auto** は起動時の優先言語に従います。メニュー、ホーム、設定、連携案内に対応し、一部の診断と CLI 出力は韓国語です。
 
 ## Homebrew · インストール
 
@@ -24,11 +24,10 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"
 
 **Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
 
-## YEOYU 2.18.2 · リリース
+## YEOYU 2.18.3 · リリース
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
-  <img src="docs/sessions.png" alt="AI ごとの CPU とメモリ使用量、待機理由、調整前後の変化">
+  <img src="docs/sessions-ja.png" alt="AI ごとの CPU とメモリ使用量、待機理由、調整前後の変化">
 </picture>
 
 ツールを選ぶと起動後の許可・保留件数を表示します。設定 → アップデートで通知を有効にすると、メニューバーの矢印とメイン画面でお知らせします。2.19.0 は表示例です。
@@ -84,13 +83,13 @@ open dist/Yeoyu/Yeoyu.app
 
 アプリを開くとすぐに計測が始まります。ウインドウを閉じても、メニューバーに **実行中または待機中の件数** が表示されます。アプリを終了しても CLI は使えます。
 
-アプリの表示と付属の PDF は現在韓国語です。インストール済みのエージェントを開くには、**도구 실행**（ツールを起動）→ **폴더 선택**（フォルダを選択）→ **실행**（実行）の順に選びます。ツールが見つからない場合は **CLI 선택**（CLI を選択）から実行ファイルを指定します。各ツールのインストールとログインは個別に行ってください。
+付属の PDF は4言語に対応し、一部の画面には韓国語が残ります。インストール済みのエージェントを開くには、**도구 실행**（ツールを起動）→ **폴더 선택**（フォルダを選択）→ **실행**（実行）の順に選びます。ツールが見つからない場合は **CLI 선택**（CLI を選択）から実行ファイルを指定します。各ツールのインストールとログインは個別に行ってください。
 
 ## 自動調整の見方
 
 [メニュー](docs/menu.png)に実行中の件数と待機理由を表示します。プロセスと予測の表は列見出しで並べ替えられます。並列数の目標は Mac の状態に応じて自動調整され、並列ビルドはワーカーごとに数えます。負荷が続くと実行中の処理を保ったまま目標を下げ、3 回連続で安定すると 1 枠ずつ戻します。
 
-右上の **설정**（⌘,）で自動調整、連携、通知、整理、更新を管理できます。通知とアイドル時の終了要求は初期状態でオフです。確認済みの作業または明示的に予約したセッションだけに通常の終了を要求します。キャッシュと古い Git 登録情報は選択と確認の後でゴミ箱へ移動します。[設定画面](docs/settings.png)
+右上の **설정**（⌘,）で自動調整、連携、通知、整理、更新を管理できます。通知とアイドル時の終了要求は初期状態でオフです。確認済みの作業または明示的に予約したセッションだけに通常の終了を要求します。キャッシュと古い Git 登録情報は選択と確認の後でゴミ箱へ移動します。[設定画面](docs/settings-ja.png)
 
 メイン画面で優先度の変更、待機後の割り当て、並列数の削減を確認できます。他のセッションがメモリを解放しても、急増を予測に反映します。[ツール別の応答](docs/connections.png)
 
@@ -177,7 +176,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>ローカル ZIP のインストール、更新、アンインストール</summary>
 
-ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.18.2.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
+ビルド済みの ZIP とチェックサムファイルを同じフォルダに置き、そこで `shasum -a 256 -c YEOYU-2.18.3.zip.sha256` を実行します。確認後に解凍し、`Yeoyu` フォルダ全体を移動して `Yeoyu.app` を開きます。CLI のリンク `yeoyu` と `orm` はアプリと同じフォルダにあります。
 
 ローカルビルドはアドホック署名のみで、Developer ID 署名と 別の Mac で実行がブロックされた場合は、セキュリティ設定を変更せず、承認済みのビルドを依頼してください。
 

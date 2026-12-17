@@ -88,10 +88,10 @@ article{overflow-wrap:anywhere}pre{overflow-wrap:anywhere}p+p{margin-top:10px}
 <body>
 <nav aria-label="Language"><a lang="ko" hreflang="ko" href="manual.html">한국어</a><a lang="en" hreflang="en" href="manual.en.html">English</a><a lang="ja" hreflang="ja" href="manual.ja.html" aria-current="page">日本語</a><a lang="zh-CN" hreflang="zh-CN" href="manual.zh-CN.html">简体中文</a><a class="pdf" href="https://github.com/seongbeom/yeoyu/raw/refs/heads/main/output/pdf/Yeoyu-Manual-ja.pdf">PDF ↓</a></nav>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">01　/　10</div>
 <h1>メニューバーから始める</h1>
-<p>グラフをクリックするとメイン画面が開きます。右クリックまたは ••• から設定と終了を選べます。アプリの表示は韓国語です。本書では画面上の表記も示します。</p>
+<p>グラフをクリックするとメイン画面が開きます。右クリックまたは ••• から設定と終了を選べます。歯車 → 言語で macOS 自動選択、韓国語、英語、日本語、簡体字中国語を選べます。一部は韓国語です。</p>
 <h2>Homebrew でインストール</h2>
 <p>Apple Silicon または Intel 搭載の macOS 13 以降が対象です。Homebrew はこの Mac でビルドするため Xcode 15 以降が必要です。</p>
 <pre>brew tap seongbeom/yeoyu https://github.com/seongbeom/yeoyu.git &amp;&amp;
@@ -99,14 +99,14 @@ brew install --formula seongbeom/yeoyu/yeoyu &amp;&amp;
 open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <h2>ZIP からインストール</h2>
 <p><a href="https://github.com/seongbeom/yeoyu/releases/latest">GitHub Releases</a> から通常の ZIP とチェックサムを取得し、保存先で次を実行します。OK を確認して展開し、Yeoyu フォルダごと移動して Yeoyu.app を開きます。</p>
-<pre>shasum -a 256 -c YEOYU-2.18.2.zip.sha256</pre>
+<pre>shasum -a 256 -c YEOYU-2.18.3.zip.sha256</pre>
 <aside>ZIP はアドホック署名で Apple の公証はありません。起動できない場合はセキュリティ設定を変えずに Homebrew を使ってください。更新用 ZIP は自動更新専用です。</aside>
 <h2>最初の確認</h2>
 <p>グラフから CPU とメモリを確認できます。新しい作業の開始前に確認するには AI 도구 연결 → 모든 프로젝트 を開き、第7章に進みます。Codex CLI の承認は第10章をご覧ください。</p>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>01　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">02　/　10</div>
 <h1>監視と制御の違い</h1>
 <p>プロセス表の CPU 100% は1コア、上部の概要では Mac 全体を表します。列名をクリックして並べ替え、もう一度押すと順序が逆になります。</p>
@@ -125,7 +125,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>02　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">03　/　10</div>
 <h1>リソース配分の仕組み</h1>
 <p>メニューバーアプリと CLI はローカルのスケジューラとユーザーごとの台帳を共有します。アカウントやネットワークサービスは不要です。</p>
@@ -140,7 +140,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>03　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">04　/　10</div>
 <h1>連携と解除</h1>
 <p>フック追加には確認が必要です。ローカルで種類を判別し、固定した分類だけをアプリに渡します。フックはコマンド本文や会話を YEOYU に送信しません。</p>
@@ -156,7 +156,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>04　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">05　/　10</div>
 <h1>実行前に配分を確認する</h1>
 <p>배정 분석 を開くか、ターミナルで plan を使います。プランはその時点の予測で、コマンド実行や枠の予約は行いません。第2章のシェル変数を使います。</p>
@@ -173,7 +173,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>05　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">06　/　10</div>
 <h1>ストレージと更新</h1>
 <p>디스크 사용량 → 작업 분석 で、検出したプロジェクトと登録済みの Git ワークツリーをディスク使用量で比較します。実行中の作業がない場合はローカルフォルダを選択します。</p>
@@ -190,7 +190,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>06　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">07　/　10</div>
 <h1>普段の AI ツールを接続する</h1>
 <p>セッションが見えてもプロセスを検出しただけです。開始前の確認は別の仕組みです。対応するローカル端末と IDE のシェルで次の手順を実行します。</p>
@@ -207,7 +207,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>07　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">08　/　10</div>
 <h1>複数の AI が同時に動くとき</h1>
 <p>監督下のセッションでは、対象ビルドが空き枠を待てます。ツールの開始前フックが拒否された場合はツール側からの再要求が必要です。</p>
@@ -223,7 +223,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>08　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">09　/　10</div>
 <h1>設定とクリーンアップ</h1>
 <p>右上の 설정 を開くか、ウィンドウがアクティブな状態で ⌘, を押します。メニューバーのアイコンを右クリックすると操作メニューが開きます。</p>
@@ -238,7 +238,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　ユーザーガイドとアーキテクチャ<b>09　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.2</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
 <div class="eyebrow">10　/　10</div>
 <span id="codex-cli"></span><h1>Codex CLI の /hooks はどこに入力するか</h1>
 <p>ターミナル版の Codex CLI でのみ行います。IDE 内チャット、デスクトップのチャット、この Mac の設定を使わないリモート端末は対象外です。</p>

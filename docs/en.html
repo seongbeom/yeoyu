@@ -36,12 +36,12 @@
       "description": "Free, open-source macOS menu bar app for Claude Code, Codex CLI, Antigravity and omp. Track CPU and memory, lower build priority and check new tasks before launch.",
       "operatingSystem": "macOS 13+",
       "applicationCategory": "DeveloperApplication",
-      "softwareVersion": "2.18.2",
-      "downloadUrl": "https://github.com/seongbeom/yeoyu/releases/tag/v2.18.2",
+      "softwareVersion": "2.18.3",
+      "downloadUrl": "https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3",
       "isAccessibleForFree": true,
       "license": "https://github.com/seongbeom/yeoyu/blob/main/LICENSE",
       "sameAs": "https://github.com/seongbeom/yeoyu",
-      "screenshot": "https://seongbeom.github.io/yeoyu/sessions-dark.png",
+      "screenshot": "https://seongbeom.github.io/yeoyu/sessions-en.png",
       "offers": {
         "@type": "Offer",
         "price": 0,
@@ -96,12 +96,12 @@
     <section class="hero" id="tour">
       <div class="wrap split">
         <div class="pitch">
-          <a class="preview" href="#release">2.18.2 <span>→</span></a>
+          <a class="preview" href="#release">2.18.3 <span>→</span></a>
           <h1>More agents.<br><em>Room to work.</em></h1>
           <p>YEOYU is a free, open-source macOS menu bar app. See which AI agents use CPU and memory. Lower build priority automatically and connect tools to check new work before it starts.</p>
           <div class="actions">
             <a class="primary" href="#start">Install with Homebrew</a>
-            <a href="https://github.com/seongbeom/yeoyu/releases/tag/v2.18.2">Download ZIP ↗</a>
+            <a href="https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3">Download ZIP ↗</a>
           </div>
           <small>macOS 13+ · Apple Silicon and Intel · MIT</small>
           <p class="supported">Claude Code · Codex CLI · Antigravity · omp</p>
@@ -156,15 +156,15 @@
         </dl>
       </div>
         <figure>
-          <a id="full" href="sessions-dark.png" target="_blank" rel="noopener" aria-label="Open the full screenshot in a new tab">
-            <img id="screen" src="sessions-dark.png" alt="Dashboard showing CPU, memory and interventions by session" fetchpriority="high">
+          <a id="full" href="sessions-en.png" target="_blank" rel="noopener" aria-label="Open the full screenshot in a new tab">
+            <img id="screen" src="sessions-en.png" alt="Dashboard showing CPU, memory and interventions by session" fetchpriority="high">
           </a>
           <div class="selector" role="group" aria-label="Choose an app screenshot">
-            <button aria-pressed="true" data-image="sessions-dark" data-caption="Inspect CPU, memory and priority changes by session.">Dashboard</button>
+            <button aria-pressed="true" data-image="sessions-en" data-caption="Inspect CPU, memory and priority changes by session.">Dashboard</button>
             <button aria-pressed="false" data-image="user-guard" data-caption="Review the tools and files before approving changes.">Connect</button>
             <button aria-pressed="false" data-image="agents-dark" data-caption="Find child processes, listening ports and leftover workers.">Agents</button>
             <button aria-pressed="false" data-image="analysis" data-caption="See concurrency estimates and why jobs wait.">Forecast</button>
-            <button aria-pressed="false" data-image="settings" data-caption="Manage automatic control, integrations, alerts and updates.">Settings</button>
+            <button aria-pressed="false" data-image="settings-en" data-caption="Manage automatic control, integrations, alerts and updates.">Settings</button>
             <button aria-pressed="false" data-image="update-available" data-caption="Example only. Version 2.19.0 shows where to review a new release.">Updates</button>
           </div>
           <figcaption aria-live="polite"><span id="caption">Inspect CPU, memory and priority changes by session.</span> <span>· Sample data</span></figcaption>
@@ -174,25 +174,25 @@
       <div class="wrap">
         <div class="eyebrow">One-time setup</div>
         <h2>Keep working in your terminal.</h2>
-        <p>Open YEOYU to manage CPU priority. Connect your tools to check new requests before they start. The app UI is in Korean.</p>
+        <p>Open YEOYU to manage CPU priority. Connect your tools to check new requests before they start. Choose Language in Settings. Some advanced panels still use Korean.</p>
         <div class="guide">
           <div class="steps" role="group" aria-label="Show a setup step">
-            <button aria-pressed="true" data-image="sessions-dark" data-spot="toolbar">
-              <b>Open AI 도구 연결</b>
+            <button aria-pressed="true" data-image="sessions-en" data-spot="toolbar">
+              <b>Open Connect AI</b>
               Right-click the menu bar graph and choose AI 도구 연결… (Connect AI tools). You can also use the link button at the top of the dashboard.
             </button>
             <button aria-pressed="false" data-image="user-guard" data-spot="tools">
               <b>Choose tools and confirm</b>
               Click 설치된 도구 선택 (Select installed tools). Keep the tools you want, click 선택한 도구 연결…, review the files and confirm with 연결하기.
             </button>
-            <button aria-pressed="false" data-image="sessions-dark" data-spot="reply">
+            <button aria-pressed="false" data-image="sessions-en" data-spot="reply">
               <b>Restart your tool and verify</b>
               Reopen your tool and request a supported task. Check whether its allowed or deferred count increases under 실행 전 확인 on the right.
             </button>
           </div>
           <figure class="guide-picture">
-            <a href="sessions-dark.png" data-spot="toolbar" id="zoom" target="_blank" rel="noopener">
-              <img src="sessions-dark.png" alt="Open AI 도구 연결" id="stepImage">
+            <a href="sessions-en.png" data-spot="toolbar" id="zoom" target="_blank" rel="noopener">
+              <img src="sessions-en.png" alt="Open Connect AI" id="stepImage">
             </a>
             <figcaption>Choose a step to highlight the control. Open the image for a closer look.</figcaption>
           </figure>
@@ -277,7 +277,7 @@
     <section id="start">
       <div class="wrap setup">
         <div>
-          <div class="eyebrow">YEOYU 2.18.2 · macOS 13+</div>
+          <div class="eyebrow">YEOYU 2.18.3 · macOS 13+</div>
           <h2>Install with Homebrew</h2>
           <p>Build for this Mac with Homebrew and Xcode 15 or later. Run in Terminal to open YEOYU.</p>
           <div class="terminal">
@@ -287,7 +287,7 @@ brew install --formula seongbeom/yeoyu/yeoyu &amp;&amp;
 open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
           </div>
           <p class="fine">Homebrew update<br><code>brew update &amp;&amp; brew upgrade seongbeom/yeoyu/yeoyu</code></p>
-          <a class="link" href="https://github.com/seongbeom/yeoyu/releases/tag/v2.18.2">Download ZIP &amp; SHA-256 ↗</a>
+          <a class="link" href="https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3">Download ZIP &amp; SHA-256 ↗</a>
           <p class="fine">The prebuilt ZIP is ad hoc signed and not notarized by Apple. macOS may block it. Keep your security settings intact.</p>
         </div>
         <ol>
@@ -303,8 +303,8 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
     <section class="wrap release" id="release">
       <div>
         <div class="eyebrow">Release notes</div>
-        <h2>YEOYU 2.18.2</h2>
-        <p>Claude Code rechecks temporary start reservations and memory recovery for up to 10 seconds. If prompted, choose ‘규칙 갱신’ to replace older rules, then reopen Claude Code.</p>
+        <h2>YEOYU 2.18.3</h2>
+        <p>Choose one of four languages in Settings. If Home flags a connection, review the rules and reopen that tool. Updated checks distinguish read-only commands from builds.</p>
         <a class="link" href="#evidence">See the memory test ↑</a>
       </div>
       <div>

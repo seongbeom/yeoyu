@@ -2,13 +2,20 @@
 
 [한국어 안내](README.md) · [English](#english) · [공개 버전 목록](https://github.com/seongbeom/yeoyu/releases)
 
-## 다음 버전 준비 중
+## 2.18.3 · 언어 선택과 빌드 검사 개선
+
+- 설정에서 macOS 자동 선택과 한국어·영어·일본어·중국어 간체를 지원합니다. 일부 상세 진단과 CLI 출력은 한국어입니다.
+- 중첩 셸과 명령 치환 안의 빌드를 검사합니다. 예시를 출력하는 명령은 그대로 통과시킵니다.
 
 - 메인 화면에서 도구별 연결 문제를 안내합니다. 사용자가 파일 목록을 검토하면 이전 규칙을 함께 갱신할 수 있습니다. Homebrew에서 새로 연결할 때는 버전 교체 후에도 유효한 경로를 확인합니다.
 - Claude Code, Codex CLI, agy, omp의 사용자 연결에서 모노레포·Gradle·Docker 빌드를 더 많이 인식합니다. 단순 도움말과 버전 조회, 인용된 예시 명령은 건너뜁니다.
 - 새 선별 방식은 기존 사용자의 설정 파일을 자동 변경하지 않습니다. **연결 확인 → 규칙 갱신** 후 도구를 다시 여세요. 변경할 규칙이 없으면 별도 승인이 필요 없습니다.
 - Claude 자동 재확인 이후의 허용·보류 건수를 전체 응답의 일부로 표시합니다. 실행 완료 여부는 수집하지 않습니다.
 - [이전 버전 점검과 복구 안내](docs/usability-review-2.18.2.md)
+
+### English
+
+Choose a language in Settings or follow macOS. Core screens support Korean, English, Japanese and Simplified Chinese. Some diagnostics and CLI output remain in Korean. Updated checks detect nested builds and skip printed examples. If Home flags a connection, review the affected rules once and reopen the tool. Updating the app does not edit your tool settings.
 
 ## 2.18.2 · Claude Code 빌드 대기와 메모리 회복 개선
 
