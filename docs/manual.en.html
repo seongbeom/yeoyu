@@ -88,7 +88,7 @@ article{overflow-wrap:anywhere}pre{overflow-wrap:anywhere}p+p{margin-top:10px}
 <body>
 <nav aria-label="Language"><a lang="ko" hreflang="ko" href="manual.html">한국어</a><a lang="en" hreflang="en" href="manual.en.html" aria-current="page">English</a><a lang="ja" hreflang="ja" href="manual.ja.html">日本語</a><a lang="zh-CN" hreflang="zh-CN" href="manual.zh-CN.html">简体中文</a><a class="pdf" href="https://github.com/seongbeom/yeoyu/raw/refs/heads/main/output/pdf/Yeoyu-Manual-en.pdf">PDF ↓</a></nav>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">01　/　10</div>
 <h1>Start from the menu bar</h1>
 <p>Click the graph once to open the dashboard. Right-click it or use ••• to reach settings and Quit. Gear → Language follows macOS or sets Korean, English, Japanese or Simplified Chinese. Some labels remain in Korean.</p>
@@ -99,14 +99,14 @@ brew install --formula seongbeom/yeoyu/yeoyu &amp;&amp;
 open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <h2>Install the ZIP</h2>
 <p>Download the regular ZIP and its checksum from <a href="https://github.com/seongbeom/yeoyu/releases/latest">GitHub Releases</a>. Run the command below in the download folder. After you see OK, extract the archive, move the whole Yeoyu folder and open Yeoyu.app.</p>
-<pre>shasum -a 256 -c YEOYU-2.18.3.zip.sha256</pre>
+<pre>shasum -a 256 -c YEOYU-2.18.4.zip.sha256</pre>
 <aside>The ZIP has an ad hoc signature and no Apple notarization. If macOS blocks it, leave security settings intact and use Homebrew. The update ZIP is for the updater only.</aside>
 <h2>First check</h2>
 <p>Open the graph to see CPU and memory. To check new work before it starts, choose AI 도구 연결 → 모든 프로젝트 and follow chapter 7. Codex CLI approval is in chapter 10.</p>
 <footer>YEOYU　/　User guide and architecture<b>01　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">02　/　10</div>
 <h1>What the dashboard controls</h1>
 <p>CPU at 100% represents one core in the process table and the whole Mac on the summary card. Click a column heading to sort. Click again to reverse the order.</p>
@@ -125,7 +125,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <footer>YEOYU　/　User guide and architecture<b>02　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">03　/　10</div>
 <h1>How resource allocation works</h1>
 <p>The menu bar app and CLI share a local scheduler and a per-user ledger. This path requires no account or network service.</p>
@@ -140,7 +140,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <footer>YEOYU　/　User guide and architecture<b>03　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">04　/　10</div>
 <h1>Connections and removal</h1>
 <p>YEOYU asks before adding hooks. The local filter checks the event and passes a fixed work category to the app. The hook sends no command text or conversation to YEOYU.</p>
@@ -156,7 +156,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　User guide and architecture<b>04　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">05　/　10</div>
 <h1>Check a plan before launching</h1>
 <p>Open 배정 분석 or use plan in a terminal. A plan is a snapshot. It does not start a command or reserve a slot. Use the shell variable from chapter 2.</p>
@@ -173,7 +173,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　User guide and architecture<b>05　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">06　/　10</div>
 <h1>Storage and software updates</h1>
 <p>Open 디스크 사용량 → 작업 분석. Compare detected projects and registered Git worktrees by allocated size. Select a local folder to inspect a project that has no active tasks.</p>
@@ -190,7 +190,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　User guide and architecture<b>06　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">07　/　10</div>
 <h1>Connect an existing AI workflow</h1>
 <p>A visible session means that YEOYU detected a process. A preflight request is a separate signal. Follow these steps to enable checks in supported local terminals and IDE shells.</p>
@@ -207,7 +207,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　User guide and architecture<b>07　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">08　/　10</div>
 <h1>When several agents start work</h1>
 <p>For selected builds in a supervised session, the shell can wait for capacity. A preflight denial sent to a tool instead requires that tool to request the work again.</p>
@@ -223,7 +223,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　User guide and architecture<b>08　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">09　/　10</div>
 <h1>Settings and cleanup</h1>
 <p>Open 설정 at the top right or press ⌘, in the active window. Right-click the menu bar icon for quick actions.</p>
@@ -238,7 +238,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　User guide and architecture<b>09　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">10　/　10</div>
 <span id="codex-cli"></span><h1>Where to enter /hooks in Codex CLI</h1>
 <p>Use these steps only in the terminal version of Codex CLI. Skip them in IDE chat, desktop chat or a remote shell that does not use this Mac’s settings.</p>

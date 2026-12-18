@@ -2,6 +2,15 @@
 
 [한국어 안내](README.md) · [English](#english) · [공개 버전 목록](https://github.com/seongbeom/yeoyu/releases)
 
+## 2.18.4 · 연결 경고 개선
+
+- Claude Code·Codex·Antigravity에서 다른 설정을 저장하거나 JSON 서식을 바꿔도 현재 앱의 최신 규칙이 일치하면 연결 상태를 유지합니다. 업데이트 후 다시 연결할 필요가 없습니다.
+- 연결 해제 시 나중에 추가한 설정을 보존합니다. 규칙이 중복되거나 바뀐 경우에는 덮어쓰지 않습니다.
+
+### English
+
+Unrelated edits and formatting changes no longer trigger a warning for intact current Claude Code, Codex and Antigravity rules. Disconnect keeps later edits. Duplicate or modified rules are left untouched.
+
 ## 2.18.3 · 언어 선택과 빌드 검사 개선
 
 - 설정에서 macOS 자동 선택과 한국어·영어·일본어·중국어 간체를 지원합니다. 일부 상세 진단과 CLI 출력은 한국어입니다.

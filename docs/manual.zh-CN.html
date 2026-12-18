@@ -88,7 +88,7 @@ article{overflow-wrap:anywhere}pre{overflow-wrap:anywhere}p+p{margin-top:10px}
 <body>
 <nav aria-label="Language"><a lang="ko" hreflang="ko" href="manual.html">한국어</a><a lang="en" hreflang="en" href="manual.en.html">English</a><a lang="ja" hreflang="ja" href="manual.ja.html">日本語</a><a lang="zh-CN" hreflang="zh-CN" href="manual.zh-CN.html" aria-current="page">简体中文</a><a class="pdf" href="https://github.com/seongbeom/yeoyu/raw/refs/heads/main/output/pdf/Yeoyu-Manual-zh-CN.pdf">PDF ↓</a></nav>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">01　/　10</div>
 <h1>从菜单栏开始</h1>
 <p>单击柱状图打开主面板。右键单击图标或选择 ••• 可进入设置或退出。齿轮 → 语言可跟随 macOS 或选择韩语、英语、日语、简体中文。部分内容仍为韩语。</p>
@@ -99,14 +99,14 @@ brew install --formula seongbeom/yeoyu/yeoyu &amp;&amp;
 open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <h2>通过 ZIP 安装</h2>
 <p>从 <a href="https://github.com/seongbeom/yeoyu/releases/latest">GitHub Releases</a> 下载普通 ZIP 和对应校验文件，在下载目录执行下面的命令。显示 OK 后解压，移动整个 Yeoyu 文件夹并打开 Yeoyu.app。</p>
-<pre>shasum -a 256 -c YEOYU-2.18.3.zip.sha256</pre>
+<pre>shasum -a 256 -c YEOYU-2.18.4.zip.sha256</pre>
 <aside>ZIP 使用临时签名，未经 Apple 公证。如果系统阻止启动，请保留安全设置并使用 Homebrew。更新专用 ZIP 仅供更新程序使用。</aside>
 <h2>首次检查</h2>
 <p>打开图表即可查看 CPU 和内存。要在新任务启动前检查资源，请打开 AI 도구 연결 → 모든 프로젝트 并参阅第 7 章。Codex CLI 审批见第 10 章。</p>
 <footer>YEOYU　/　使用手册与系统架构<b>01　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">02　/　10</div>
 <h1>了解面板的控制范围</h1>
 <p>进程表中的 CPU 100% 代表一个核心，顶部概览的 100% 代表整台 Mac。单击列标题排序，再次单击反向排序。</p>
@@ -125,7 +125,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>02　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">03　/　10</div>
 <h1>资源分配架构</h1>
 <p>菜单栏应用和 CLI 共享本机调度器和每位用户独立的记录文件。调度无需账户或网络服务。</p>
@@ -140,7 +140,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>03　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">04　/　10</div>
 <h1>连接与卸载</h1>
 <p>添加钩子前需要确认。本地过滤器检查事件，只向应用传递固定任务类别。钩子不会把命令原文或对话发送给 YEOYU。</p>
@@ -156,7 +156,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>04　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">05　/　10</div>
 <h1>启动前查看分配计划</h1>
 <p>打开 배정 분석 或在终端使用 plan。计划只是当前时刻的预测，不会执行命令或预留资源。请使用第 2 章的终端变量。</p>
@@ -173,7 +173,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>05　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">06　/　10</div>
 <h1>磁盘占用与软件更新</h1>
 <p>打开 디스크 사용량 → 작업 분석，按磁盘实际分配大小比较项目和已注册的 Git 工作树。没有运行任务时也可以选择本地文件夹检查。</p>
@@ -190,7 +190,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>06　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">07　/　10</div>
 <h1>连接常用 AI 工具</h1>
 <p>看到会话表示检测到了进程。启动前检查需要单独连接。按照以下步骤为支持的本地终端和 IDE 终端开启检查。</p>
@@ -207,7 +207,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>07　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">08　/　10</div>
 <h1>多个智能体同时工作时</h1>
 <p>在受管理的会话中，指定构建可以等待空余资源。工具的启动前钩子如果收到拒绝，则需要工具重新发起请求。</p>
@@ -223,7 +223,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>08　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">09　/　10</div>
 <h1>设置与清理</h1>
 <p>单击右上角 설정，或在活动窗口按 ⌘,。右键单击菜单栏图标可打开快捷菜单。</p>
@@ -238,7 +238,7 @@ brew untap seongbeom/yeoyu</pre>
 <footer>YEOYU　/　使用手册与系统架构<b>09　/　10</b></footer>
 </article>
 <article>
-<header><b>YEOYU</b> 여유<span>macOS · 2.18.3</span></header>
+<header><b>YEOYU</b> 여유<span>macOS · 2.18.4</span></header>
 <div class="eyebrow">10　/　10</div>
 <span id="codex-cli"></span><h1>在哪里输入 Codex CLI 的 /hooks</h1>
 <p>以下操作仅适用于终端版 Codex CLI。IDE 内置聊天、桌面聊天以及不使用这台 Mac 配置的远程终端无需执行。</p>

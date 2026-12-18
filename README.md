@@ -6,7 +6,7 @@
 
 YEOYU는 Claude Code, Codex CLI, Antigravity(agy), omp 등 여러 AI를 함께 쓰는 개발자를 위한 무료 오픈소스 macOS 메뉴 막대 앱입니다. 세션별 CPU와 메모리를 보여주고, 과부하가 이어지면 일부 빌드와 테스트의 CPU 우선순위를 낮춥니다.
 
-macOS 13+ · Apple Silicon & Intel · MIT · [제품 소개](https://seongbeom.github.io/yeoyu/) · [매뉴얼](https://seongbeom.github.io/yeoyu/manual.html) · [릴리즈 노트](CHANGELOG.md) · [ZIP 2.18.3](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3)
+macOS 13+ · Apple Silicon & Intel · MIT · [제품 소개](https://seongbeom.github.io/yeoyu/) · [매뉴얼](https://seongbeom.github.io/yeoyu/manual.html) · [릴리즈 노트](CHANGELOG.md) · [ZIP 2.18.4](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.4)
 
 Claude Code를 이미 연결했다면 **AI 도구 연결 → 모든 프로젝트 → 규칙 갱신**이 표시되는지 확인하세요. 표시되면 수정을 승인하고 Claude Code를 다시 여세요. 다른 사용자 설정은 유지합니다. Claude Code는 일시적인 시작 예약이나 메모리 회복 중 최대 10초간 다시 확인합니다.
 
@@ -26,7 +26,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"
 
 **Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
 
-## YEOYU 2.18.3 · 여유
+## YEOYU 2.18.4 · 여유
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/sessions-dark.png">
@@ -122,7 +122,7 @@ flowchart TD
 
 Homebrew판은 앱 내 자동 설치를 사용하지 않습니다. 로컬 팀 번들로 설치한 경우 [이전 탭 제거 안내](Packaging/TEAM.md)를 확인한 뒤 공개판으로 전환하세요.
 
-[GitHub Releases](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.3)에서 일반 ZIP과 체크섬을 받을 수 있습니다. 일반 ZIP과 같은 버전의 체크섬을 확인하고, 압축을 푼 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 여세요. 이 빌드는 Developer ID 서명과 Apple 공증이 없어 다른 Mac에서 차단될 수 있습니다. 보안 설정은 유지하세요.
+[GitHub Releases](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.4)에서 일반 ZIP과 체크섬을 받을 수 있습니다. 일반 ZIP과 같은 버전의 체크섬을 확인하고, 압축을 푼 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 여세요. 이 빌드는 Developer ID 서명과 Apple 공증이 없어 다른 Mac에서 차단될 수 있습니다. 보안 설정은 유지하세요.
 
 자동 설치는 기본으로 꺼져 있습니다. 켜면 Sparkle이 GitHub Pages의 서명된 피드에서 공개된 업데이트를 확인합니다. 2.5 이하에서 처음 전환할 때는 수동 설치가 필요합니다. [설치·업데이트·제거 안내](Packaging/START-KO.txt)
 
@@ -230,7 +230,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>로컬 ZIP 설치, 업데이트, 제거</summary>
 
-빌드한 ZIP과 체크섬 파일을 전달받았다면 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.18.3.zip.sha256`을 실행하세요. 확인 후 압축을 풀고 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 엽니다. 같은 폴더에 CLI 링크 `yeoyu`와 `orm`이 있습니다.
+빌드한 ZIP과 체크섬 파일을 전달받았다면 같은 폴더에 놓고 그 위치에서 `shasum -a 256 -c YEOYU-2.18.4.zip.sha256`을 실행하세요. 확인 후 압축을 풀고 `Yeoyu` 폴더 전체를 옮긴 뒤 `Yeoyu.app`을 엽니다. 같은 폴더에 CLI 링크 `yeoyu`와 `orm`이 있습니다.
 
 로컬 빌드는 ad hoc 서명입니다. Developer ID 서명과 Apple 공증은 없어 다른 Mac에서 실행이 제한될 수 있습니다. 차단되면 보안 설정을 그대로 두고 승인된 배포본을 요청하세요.
 
