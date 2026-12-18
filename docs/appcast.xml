@@ -12,10 +12,10 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <description sparkle:format="plain-text">메인 → 리포트에서 최근 7일의 작업 보류, 우선순위 조절, CPU·메모리 변화를 확인하세요.
 
 도구별 검사 결과와 직접 관리한 작업의 대기 시간을 구분합니다. 집계는 이 Mac에만 보관합니다.</description>
-      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.19.0/YEOYU-2.19.0-update.zip" length="6187177" type="application/octet-stream" sparkle:edSignature="684bHZVTjkMo5zJLkPGmsE3Fz9NiTQ3GNslfDYluEl5+Ol9teVrFkj01iNOBTs2Qg9xWk3qaAfndK6bDwmz4DA=="></enclosure>
+      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.19.0/YEOYU-2.19.0-update.zip" length="6187262" type="application/octet-stream" sparkle:edSignature="7wd2nVxwBoF/MdZ4pUp/oXArYm/xgDqGiPAL2/AFkGi5e+ehuGUVvfRTtZEsj6jQQEICqi5vfE7XSeKPeqCwBQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: GJ9/qLC2M5GyBC7ylTUNg2mdILaqXGdksqNolwxNisYEIbWTeTHsBI2tcE+bu1htLcSbQjEvhfWwpZVr1vhiCw==
+edSignature: GOr1cRtb682FO/8nHPJtUg5fs4n58imyjMrGqTTRwhwADdyPNrW0+db4V+SQMufDl2XkYY+GGpl8nDJ98xNIAg==
 length: 1347
 -->

@@ -3,7 +3,7 @@ class Yeoyu < Formula
   homepage "https://seongbeom.github.io/yeoyu/"
   url "https://github.com/seongbeom/yeoyu/releases/download/v2.19.0/yeoyu-2.19.0.tar.gz"
   version "2.19.0"
-  sha256 "63b4d3e6a420d0f06719a112e6d43bb169e73db7bf67628111bb9a3d5f486b68"
+  sha256 "0f7ec314e13136d7c478c9cb4802e38381f7145e2e617b7fb4e90fddc4e6f2cc"
   license "MIT"
 
   depends_on xcode: ["15.0", :build]
