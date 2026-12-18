@@ -1,9 +1,9 @@
 class Yeoyu < Formula
   desc "Monitor AI coding agents and manage build load on macOS"
   homepage "https://seongbeom.github.io/yeoyu/"
-  url "https://github.com/seongbeom/yeoyu/releases/download/v2.18.4/yeoyu-2.18.4.tar.gz"
-  version "2.18.4"
-  sha256 "709f1e821587f06b18a8fe99b5b5d46f10df6be54c864cba4290fb5219f071ef"
+  url "https://github.com/seongbeom/yeoyu/releases/download/v2.19.0/yeoyu-2.19.0.tar.gz"
+  version "2.19.0"
+  sha256 "63b4d3e6a420d0f06719a112e6d43bb169e73db7bf67628111bb9a3d5f486b68"
   license "MIT"
 
   depends_on xcode: ["15.0", :build]

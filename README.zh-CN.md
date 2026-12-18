@@ -6,7 +6,7 @@
 
 YEOYU 是一款免费开源的 Mac 菜单栏应用，适用于 Claude Code、Codex CLI、Antigravity (agy) 和 omp。按会话查看 CPU 和内存占用，持续高负载时自动调低部分构建和测试的 CPU 优先级。
 
-macOS 13+ · Apple Silicon & Intel · MIT · [产品介绍](https://seongbeom.github.io/yeoyu/en.html) · [更新说明](CHANGELOG.md) · [ZIP 2.18.4](https://github.com/seongbeom/yeoyu/releases/tag/v2.18.4) · [使用手册](https://seongbeom.github.io/yeoyu/manual.zh-CN.html) · [PDF](output/pdf/Yeoyu-Manual-zh-CN.pdf)
+macOS 13+ · Apple Silicon & Intel · MIT · [产品介绍](https://seongbeom.github.io/yeoyu/en.html) · [更新说明](CHANGELOG.md) · [ZIP 2.19.0](https://github.com/seongbeom/yeoyu/releases/tag/v2.19.0) · [使用手册](https://seongbeom.github.io/yeoyu/manual.zh-CN.html) · [PDF](output/pdf/Yeoyu-Manual-zh-CN.pdf)
 
 如果已连接 Claude Code，在 **AI 도구 연결 → 모든 프로젝트** 中看到 **규칙 갱신** 时，请确认修复并重新打开 Claude Code。应用更新不会自动改写用户设置。 Claude Code 在启动名额被占用或内存恢复期间会自动复查，最长 10 秒。
 
@@ -24,7 +24,9 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"
 
 **Homebrew update** · `brew update && brew upgrade seongbeom/yeoyu/yeoyu`
 
-## YEOYU 2.18.4 · 发布
+## YEOYU 2.19.0 · 发布
+
+打开报告，查看最近七天的暂缓次数、优先级调整、CPU 和可用内存变化。  [每日报告示例](docs/daily.png)
 
 <picture>
   <img src="docs/sessions-zh-CN.png" alt="各 AI 的 CPU 和内存用量、等待原因及调整前后的变化">
@@ -176,7 +178,7 @@ yeoyu="$PWD/dist/Yeoyu/yeoyu"
 <details>
 <summary>从本地 ZIP 安装、更新或卸载</summary>
 
-如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.18.4.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
+如果收到了构建产物，请将 ZIP 和校验文件放在同一个目录中，并在该目录运行 `shasum -a 256 -c YEOYU-2.19.0.zip.sha256`。验证通过后解压，移动整个 `Yeoyu` 文件夹，再打开 `Yeoyu.app`。CLI 链接 `yeoyu` 和 `orm` 与应用位于同一目录。
 
 本地构建仅使用 ad hoc 签名，没有 Developer ID 签名，也未经 Apple 公证。其他 Mac 可能会阻止运行。遇到这种情况，请保留现有安全设置并申请获批的版本。
 

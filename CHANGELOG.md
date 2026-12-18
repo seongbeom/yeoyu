@@ -2,6 +2,16 @@
 
 [한국어 안내](README.md) · [English](#english) · [공개 버전 목록](https://github.com/seongbeom/yeoyu/releases)
 
+## 2.19.0 · 일일 리포트
+
+- 메인 → 리포트 또는 메뉴 막대 우클릭 → 일일 리포트에서 최근 7일을 확인합니다. 시간대별 부하와 도구별 통과·보류 건수, 관리 작업의 대기 시간을 보여 줍니다.
+- 우선순위 조절 직전과 약 15초 후의 CPU·여유 메모리를 비교합니다. Mac 전체 측정값에는 다른 작업의 영향도 포함됩니다.
+- 명령이나 프로젝트 이름을 저장하지 않습니다. 숫자 집계는 이 Mac에만 보관합니다.
+
+### English
+
+Open Reports from the main window or right-click the menu bar graph. Compare hourly pressure, per-tool checks, managed wait time and readings before and after priority adjustments. Seven days of numeric summaries stay on this Mac. Changes reflect all activity on the Mac.
+
 ## 2.18.4 · 연결 경고 개선
 
 - Claude Code·Codex·Antigravity에서 다른 설정을 저장하거나 JSON 서식을 바꿔도 현재 앱의 최신 규칙이 일치하면 연결 상태를 유지합니다. 업데이트 후 다시 연결할 필요가 없습니다.

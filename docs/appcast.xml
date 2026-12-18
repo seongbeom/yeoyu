@@ -5,17 +5,17 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>YEOYU</title>
     <sparkle:bundleIdentifier>local.yeoyu.monitor</sparkle:bundleIdentifier>
     <item>
-      <title>YEOYU 2.18.4</title>
-      <sparkle:version>33</sparkle:version>
-      <sparkle:shortVersionString>2.18.4</sparkle:shortVersionString>
+      <title>YEOYU 2.19.0</title>
+      <sparkle:version>34</sparkle:version>
+      <sparkle:shortVersionString>2.19.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <description sparkle:format="plain-text">다른 설정을 저장한 뒤에도 Claude Code·Codex·Antigravity의 최신 연결 규칙이 그대로면 경고가 사라집니다.
+      <description sparkle:format="plain-text">메인 → 리포트에서 최근 7일의 작업 보류, 우선순위 조절, CPU·메모리 변화를 확인하세요.
 
-다시 연결할 필요가 없습니다. 연결 해제 시에도 나중에 추가한 설정을 보존합니다.</description>
-      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.18.4/YEOYU-2.18.4-update.zip" length="6061918" type="application/octet-stream" sparkle:edSignature="XBFiXULZ2PuMAwQr3VQWlxKRlben8xIf9o0mzHzoHElYZMEAiE1YCxZwfR/PyC7FEwu+FgGhSihqc8vf78vYDw=="></enclosure>
+도구별 검사 결과와 직접 관리한 작업의 대기 시간을 구분합니다. 집계는 이 Mac에만 보관합니다.</description>
+      <enclosure url="https://github.com/seongbeom/yeoyu/releases/download/v2.19.0/YEOYU-2.19.0-update.zip" length="6187177" type="application/octet-stream" sparkle:edSignature="684bHZVTjkMo5zJLkPGmsE3Fz9NiTQ3GNslfDYluEl5+Ol9teVrFkj01iNOBTs2Qg9xWk3qaAfndK6bDwmz4DA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: cbY4lGKRqpEmN6V0vz2s0KGs+q5jGrExjfwWRzzKl1L3zic9uISAps0j8NVFjW5Z98fLCRL6fjk9vGmKi0hAAA==
-length: 1346
+edSignature: GJ9/qLC2M5GyBC7ylTUNg2mdILaqXGdksqNolwxNisYEIbWTeTHsBI2tcE+bu1htLcSbQjEvhfWwpZVr1vhiCw==
+length: 1347
 -->
