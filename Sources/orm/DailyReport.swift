@@ -154,7 +154,9 @@ struct ReportRecorder {
       }
       if pending?.visible(at: uptime) == false { pending = nil }
       if stats.lowered > old.values["lowered", default: 0], pending == nil {
-        pending = WorkImpact(.priority, samples: s.samples, now: uptime)
+        // The refresh begins before broker.turn takes its sample. The action
+        // cannot predate that reading, even if the lock took a few milliseconds.
+        pending = WorkImpact(.priority, samples: s.samples, now: max(uptime, sample.time))
       }
     } else {
       pending = nil

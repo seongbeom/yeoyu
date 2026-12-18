@@ -12,7 +12,7 @@ final class DailyReportTests: XCTestCase {
     state.guardResults = ["claude": GuardRecord(allows: 34, holds: 1)]
     func tick(_ t: Int, cpu: Double = 85) {
       let at = Double(t)
-      state.samples.append(Sample(time: at, cpu: cpu, pressure: 1, spare: 4))
+      state.samples.append(Sample(time: at + 0.125, cpu: cpu, pressure: 1, spare: 4))
       recorder.observe(state, stats, now: start.addingTimeInterval(at), uptime: at)
     }
     tick(0)
