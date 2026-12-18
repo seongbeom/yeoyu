@@ -346,9 +346,9 @@ enum InterfaceLanguage: String, CaseIterable {
       "Reconnect tools pointing to the previous app to check new tasks.", "旧アプリを参照するツールは再連携してください。",
       "请重新连接指向旧应用的工具，以检查新任务。"
     ),
-    "설정이 달라져 연결을 확인할 수 없습니다. 파일은 그대로 유지했습니다.": (
-      "Settings changed. Connection unverified. Files were left untouched.",
-      "設定変更により連携を確認できません。ファイルは変更していません。", "设置已更改，无法验证连接。文件保持不变。"
+    "YEOYU 규칙을 확인할 수 없습니다. 연결 확인에서 해당 도구의 파일을 살펴보세요. 설정은 그대로 두었습니다.": (
+      "Cannot verify YEOYU rules. Review the file shown in Connections. Settings were left untouched.",
+      "YEOYU のルールを確認できません。連携画面で対象ファイルを確認してください。設定は変更していません。", "无法验证 YEOYU 规则。请检查连接页面中列出的文件。设置未更改。"
     ),
     "Claude Code가 같은 작업을 여러 번 검사할 수 있습니다. 규칙을 한 개로 합치세요.": (
       "Claude Code may check a task repeatedly. Merge the rules into one.",

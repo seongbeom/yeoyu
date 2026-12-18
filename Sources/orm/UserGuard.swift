@@ -161,6 +161,91 @@ private struct SettingsInsertion {
     return i
   }
 
+  // Split direct members of a validated JSON collection without re-encoding
+  // unrelated values. Reject duplicate keys inside any rule we might remove.
+  func parts(at start: Int) throws -> [Range<Int>] {
+    var ranges = [Range<Int>]()
+    var keys = [Set<String>]()
+    var begin = start + 1
+    var i = start
+    while i < bytes.count {
+      switch bytes[i] {
+      case 123, 91: keys.append([])
+      case 125, 93, 44:
+        if keys.count == 1 {
+          if skip(begin) < i { ranges.append(begin..<i) }
+          if bytes[i] != 44 { return ranges }
+          begin = i + 1
+        }
+        if bytes[i] != 44 { keys.removeLast() }
+      case 34:
+        let quote = i
+        i += 1
+        while i < bytes.count && bytes[i] != 34 {
+          i += bytes[i] == 92 ? 2 : 1
+        }
+        guard i < bytes.count else { throw invalid }
+        let next = skip(i + 1)
+        if next < bytes.count && bytes[next] == 58 {
+          let key = try JSONDecoder().decode(String.self, from: Data(bytes[quote...i]))
+          guard keys[keys.count - 1].insert(key).inserted else { throw invalid }
+        }
+      default: break
+      }
+      i += 1
+    }
+    throw invalid
+  }
+
+  func removing(_ events: Data, agy: Bool) throws -> Data {
+    let root = skip(0)
+    guard let hooks = try member(agy ? "yeoyu" : "hooks", at: root),
+      let array = try member("PreToolUse", at: hooks),
+      bytes.indices.contains(array), bytes[array] == 91,
+      let expected = try JSONSerialization.jsonObject(with: events) as? [[String: Any]]
+    else { throw invalid }
+    let entries = try parts(at: array)
+    var missing = try expected.map {
+      try JSONSerialization.data(withJSONObject: $0, options: .sortedKeys)
+    }
+    var retained = [Range<Int>]()
+    for entry in entries {
+      let value = try JSONSerialization.jsonObject(with: Data(bytes[entry]))
+      let encoded = try JSONSerialization.data(withJSONObject: value, options: .sortedKeys)
+      if let index = missing.firstIndex(of: encoded) {
+        missing.remove(at: index)
+      } else {
+        retained.append(entry)
+      }
+    }
+    guard missing.isEmpty else { throw invalid }
+    var output = Data()
+    func keep(_ ranges: [Range<Int>], in container: Range<Int>) {
+      output.append(contentsOf: bytes[..<container.lowerBound])
+      for (i, range) in ranges.enumerated() {
+        if i > 0 { output.append(44) }
+        output.append(contentsOf: bytes[range])
+      }
+      output.append(contentsOf: bytes[container.upperBound...])
+    }
+    if agy, retained.isEmpty, try parts(at: hooks).count == 1 {
+      let fields = try parts(at: root)
+      guard let first = fields.first, let last = fields.last else { throw invalid }
+      keep(fields.filter { !$0.contains(hooks) }, in: first.lowerBound..<last.upperBound)
+    } else {
+      guard let first = entries.first, let last = entries.last else { throw invalid }
+      keep(retained, in: first.lowerBound..<last.upperBound)
+    }
+    // An extra copy, a modified command or a second installation is ambiguous.
+    let remainder = try JSONSerialization.jsonObject(with: output)
+    let canonical = try JSONSerialization.data(
+      withJSONObject: remainder, options: .withoutEscapingSlashes)
+    for prefix in ["claude", "codex", "agy", "omp"] {
+      guard canonical.range(of: Data(" protect \(prefix)".utf8)) == nil else { throw invalid }
+    }
+    return output
+  }
+
   func insert(_ events: Data, agy: Bool) throws -> (Int, Data) {
     let root = skip(0)
     let key = agy ? "yeoyu" : "hooks"
@@ -311,14 +396,27 @@ struct UserGuard {
     return fragment[first.upperBound...].range(of: marker) != nil
   }
 
+  // Only current JSON registrations at this exact executable can be
+  // reconstructed. Legacy, moved and executable extension files stay strict.
+  private func removingCurrentRules(_ current: Data, _ meta: Receipt) throws -> Data {
+    guard source != .omp, meta.version == Self.ruleVersion,
+      meta.executable == digest(Data(binary.utf8)),
+      (try? JSONSerialization.jsonObject(with: current)) is [String: Any]
+    else { throw conflict }
+    return try SettingsInsertion(bytes: Array(current)).removing(
+      source.registration(binary: binary), agy: source == .agy)
+  }
+
   func status() -> String {
     do {
       guard let dir = try directory(create: false) else { return "off" }
       defer { close(dir) }
       guard let data = try read(dir, receipt) else { return "off" }
       let meta = try JSONDecoder().decode(Receipt.self, from: data)
-      guard let current = try read(dir, name), digest(current) == meta.after else {
-        return "changed"
+      guard let current = try read(dir, name) else { return "changed" }
+      if digest(current) != meta.after {
+        _ = try removingCurrentRules(current, meta)
+        return "installed"
       }
       guard meta.executable == digest(Data(binary.utf8)) else { return "moved" }
       if needsRepair(current, meta) { return "repair" }
@@ -346,6 +444,12 @@ struct UserGuard {
     if !enable || updating {
       guard let old = current, let stamp else { throw conflict }
       let meta = try JSONDecoder().decode(Receipt.self, from: stamp)
+      if !enable && digest(old) != meta.after {
+        let cleaned = try removingCurrentRules(old, meta)
+        try replace(dir, name, old: old, new: cleaned)
+        try replace(dir, receipt, old: stamp, new: nil)
+        return
+      }
       guard digest(old) == meta.after, meta.offset >= 0, meta.offset <= old.count,
         meta.count > 0, meta.count <= old.count - meta.offset
       else { throw conflict }

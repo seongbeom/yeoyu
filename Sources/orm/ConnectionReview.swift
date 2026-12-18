@@ -37,7 +37,7 @@ struct ConnectionReview: Equatable {
       return "이전 앱을 가리키는 연결이 있습니다. 새 작업을 확인할 수 있도록 다시 연결하세요."
     }
     if statuses.values.contains("changed") {
-      return "설정이 달라져 연결을 확인할 수 없습니다. 파일은 그대로 유지했습니다."
+      return "YEOYU 규칙을 확인할 수 없습니다. 연결 확인에서 해당 도구의 파일을 살펴보세요. 설정은 그대로 두었습니다."
     }
     if statuses[.claude] == "repair" {
       return "Claude Code가 같은 작업을 여러 번 검사할 수 있습니다. 규칙을 한 개로 합치세요."

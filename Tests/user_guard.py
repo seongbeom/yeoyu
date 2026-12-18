@@ -181,6 +181,48 @@ if(reply) console.log(JSON.stringify(reply))
             assert dest.read_bytes()==original[tool] and dest.stat().st_mode & 0o777 == 0o640
         else:
             assert not dest.exists()
+    # Host settings editors rewrite whitespace, reorder keys, and insert unrelated hooks.
+    for tool in ("claude", "codex", "agy"):
+        dest = home / paths[tool]
+        assert change(tool) == b"installed"
+        key = "yeoyu" if tool == "agy" else "hooks"
+        updated = json.loads(dest.read_bytes())
+        updated["note"] = "please protect unrelated values"
+        events = updated[key]["PreToolUse"]
+        extra = {"matcher": "Read", "hooks": []}
+        events.insert(1, extra)
+        events.reverse()
+        def check_state(data, expected):
+            dest.write_bytes(data)
+            assert json.loads(run("connect", "status"))[tool] == expected
+            if expected == "changed":
+                change(tool, "disable", ok=False)
+            assert dest.read_bytes() == data
+        edited = json.dumps(updated, sort_keys=True, indent=2).encode()
+        check_state(edited, "installed")
+        check_state(edited.replace(b'"matcher": "^', b'"matcher": "altered', 1), "changed")
+        check_state(edited.replace(b'"matcher": "^', b'"matcher": "x", "matcher": "^', 1), "changed")
+        donor = events[-1]
+        events.append(donor)
+        check_state(json.dumps(updated).encode(), "changed")
+        events.pop()
+        events.pop()
+        check_state(json.dumps(updated).encode(), "changed")
+        dest.write_bytes(edited)
+        assert change(tool, "disable") == b"off"
+        updated[key]["PreToolUse"] = [e for e in events if not e["hooks"]]
+        assert json.loads(dest.read_bytes()) == updated
+        dest.write_bytes(original[tool])
+        if tool == "agy":
+            change(tool)
+            obj = json.loads(dest.read_bytes())
+            obj["extra"] = 123
+            dest.write_text(json.dumps(obj, sort_keys=True))
+            assert change(tool, "disable") == b"off"
+            del obj["yeoyu"]
+            assert json.loads(dest.read_bytes()) == obj
+            dest.write_bytes(original[tool])
+    print("Reformatted settings, unrelated hooks, duplicates, tampering and selective removal OK")
     # Reconstruct the previous many-handler registration in two different
     # user files. Exercise the actual receipt and avoid copying personal settings.
     target = home / paths["claude"]
