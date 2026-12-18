@@ -318,6 +318,19 @@ final class DisplayTests: XCTestCase {
     m.reliefStats = ReliefStats(
       eligibleWorkers: 3, eligibleSessions: 2, agents: 5, active: 2, lowered: 4, restored: 1,
       ended: 1, seconds: 78)
+    m.page = .report
+    for h in 0..<17 {
+      let first = Calendar.current.startOfDay(for: m.updated)
+      let hour = Int(first.timeIntervalSince1970) + 3600 * h
+      m.daily.hours[hour] = [
+        "reason_memory": h % 5, "live": 60, "protected": 60, "native": 1, "waitMs": h * 125,
+        "reduced": h % 2,
+        "claude_allows": h, "codex_holds": h % 5, "lowered": h,
+        "restored": h / 2, "ended": h - h / 2, "pairs": 1, "cpuBefore": 767, "cpuAfter": 685,
+        "freeBefore": 471, "freeAfter": 552, "cpu_over_90": h % 3,
+      ]
+    }
+    try render(Dashboard(m: m), size: NSSize(width: 980, height: 690), name: "daily", dark: false)
     m.page = .analysis
     try render(
       Dashboard(m: m), size: NSSize(width: 1120, height: 812), name: "planning", dark: false)

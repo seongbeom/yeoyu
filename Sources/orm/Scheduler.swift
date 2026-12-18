@@ -98,6 +98,7 @@ struct Scheduler: Codable {
   var shellStarted: Int?
   var shellDelayed: Int?
   var relief: ReliefStats?
+  var holdReasons: [String: Int]?
   var guardResults: [String: GuardRecord]?
   var guardStarts: [Double]?
   var legacyClaudeStarts: [LegacyClaudeStart]?

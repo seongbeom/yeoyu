@@ -58,6 +58,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         ("빌드 · 테스트…", #selector(buildProject), "b"),
         ("도구 실행…", #selector(tools), "n"),
         ("에이전트 보기", #selector(agents), "a"),
+        ("일일 리포트", #selector(dailyReport), ""),
         ("배정 분석 열기", #selector(analyze), ""),
         ("디스크 사용량 열기", #selector(storage), ""),
         ("AI 작업 우선순위 자동 조절", #selector(toggleRelief(_:)), ""),
@@ -288,6 +289,12 @@ final class AppController: NSObject, NSApplicationDelegate {
     monitor.settings = nil
     monitor.guide = false
     monitor.page = .agents
+    present()
+  }
+  @objc func dailyReport() {
+    monitor.settings = nil
+    monitor.guide = false
+    monitor.page = .report
     present()
   }
   @objc func analyze() {

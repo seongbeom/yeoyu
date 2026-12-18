@@ -7,13 +7,15 @@ private let accent = Color(nsColor: .systemBlue)
 private let mist = Color(nsColor: .windowBackgroundColor)
 private let surface = Color(nsColor: .textBackgroundColor)
 
-enum DashboardPage { case live, agents, analysis, disk }
+enum DashboardPage { case live, agents, analysis, report, disk }
 
 final class Monitor: ObservableObject {
   @Published var languageChoice: InterfaceLanguage = .system
   @Published var systemLanguage: InterfaceLanguage = .ko
   var languageChanged: (() -> Void)?
   @Published var scheduler = Scheduler()
+  @Published var daily = DailyReport()
+  private var recorder = ReportRecorder()
   @Published var trend = [Sample]()
   @Published var groups = [Group]()
   @Published var page = DashboardPage.live
@@ -45,7 +47,12 @@ final class Monitor: ObservableObject {
   var lowered = Set<Identity>()
   @Published var reliefEnabled = !UserDefaults.standard.bool(forKey: LiveRelief.preference)
   func shutdown() {
-    queue.sync { relief.stop() }
+    queue.sync {
+      relief.stop()
+      if !capture && !recorder.report.hours.isEmpty {
+        recorder.save(broker.directory.appendingPathComponent("report-v1.json"))
+      }
+    }
   }
   @Published var connectionReview = ConnectionReview()
   @Published var connections = false
@@ -239,6 +246,8 @@ final class Monitor: ObservableObject {
           previous = forest
         }
         let stats = relief.stats
+        let summary =
+          capture ? nil : recorder.refresh(state, stats, directory: broker.directory, uptime: time)
         let loweredKeys = relief.active
         let candidatesNow = relief.candidates
         let result = state
@@ -250,6 +259,7 @@ final class Monitor: ObservableObject {
         DispatchQueue.main.async { [self] in
           busyTools = adviceRevision == guidance.revision ? latestBusy : []
           let state = result
+          if let summary { daily = summary }
           scheduler = state
           priorityImpact?.update(state.samples)
           if stats.lowered > reliefStats.lowered,
@@ -429,12 +439,13 @@ struct Dashboard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: 12) {
+      HStack(spacing: 8) {
         Text("YEOYU").font(.system(size: 17, weight: .bold)).tracking(0.6)
           .accessibilityLabel("YEOYU, 여유").padding(.trailing, 8)
         tab(m.tr("메인"), .live)
         tab(m.tr("에이전트"), .agents)
         tab(m.tr("배정 분석"), .analysis)
+        tab(m.tr("리포트"), .report)
         if m.page == .disk { tab(m.tr("디스크"), .disk) }
         Spacer(minLength: 0)
         Button(m.tr("빌드 · 테스트")) { if !m.capture { ProjectBuild.choose(selection: m.selection) } }
@@ -474,6 +485,8 @@ struct Dashboard: View {
       if let error = m.failure { Text(error).foregroundStyle(.red) }
       if m.page == .agents {
         WatchPane(m: m, growth: m.growth, care: m.care)
+      } else if m.page == .report {
+        ReportPane(m: m)
       } else if m.page == .disk {
         DiskPane(
           model: m.storage,

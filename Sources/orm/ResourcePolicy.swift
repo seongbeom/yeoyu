@@ -62,6 +62,17 @@ struct ResourcePolicy: Encodable {
   private var measured: String?
   private enum CodingKeys: String, CodingKey { case mode, reason, retrySeconds }
 
+  // Keep only one coarse category per final response, never the tool input.
+  static func category(_ reason: String) -> String {
+    if reason.contains("시작 예약") || reason.contains("다른 AI 작업") { return "reservation" }
+    if reason.contains("스왑") { return "swap" }
+    if reason.contains("디스크") || reason.contains("저장 공간") { return "disk" }
+    if reason.contains("메모리") { return "memory" }
+    if reason.contains("CPU") { return "cpu" }
+    if reason.contains("예산") { return "budget" }
+    return "other"
+  }
+
   var guidance: String {
     let context = measured.map { " (" + $0 + ")" } ?? ""
     return "YEOYU · " + reason + context
@@ -495,7 +506,13 @@ extension Scheduler {
     if let source {
       var results = guardResults ?? [:]
       var record = results[source.rawValue] ?? GuardRecord()
-      if policy.holding { record.holds += 1 } else { record.allows += 1 }
+      if policy.holding {
+        record.holds += 1
+        if holdReasons == nil { holdReasons = [:] }
+        holdReasons?[ResourcePolicy.category(policy.reason), default: 0] += 1
+      } else {
+        record.allows += 1
+      }
       results[source.rawValue] = record
       guardResults = results
     }

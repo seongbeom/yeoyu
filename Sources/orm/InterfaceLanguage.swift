@@ -38,6 +38,42 @@ enum InterfaceLanguage: String, CaseIterable {
 
   // Embedded so the command-line build and the app use the same catalog.
   static let catalog: [String: (en: String, ja: String, zh: String)] = [
+    "스왑 급증 표본": ("Swap spikes", "スワップ急増", "交换内存激增"),
+    "신규 배정 중단 표본": ("Zero capacity samples", "新規割当停止", "暂停分配样本"),
+    "관리 작업 대기 합계": ("Managed queue time", "管理対象の合計待ち時間", "托管任务排队总时间"),
+    "병렬도 축소": ("Reduced parallelism", "並列数の削減", "减少并行度"),
+    "보류 이유": ("Hold reasons", "保留理由", "暂缓原因"),
+    "스왑": ("Swap", "スワップ", "交换内存"),
+    "시작 예약": ("Reserved starts", "開始予約", "启动预留"),
+    "세션 예산": ("Session budget", "セッション予算", "会话预算"),
+    "기타": ("Other", "その他", "其他"),
+    "리포트": ("Reports", "レポート", "报告"),
+    "일일 리포트": ("Daily report", "日次レポート", "每日报告"),
+    "오늘": ("Today", "今日", "今天"),
+    "시작 검사": ("Start checks", "開始前チェック", "启动检查"),
+    "통과 횟수": ("Allowed", "許可回数", "通过次数"),
+    "시작 보류 횟수": ("Holds", "保留回数", "暂缓次数"),
+    "우선순위 낮춤 횟수": ("Priority reductions", "優先度の引き下げ", "降低优先级次数"),
+    "복원 횟수": ("Restored", "復元回数", "恢复次数"),
+    "CPU 90% 이상 표본": ("CPU ≥ 90% samples", "CPU 90%以上の標本", "CPU ≥ 90% 样本"),
+    "메모리 위험 표본": ("Critical memory samples", "メモリ危険時の標本", "内存危急样本"),
+    "Claude 재확인 후 통과": ("Claude allowed on retry", "Claude 再確認後に許可", "Claude 复查后通过"),
+    "시간대별 기록": ("Hourly activity", "時間別の記録", "每小时活动"),
+    "도구별 시작 검사": ("Checks by tool", "ツール別チェック", "各工具检查"),
+    "우선순위 조절 전후": ("Before and after priority changes", "優先度調整の前後", "优先级调整前后"),
+    "복원 전 종료": ("Ended before restore", "復元前に終了", "恢复前结束"),
+    "조절 오류": ("Adjustment errors", "調整エラー", "调整错误"),
+    "리포트를 저장하지 못했습니다.": ("Report could not be saved.", "保存できませんでした。", "无法保存报告。"),
+    "아직 비교할 전후 측정값이 없습니다.": ("No paired readings yet.", "比較できる測定値がありません。", "暂无成对测量数据。"),
+    "이 날짜에는 관측 기록이 없습니다.": ("No observations for this date.", "この日の記録はありません。", "当天无观测记录。"),
+    "조절 직전과 약 15초 후의 Mac 전체 평균입니다. 다른 작업의 영향도 포함됩니다.": (
+      "Mac averages before and about 15 seconds later include other activity.",
+      "調整直前と約15秒後のMac全体の平均です。他の作業の影響も含みます。", "调整前与约15秒后的整机均值，包含其他任务的影响。"
+    ),
+    "검사 횟수에는 재시도가 포함됩니다. 약 1분마다 관측하며 빈 시간은 집계하지 않습니다. 이 Mac에 7일간 보관합니다.": (
+      "Checks include retries. Samples are taken about once a minute. Gaps are excluded. Stored on this Mac for seven days.",
+      "再試行を含みます。約1分ごとに観測し、欠測時間を除いてこのMacに7日間保存します。", "检查包含重试。约每分钟采样一次，排除缺失时段，在本机保存七天。"
+    ),
     "자동 재확인": ("Auto retry", "自動再確認", "自动复查"),
     "중복 제외 · 반복되면 Claude Code를 다시 여세요.": (
       "Likely duplicates excluded. Reopen Claude Code if this persists.",
