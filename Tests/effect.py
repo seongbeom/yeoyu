@@ -1,5 +1,8 @@
 """Bounded A/B using real child processes. Only the scheduler samples are synthetic."""
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import os
+import statistics
 import json
 from pathlib import Path
 import subprocess
@@ -72,38 +75,78 @@ r = resource.getrusage(resource.RUSAGE_SELF)
 Path(sys.argv[1]+'.done').write_text(json.dumps(r.ru_utime + r.ru_stime))
 """)
 
+    def restore(snapshot):
+        ledger.unlink(missing_ok=True)
+        run("check")
+        obj = json.loads(ledger.read_text())
+        # Keep this boot's clock and identity, replay the production policy's decisions.
+        state_copy = {**snapshot, "samples": [s.copy() for s in snapshot["samples"]]}
+        offset = obj["state"]["samples"][-1]["time"] - state_copy["samples"][-1]["time"]
+        for sample in state_copy["samples"]:
+            sample["time"] += offset
+        obj["state"] = state_copy
+        ledger.write_text(json.dumps(obj))
+        return state_copy["samples"][-1]["time"]
+
+    def wait_for_exit(children):
+        for child in children:
+            finish(child)
+        return time.monotonic()
+
     def trial(label, cap):
         names = [label + i for i in ("1", "2")]
         commands = [[sys.executable, "-I", "-S", str(worker), name] for name in names]
-        if cap:
+        if isinstance(cap, dict):
+            cap_time = restore(cap)
+        elif cap:
             fixture(cap)
         start = time.monotonic()
         children = ([spawn(exe, "batch", "--max", "2", "--timeout", "5", "--",
                            *commands[0], ":::", *commands[1])] if cap
                     else [spawn(*cmd) for cmd in commands])
         peak_kib = peak_count = 0
-        while any(p.poll() is None for p in children):
-            assert time.monotonic() - start < 12
-            pids = [(home / (name + ".pid")).read_text() for name in names
-                    if (home / (name + ".pid")).exists() and not (home / (name + ".done")).exists()]
-            pids = [pid for pid in pids if pid.isdecimal()]
-            if pids:
-                lines = subprocess.run(["/bin/ps", "-o", "rss=", "-p", ",".join(pids)],
-                                       env=env, text=True, capture_output=True, timeout=3).stdout.split()
-                peak_count = max(peak_count, len(lines))
-                peak_kib = max(peak_kib, sum(map(int, lines)))
-            time.sleep(0.04)
-        for child in children:
-            finish(child)
-        elapsed = time.monotonic() - start
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            end = pool.submit(wait_for_exit, children)
+            while not end.done():
+                assert time.monotonic() - start < 12
+                pids = [(home / (name + ".pid")).read_text() for name in names
+                        if (home / (name + ".pid")).exists() and not (home / (name + ".done")).exists()]
+                pids = [pid for pid in pids if pid.isdecimal()]
+                if pids:
+                    lines = subprocess.run(["/bin/ps", "-o", "rss=", "-p", ",".join(pids)],
+                                           env=env, text=True, capture_output=True, timeout=3).stdout.split()
+                    peak_count = max(peak_count, len(lines))
+                    peak_kib = max(peak_kib, sum(map(int, lines)))
+                time.sleep(0.04)
+            elapsed = end.result() - start
         cpu = sum(json.loads((home / (name + ".done")).read_text()) for name in names)
         print(f"{label} workers={peak_count} peak_worker_RSS={peak_kib / 1024:.1f} MiB "
-              f"worker_CPU={cpu:.3f}s elapsed={elapsed:.2f}s")
+              f"worker_CPU={cpu:.3f}s elapsed={elapsed:.3f}s")
         if cap:
             status = run("check")
             assert status["reserved"] == status["waiting"] == 0
             assert folder not in ledger.read_text() and worker.name not in ledger.read_text()
-        return peak_count, peak_kib
+            if isinstance(cap, dict):
+                assert json.loads(ledger.read_text())["state"]["samples"][-1]["time"] == cap_time
+        return peak_count, peak_kib, elapsed
+
+    if sys.argv[1:] == ["--throughput"]:
+        trace = home / "trace.json"
+        subprocess.run(["swift", "test", "-j", "1", "--filter", "ThroughputTests"],
+                       env=dict(os.environ, YEOYU_TEST_TRACE_PATH=str(trace)), cwd=exe.parents[2], check=True)
+        states = json.loads(trace.read_text())
+        phases = ["direct", "normal", "limited", "recovered"]
+        results = {name: [] for name in phases}
+        # Rotate each case through every position to spread warm-up costs.
+        for i in range(len(phases)):
+            for name in phases[i:] + phases[:i]:
+                result = trial(f"{name}-{i}-", None if name == "direct" else states[name])
+                assert result[0] == (1 if name == "limited" else 2) and result[1] > 0
+                results[name].append(result)
+        for name, rows in results.items():
+            workers, rss, elapsed = map(statistics.median, zip(*rows))
+            print(f"{name} median workers={workers:g} peak_worker_RSS={rss/1024:.1f} MiB elapsed={elapsed:.3f}s")
+        sys.exit(0)
 
     base = trial("baseline", None)
     serial = trial("limited", 1)

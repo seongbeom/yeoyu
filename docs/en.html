@@ -213,19 +213,21 @@
     <section id="evidence">
       <div class="wrap comparison">
         <div>
-          <div class="eyebrow">Two jobs on one Mac</div>
-          <h2>Less peak memory.<br>More time to finish.</h2>
-          <p>We ran two small jobs allocating 24 MiB each, first together and then one at a time. Running them in sequence reduced peak memory and added 0.44 seconds.</p>
-          <p class="fine">The chart measures the two test processes’ combined RSS. Results for real agents and total system memory will vary.</p>
+          <div class="eyebrow">Two jobs · Four conditions</div>
+          <h2>How much time does scheduling add?</h2>
+          <p>With room to spare, both jobs ran together and finished 32 ms later than a direct launch (56 ms in a repeat test). During a simulated memory warning they ran one at a time. After three healthy samples they ran together again.</p>
+          <p class="fine">Medians of four runs per condition. Each worker allocated 24 MiB and slept for 0.55 s. Peak RSS covers both workers only. YEOYU can overestimate memory for small jobs with no history and delay them unnecessarily.</p>
         </div>
-        <div class="readings">
-          <h3>Peak memory</h3>
-          <div>Together <span><i style="width:100%"></i></span><b>93.7 MiB</b></div>
-          <div>In sequence <span><i style="width:50.59%"></i></span><b>47.4 MiB</b></div>
-          <h3>Elapsed time</h3>
-          <div>Together <span><i style="width:65.63%"></i></span><b>0.84 s</b></div>
-          <div>In sequence <span><i style="width:100%"></i></span><b>1.28 s</b></div>
-        </div>
+        <table class="readings">
+          <caption>YEOYU batch · Simulated system signals</caption>
+          <thead><tr><th scope="col">Mode</th><th scope="col">Parallel</th><th scope="col">Time</th><th scope="col">Peak RSS</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Direct</th><td>2</td><td>0.622 s</td><td>96.7 MiB</td></tr>
+            <tr><th scope="row">Normal</th><td>2</td><td>0.654 s</td><td>89.4 MiB</td></tr>
+            <tr><th scope="row">Warning</th><td>1</td><td>1.244 s</td><td>45.4 MiB</td></tr>
+            <tr><th scope="row">Recovered</th><td>2</td><td>0.680 s</td><td>90.9 MiB</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
     <section class="wrap answers" id="faq">
@@ -305,7 +307,7 @@ open "$(brew --prefix yeoyu)/Yeoyu.app"</pre>
         <div class="eyebrow">Release notes</div>
         <h2>YEOYU 2.18.3</h2>
         <p>Choose one of four languages in Settings. If Home flags a connection, review the rules and reopen that tool. Updated checks distinguish read-only commands from builds.</p>
-        <a class="link" href="#evidence">See the memory test ↑</a>
+        <a class="link" href="#evidence">Compare time and memory ↑</a>
       </div>
       <div>
         <h3>Connect from the menu bar</h3>

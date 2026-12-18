@@ -197,12 +197,14 @@ section {scroll-margin-top:10px}
 .comparison .eyebrow {color:#9cd7ff}
 .comparison p {color:#dae5f6}
 .comparison .fine {color:#b1c8e0}
-.readings div {display:grid;grid-template-columns:90px 1fr 80px;align-items:center;gap:13px;margin-top:16px;font-size:15px;color:#d7e4f5}
-.readings div span,.readings i {height:11px;border-radius:4px;background:#2e415b;display:block}
-.readings div i {background:#9bb8dd}
-.readings div+div i {background:#65d5ed}
-.readings b {font-variant-numeric:tabular-nums;color:white;text-align:right}
-.readings h3:not(:first-child) {margin-top:42px}
+.readings {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+.readings caption,.readings th:first-child {text-align:left}
+.readings caption {font-weight:700;margin-bottom:12px}
+.readings th,.readings td {padding:16px 0;border-bottom:1px solid #354761;font-size:15px}
+.readings th {font-weight:500;color:#dae5f6}
+.readings thead th {font-size:13px;color:#b1c8e0}
+.readings td:nth-child(3) {font-weight:700;color:#74e2ec}
+.readings tbody tr:first-child td {color:#dae5f6}
 .answers {align-items:start}
 .answers .link {margin:0}
 .answers details {margin:0;border-top:none}
@@ -224,8 +226,7 @@ summary:hover {color:var(--blue)}
   .paths dt:not(:first-child) {margin-top:10px}
   :lang(en) h1 {font-size:clamp(36px,11vw,54px)}
   .pitch .supported {font-size:12px}
-  .readings div {gap:8px;font-size:14px;grid-template-columns:78px 1fr 70px}
-  .readings h3:not(:first-child) {margin-top:27px}
+  .readings th,.readings td {font-size:clamp(12px,3.5vw,15px);padding:12px 0}
 }
 @media(max-width:425px) {
   nav .language {padding:4px 7px}
